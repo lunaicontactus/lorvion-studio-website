@@ -21,12 +21,22 @@ export interface EntranceV2Handle {
   layout(plate: AlleyPlate): void
   /** Play REVEN's part; returns how long before the knock, in ms. */
   intro(quick: boolean): number
+  /** MOMO at the door: the wave, from her own frames. */
+  peek(): void
   /** Finish REVEN's part now (the scene was skipped). */
   skip(): void
   destroy(): void
 }
 
 const ROOT = '/assets/images/crew-mochi/reven'
+/**
+ * What the open door shows: the garage itself (the same file the room uses,
+ * already being fetched by the time anybody presses the button), so the
+ * camera goes through the doorway into the room it will land in. When the
+ * new 2.0 room is painted, this path changes with it.
+ */
+const ROOM = '/assets/images/garage/room_landscape.webp'
+const MOMO_WAVE = (i: number): string => `/assets/images/crew-mochi/momo/wave/front/momo_wave_front_${String((i % 6) + 1).padStart(2, '0')}.webp`
 const COUNT = { idle: 4, walk: 8, sit: 4, wave: 6, look: 6 } as const
 type Act = keyof typeof COUNT
 const src = (act: Act, dir: string, i: number): string =>
@@ -41,6 +51,13 @@ export function mountEntranceV2(plateEl: HTMLElement): EntranceV2Handle {
     <span class="e2-twinkles"></span>
     <div class="e2-reven" data-e2-reven><span class="e2-reven__shadow"></span><img class="e2-reven__art" alt="" decoding="async"></div>`
   plateEl.append(layer)
+  // Under the shutter (it rolls up to show it), over the painted doorway.
+  const room = document.createElement('div')
+  room.className = 'e2-room'
+  room.setAttribute('aria-hidden', 'true')
+  room.innerHTML = `<img src="${ROOM}" alt="" decoding="async" fetchpriority="low">`
+  plateEl.insertBefore(room, plateEl.querySelector('[data-alley-doorway]'))
+  let peekAnim: ReturnType<typeof setInterval> | null = null
   const reven = layer.querySelector<HTMLElement>('[data-e2-reven]')!
   const art = layer.querySelector<HTMLImageElement>('.e2-reven__art')!
   // The frames REVEN will use, fetched while the visitor is still reading.
@@ -94,6 +111,11 @@ export function mountEntranceV2(plateEl: HTMLElement): EntranceV2Handle {
       if (v.window) { win.style.left = `${v.window.x}%`; win.style.top = `${v.window.y}%` }
       layer.querySelector('.e2-twinkles')!.innerHTML = v.twinkles
         .map((t, i) => `<i style="left:${t.x}%;top:${t.y}%;--s:${t.s};--d:${(i * 0.37) % 2.4}s"></i>`).join('')
+      const d = p.doorway
+      room.style.left = `${d.x - d.w / 2}%`
+      room.style.top = `${d.y - d.h / 2}%`
+      room.style.width = `${d.w}%`
+      room.style.height = `${d.h}%`
       reven.style.height = `${v.reven.h}%`
       if (home) at(v.reven.x, v.reven.y)
       else at(v.reven.stop.x, v.reven.stop.y)
@@ -119,6 +141,15 @@ export function mountEntranceV2(plateEl: HTMLElement): EntranceV2Handle {
       }, 1150)
       return 1450
     },
+    peek() {
+      const img = document.querySelector<HTMLImageElement>('[data-alley-peek] img')
+      if (!img || motion.reduced) return
+      for (let i = 0; i < 6; i++) new Image().src = MOMO_WAVE(i)
+      let i = 0
+      img.src = MOMO_WAVE(0)
+      if (peekAnim) clearInterval(peekAnim)
+      peekAnim = setInterval(() => { i++; img.src = MOMO_WAVE(i) }, 1000 / 9)
+    },
     skip() {
       for (const t of timers) clearTimeout(t)
       timers.clear()
@@ -131,7 +162,9 @@ export function mountEntranceV2(plateEl: HTMLElement): EntranceV2Handle {
     destroy() {
       for (const t of timers) clearTimeout(t)
       if (anim) clearInterval(anim)
+      if (peekAnim) clearInterval(peekAnim)
       layer.remove()
+      room.remove()
     },
   }
 }

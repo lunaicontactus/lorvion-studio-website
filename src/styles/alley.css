@@ -421,3 +421,10 @@ html[data-entrance="v2"] .alley__enter:hover{background:linear-gradient(180deg,#
 }
 :root[data-motion="reduced"] .e2-twinkles i,:root[data-motion="reduced"] .e2-lamp,:root[data-motion="reduced"] .e2-window{animation:none}
 html[data-entrance="v2"] .alley__peek{bottom:0;height:36%}
+/* 2.0: the room through the open doorway, under the arch; the push lands on
+   it, and the wash we go through is the minihompy's cream, not old plaster. */
+.e2-room{position:absolute;z-index:1;overflow:hidden;border-radius:10.4% 10.4% 0 0 / 17.6% 17.6% 0 0;pointer-events:none}
+.e2-room img{width:100%;height:100%;max-width:none;object-fit:cover;object-position:46% 62%;filter:saturate(.9) brightness(1.06)}
+.e2-room::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 80% 70% at 50% 60%,rgba(255,236,214,0) 40%,rgba(255,226,206,.55))}
+html[data-entrance="v2"] .alley__inside{background:#fff8ee}
+html[data-entrance="v2"] .alley__peek{z-index:2}

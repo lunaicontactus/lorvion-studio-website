@@ -307,6 +307,13 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
     const lead = v2 ? v2.intro(quick) : 0
     const base = quick ? QUICK : BEATS
     const at = Object.fromEntries(Object.entries(base).map(([k, ms]) => [k, ms + lead])) as Record<keyof typeof BEATS, number>
+    if (v2) {
+      // 2.0: MOMO comes to the door and waves before the camera goes in (she
+      // was on screen for a quarter of a second), and the push lands on the
+      // room seen through the doorway rather than on a plain wall.
+      at.push = at.peek + (quick ? 560 : 1050)
+      at.inside = at.push + (quick ? 600 : 780)
+    }
     scene.classList.toggle('alley--quick', quick)
     // The way out of the sequence, for anybody who has seen it.
     if (skipBtn) {
@@ -316,6 +323,7 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
 
     const beat = (cls: string, name: keyof typeof BEATS): void => later(() => {
       scene.classList.add(cls)
+      if (name === 'peek') v2?.peek()
       opts.onBeat?.(name)
     }, at[name])
     if (!quick || lead) {

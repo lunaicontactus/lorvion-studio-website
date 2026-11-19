@@ -1,0 +1,265 @@
+{
+ "world": {
+  "width": 2940,
+  "height": 1260,
+  "floor": {
+   "top": 960,
+   "bottom": 1220
+  },
+  "window": {
+   "x": 2090,
+   "y": 120,
+   "w": 430,
+   "h": 520
+  }
+ },
+ "objects": [
+  {
+   "id": "outside-door",
+   "label": "바깥문",
+   "role": "셔터로 나가기",
+   "rect": {
+    "x": 40,
+    "y": 520,
+    "w": 200,
+    "h": 440
+   },
+   "clickable": true
+  },
+  {
+   "id": "parcel",
+   "label": "택배 상자",
+   "role": "열어 보기",
+   "rect": {
+    "x": 250,
+    "y": 860,
+    "w": 110,
+    "h": 100
+   },
+   "clickable": true
+  },
+  {
+   "id": "arcade",
+   "label": "작은 아케이드",
+   "role": "미니게임 3+2",
+   "rect": {
+    "x": 370,
+    "y": 470,
+    "w": 190,
+    "h": 490
+   },
+   "clickable": true
+  },
+  {
+   "id": "shelf",
+   "label": "루키의 책장",
+   "role": "작업 기록",
+   "rect": {
+    "x": 580,
+    "y": 250,
+    "w": 280,
+    "h": 710
+   },
+   "clickable": true
+  },
+  {
+   "id": "secret-door",
+   "label": "별 문",
+   "role": "★3 → 비밀 보관소",
+   "rect": {
+    "x": 885,
+    "y": 600,
+    "w": 120,
+    "h": 360
+   },
+   "clickable": true
+  },
+  {
+   "id": "cabinet",
+   "label": "포코의 이야기 서랍",
+   "role": "기록·문서",
+   "rect": {
+    "x": 1060,
+    "y": 720,
+    "w": 290,
+    "h": 240
+   },
+   "clickable": true
+  },
+  {
+   "id": "workbench",
+   "label": "모모의 기획 테이블",
+   "role": "지금 만드는 것",
+   "rect": {
+    "x": 1460,
+    "y": 620,
+    "w": 280,
+    "h": 340
+   },
+   "clickable": true
+  },
+  {
+   "id": "pc",
+   "label": "누누의 PC 책상",
+   "role": "게임 목록(GAMES)",
+   "rect": {
+    "x": 1770,
+    "y": 560,
+    "w": 290,
+    "h": 400
+   },
+   "clickable": true
+  },
+  {
+   "id": "sofa",
+   "label": "연핑크 소파",
+   "role": "휴식 · 임레븐 자리",
+   "rect": {
+    "x": 2110,
+    "y": 720,
+    "w": 380,
+    "h": 240
+   },
+   "clickable": false
+  },
+  {
+   "id": "telescope",
+   "label": "망원경",
+   "role": "별빛 서버(STARS)",
+   "rect": {
+    "x": 2505,
+    "y": 520,
+    "w": 95,
+    "h": 440
+   },
+   "clickable": true
+  },
+  {
+   "id": "tv",
+   "label": "작은 TV",
+   "role": "연락하기",
+   "rect": {
+    "x": 2620,
+    "y": 420,
+    "w": 170,
+    "h": 150
+   },
+   "clickable": true
+  },
+  {
+   "id": "radio",
+   "label": "요미의 라디오",
+   "role": "BGM",
+   "rect": {
+    "x": 2630,
+    "y": 720,
+    "w": 150,
+    "h": 150
+   },
+   "clickable": true
+  },
+  {
+   "id": "fridge",
+   "label": "스티커 냉장고",
+   "role": "오늘의 냉장고",
+   "rect": {
+    "x": 2800,
+    "y": 340,
+    "w": 130,
+    "h": 620
+   },
+   "clickable": true
+  }
+ ],
+ "frames": [
+  {
+   "id": "poster-lunai",
+   "label": "LUNAI",
+   "rect": {
+    "x": 1030,
+    "y": 240,
+    "w": 88,
+    "h": 120
+   }
+  },
+  {
+   "id": "poster-liminal",
+   "label": "LIMINAL",
+   "rect": {
+    "x": 1130,
+    "y": 262,
+    "w": 88,
+    "h": 120
+   }
+  },
+  {
+   "id": "poster-wormup",
+   "label": "WORM UP!",
+   "rect": {
+    "x": 1230,
+    "y": 240,
+    "w": 88,
+    "h": 120
+   }
+  },
+  {
+   "id": "poster-lumiora",
+   "label": "LUMIORA",
+   "rect": {
+    "x": 1330,
+    "y": 262,
+    "w": 88,
+    "h": 120
+   }
+  },
+  {
+   "id": "picture-rubato",
+   "label": "RUBATO",
+   "rect": {
+    "x": 1820,
+    "y": 330,
+    "w": 170,
+    "h": 110
+   }
+  }
+ ],
+ "crewSpots": [
+  {
+   "id": "ruki",
+   "x": 720,
+   "y": 1060,
+   "pose": "idle"
+  },
+  {
+   "id": "poko",
+   "x": 1205,
+   "y": 1075,
+   "pose": "work"
+  },
+  {
+   "id": "momo",
+   "x": 1600,
+   "y": 1060,
+   "pose": "idle"
+  },
+  {
+   "id": "nunu",
+   "x": 1915,
+   "y": 1050,
+   "pose": "work"
+  },
+  {
+   "id": "yomi",
+   "x": 2705,
+   "y": 1075,
+   "pose": "idle"
+  },
+  {
+   "id": "reven",
+   "x": 2300,
+   "y": 905,
+   "pose": "sit"
+  }
+ ],
+ "notes": "EUNGARAGE 2.0 room plan (docs/EUNGARAGE_2_0_ART_BRIEF.md). Furniture fronts end on y 960; the crew walk y 960-1220. Re-measure on the painted plate before wiring."
+}
