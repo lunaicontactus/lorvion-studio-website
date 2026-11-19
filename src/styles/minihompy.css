@@ -94,24 +94,6 @@ a.mh-quick__tab:hover,button.mh-quick__tab:hover{transform:translateY(-2px)}
 .mh-foot a{display:inline-flex;align-items:center;min-height:44px;color:var(--mh-soft)}
 .mh-foot a:hover{color:var(--mh-link)}
 
-/* ── the top bar under MORE ── */
-html.has-nav-more .nav-more{position:relative}
-html.has-nav-more .nav-more__btn{min-height:44px;padding:0 14px;border:2px solid var(--mh-line,#efd9cc);border-radius:999px;background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer}
-html.has-nav-more .nav-more__menu{position:absolute;right:0;top:calc(100% + 8px);z-index:120;display:flex;flex-direction:column;min-width:200px;padding:8px;border-radius:18px;background:#fffdf8;box-shadow:0 0 0 2px #efd9cc,0 12px 26px rgba(75,58,63,.16)}
-html.has-nav-more .nav-more__menu[hidden]{display:none}
-html.has-nav-more .nav-more__menu a{min-height:44px;padding:0 12px;border-radius:12px;color:#4b3a3f}
-html.has-nav-more .nav-more__menu a:hover{background:#ffd6e4}
-html.has-nav-more .nav-more__menu .nav-util--first{margin:6px 0 0;padding-left:12px;border-left:0;border-top:1px dashed #efd9cc}
-html.has-nav-more .nav-links{font-size:.84rem;gap:4px;letter-spacing:.04em}
-html.has-nav-more .nav-links > a{padding:0 12px;border-radius:999px}
-html.has-nav-more .nav-links > a:after{display:none}
-html.has-nav-more .nav-links > a:hover,html.has-nav-more .nav-links > a[aria-current]{background:#ffd6e4;color:#9b2a55}
-html.has-nav-more .nav-more__btn{color:#4b3a3f}
-@media (max-width:1240px){
-  html.has-nav-more .nav-more__btn{display:none}
-  html.has-nav-more .nav-more__menu,html.has-nav-more .nav-more__menu[hidden]{position:static;display:flex;min-width:0;padding:0;background:none;box-shadow:none}
-}
-
 /* ── narrower screens: stacked ── */
 @media (max-width:1100px){
   .mh__grid{grid-template-columns:minmax(0,1fr) 110px}
@@ -128,6 +110,10 @@ html.has-nav-more .nav-more__btn{color:#4b3a3f}
   .mh-today,.mh-bgm{grid-column:2}
   .mh-today__line{display:none}
   .mh-slot{height:520px;min-height:0}
+  /* Through the door you land in the room: on a phone it comes first, the
+     shortcuts under it, then the profile and the cards. */
+  .mh-stage{order:-2}
+  .mh-quick{order:-1}
   .mh-quick{position:static;flex-direction:row;overflow-x:auto;gap:8px;padding:2px 2px 6px}
   .mh-quick__tab{flex:0 0 auto;flex-direction:row;gap:6px;padding:8px 14px;border-radius:999px}
   .mh-quick__tab span{font-size:1.1rem}.mh-quick__tab small{display:none}

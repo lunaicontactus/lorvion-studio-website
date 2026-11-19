@@ -57,7 +57,10 @@ MORE: PHOTO · ARCADE · RADIO · CONTACT · SETTINGS · STUDIO · SUPPORT · PR
 
 크기 기준: 캐릭터 화면 높이 ≈ 210(세계 단위, 바닥 기준). 책상 상판 높이 ≈ 캐릭터 가슴(바닥에서 170–200), 소파 좌석 ≈ 120.
 
-### 3-2. 프롬프트 초안 (1번 차고 내부)
+### 3-2. 프롬프트 (1번 차고 내부) — 11-19 갱신
+**화풍 기준 = 승인된 입구 그림**(assets/brand-v2/source/entrance_approved.png): 둥글고 장난감 같은 파스텔 3D 일러스트, 따뜻한 램프 빛, 크림·핑크. 실제 사용 프롬프트는 `assets/brand-v2/prompts/room.txt`, 참고 이미지 = 입구 원본 + `assets/brand-v2/room_layout_reference_2940x1260.png`(가구 위치·크기만 있는 배치 가이드, 글자 없음) + 캐릭터 시트 1장(크기감). 좌표 원본 `assets/brand-v2/room_layout.json`.
+
+(아래는 처음 초안)
 > Wide 21:9 interior illustration of a tiny, cozy game studio inside a garage at night, in the same soft pastel kawaii style as the attached mochi character sheets: rounded shapes, soft clean outlines, gentle airbrushed shading, warm indoor light. Cream and ivory walls, light warm wooden floor, pastel furniture (mint, sky blue, lavender, light pink). Left to right: a mint round-window door; a pastel parcel box on the floor; a small lavender arcade cabinet with a glowing screen; a mint bookshelf with a beanbag; a tiny door with three star-shaped locks; a ribbon string with four empty picture frames and polaroids; a pink drawer cabinet with a small desk; a yellow planning table with a cork board; a cute rounded computer desk with a pastel keyboard, an empty landscape frame above it; a large window showing a deep navy night sky with a moon and stars, a light pink sofa in front of it; a telescope beside the window; a small TV and a radio-cassette shelf; a refrigerator covered in cute stickers. Heart and star string lights along the ceiling. Bright, warm, uncluttered floor across the bottom fifth so small characters can walk. No characters, no people, no animals, no text, no logos. The furniture fronts all end on one straight floor line about 76% down the image.
 
 외관(2·3번), 셔터(4번)는 같은 화풍 문장 + 각 내용. 생성 후 크롭 확대로 깨진 부분·글자 혼입 확인.
@@ -69,6 +72,20 @@ MORE: PHOTO · ARCADE · RADIO · CONTACT · SETTINGS · STUDIO · SUPPORT · PR
 4. 미니홈피 레이아웃(C), 메뉴 7+MORE, 별빛 서버 화면(D), 셔터 외관(A) 교체.
 5. 검증: 클릭 좌표(모든 오브젝트 정중앙 터치 = 그 패널), 크루 경로(가구 통과·공중 부양 0 — 걷는 점이 전부 y 960 이상), e2e 전체 3브라우저, PC·모바일 스크린샷과 녹화 → **승인** → 나머지 페이지 확장.
 
-## 5. 비용·승인
-- 유료 생성은 사용자가 정한 크레딧 한도 안에서만(메모리 paid-credit-cap-rule). 1~4번 각 1~3회 시도 예상.
-- Higgsfield 크레딧 0(11-19 확인).
+## 5. 비용·승인 (11-19 산출)
+ElevenLabs `/v1/flows/image` 는 이미지 생성과 참고 이미지(입구 원본·배치 가이드·캐릭터 시트)를 지원한다(LUNAI `el_gen.mjs` 에서 실제 사용).
+공식 장당 단가표는 없다(생성 전에 화면에 표시). 근거: LUNAI 기록 Gemini 1K ≈ 610 크레딧/장, 제3자 보고 Nano Banana Pro 4K ≈ 1,818 크레딧/장.
+계산은 보수적으로 **장당 1,800 크레딧(4K 상한)** 으로 잡는다.
+
+| 묶음 | 내용 | 시도 | 예상 크레딧 |
+|---|---|---|---|
+| 필수 | 차고 내부 21:9 (배치 가이드 + 입구 화풍 참고) | 최대 4회 | ≤ 7,200 |
+| 권장 | 입구 고해상도 재생성 16:9 (같은 구도) | 최대 2회 | ≤ 3,600 |
+| 권장 | 모바일 입구 9:16 (하늘·바닥까지 그린 판) | 최대 2회 | ≤ 3,600 |
+| 선택 | 별빛 서버 망원경 테두리 | 최대 1회 | ≤ 1,800 |
+| | **필수만** | 4회 | **≤ 7,200** |
+| | **필수 + 권장** | 8회 | **≤ 14,400** |
+| | **전부** | 9회 | **≤ 16,200** |
+
+- 실제 사용량은 호출마다 계정 사용량 전후 차이로 기록(`assets/brand-v2/art_ledger.jsonl`). 같은 계정을 다른 프로젝트가 동시에 쓰면 차이가 섞인다.
+- `scripts/room_art_gen.mjs` 는 `PAID_CALLS_LOCKED` 가 있으면 멈추고, 사용자가 정한 한도(`ART_BUDGET.json`)를 넘길 호출은 하지 않는다. 한도는 사용자 숫자만 쓴다.

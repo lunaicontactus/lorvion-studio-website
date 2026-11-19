@@ -92,7 +92,11 @@ export function boot(): Teardown {
   setNewCrew(flags.newCrew)
   setMochiCrew(flags.mochiCrew)
   if (flags.mochiCrew) document.documentElement.dataset['crewArt'] = 'mochi'
-  if (flags.minihompy) document.documentElement.dataset['minihompy'] = 'on'
+  if (flags.minihompy) {
+    document.documentElement.dataset['minihompy'] = 'on'
+    // The 2.0 bar (seven tabs + MORE) on every page of the preview.
+    void import('@/ui/navMore').then((m) => m.foldNav())
+  }
   if (flags.entrance2) useEntrance2()
   // The one character drawn in the markup rather than by the room: whoever
   // leans round the door while the shutter is still going up. It has to be
@@ -183,6 +187,7 @@ function useEntrance2(): void {
   set('[data-alley-shutter-img], .alley__drum', 'src', `${E}/shutter.webp`, 614, 364)
   set('[data-alley-layer="sign"]', 'src', `${E}/sign.webp`, 458, 212)
   set('.site-nav .brand-logo', 'src', '/assets/images/brand/v2/lockup.svg', 794, 128)
+  set('.footer-logo', 'src', '/assets/images/brand/v2/wordmark.svg', 778, 236)
   for (const l of document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')) l.href = '/assets/images/brand/v2/favicon.svg'
   const enter = document.querySelector<HTMLElement>('[data-alley-enter]')
   if (enter) enter.innerHTML = '<span aria-hidden="true">♡</span> OPEN THE GARAGE <span aria-hidden="true">♡</span>'

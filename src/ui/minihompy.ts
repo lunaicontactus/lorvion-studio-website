@@ -17,6 +17,7 @@
  *   - games, diary and crew from the same data the pages use.
  */
 import '@/styles/minihompy.css'
+import { foldNav } from '@/ui/navMore'
 import { CHARACTERS } from '@/data/characters'
 import { DIARY } from '@/data/diary'
 import { PROJECTS, STATE_LABEL, coverOf, workHref } from '@/data/projects'
@@ -36,7 +37,6 @@ const VISIT_KEY = 'eungarage:visit-counted'
 /** The stations with music on them, in dial order. */
 const MUSIC: readonly StationId[] = ['garage', 'night']
 /** The top bar: these stay; the rest go under MORE. */
-const CORE = new Set(['home', 'garage', 'games', 'crew', 'diary', 'guestbook', 'stars'])
 
 /** One crew member a day, the same for everybody that day (Asia/Seoul). */
 export function crewOfTheDay(now = new Date()): (typeof CHARACTERS)[number] {
@@ -67,7 +67,9 @@ function html(): string {
     <aside class="mh-profile mh-card" aria-labelledby="mh-name">
       <h2 class="mh-profile__name" id="mh-name">EUNGARAGE <span aria-hidden="true">♡</span></h2>
       <p class="mh-profile__tag">Little Garage, Big Worlds.</p>
-      <figure class="mh-profile__photo"><img src="/assets/images/minihompy/profile_shutter.webp" alt="은가라지 셔터 앞" width="480" height="423" decoding="async"></figure>
+      <figure class="mh-profile__photo">${document.documentElement.dataset['entrance'] === 'v2'
+        ? '<img src="/assets/images/minihompy/profile_entrance_v2.webp" alt="밤의 은가라지 — 핑크 셔터와 리본 간판" width="480" height="348" decoding="async">'
+        : '<img src="/assets/images/minihompy/profile_shutter.webp" alt="은가라지 셔터 앞" width="480" height="423" decoding="async">'}</figure>
       <section class="mh-today" aria-labelledby="mh-today-h">
         <h3 id="mh-today-h" class="mh-chip mh-chip--pink">TODAY IS.. <span aria-hidden="true">${mood.emoji}</span> ${esc(mood.label)}</h3>
         <p class="mh-today__msg">${esc(STATUS.message)}</p>
@@ -126,44 +128,6 @@ function html(): string {
     <a href="/studio.html">Studio</a><a href="/support.html">Support</a><a href="/press.html">Press</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>
     <a href="mailto:eungarage@gmail.com">eungarage@gmail.com</a>
   </footer>`
-}
-
-/** The top bar: core tabs stay, the rest fold under MORE (links moved, not copied, so their handlers stay). */
-function foldNav(): () => void {
-  const links = document.querySelector<HTMLElement>('.nav-links')
-  if (!links || links.querySelector('.nav-more')) return () => undefined
-  const more = document.createElement('div')
-  more.className = 'nav-more'
-  more.innerHTML = '<button type="button" class="nav-more__btn" aria-expanded="false" aria-controls="nav-more-menu">MORE ▾</button><div class="nav-more__menu" id="nav-more-menu" hidden></div>'
-  const menu = more.querySelector<HTMLElement>('.nav-more__menu')!
-  const btn = more.querySelector<HTMLButtonElement>('.nav-more__btn')!
-  const moved: { el: HTMLElement; next: Node | null }[] = []
-  for (const a of [...links.querySelectorAll<HTMLAnchorElement>(':scope > a')]) {
-    const key = (a.textContent ?? '').trim().toLowerCase()
-    if (CORE.has(key)) continue
-    moved.push({ el: a, next: a.nextSibling })
-    menu.append(a)
-  }
-  links.append(more)
-  const set = (open: boolean): void => {
-    menu.hidden = !open
-    btn.setAttribute('aria-expanded', String(open))
-  }
-  const onBtn = (): void => set(menu.hidden)
-  const onDoc = (e: Event): void => { if (!more.contains(e.target as Node)) set(false) }
-  const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape' && !menu.hidden) { set(false); btn.focus() } }
-  btn.addEventListener('click', onBtn)
-  document.addEventListener('pointerdown', onDoc)
-  more.addEventListener('keydown', onKey)
-  document.documentElement.classList.add('has-nav-more')
-  return () => {
-    btn.removeEventListener('click', onBtn)
-    document.removeEventListener('pointerdown', onDoc)
-    more.removeEventListener('keydown', onKey)
-    for (const { el, next } of moved.reverse()) links.insertBefore(el, next && next.parentNode === links ? next : more)
-    more.remove()
-    document.documentElement.classList.remove('has-nav-more')
-  }
 }
 
 export function mountMinihompy(o: MinihompyOptions): () => void {

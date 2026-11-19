@@ -76,10 +76,10 @@ def cat(o=LINE, sw=8):
     """The studio cat lying along the roof: head on the left, body and tail to
     the right, two front paws over the edge, eyes shut, cheeks pink."""
     return f'''
-    <path d="M300 214 Q348 150 386 172 Q404 184 390 206 Q372 232 336 238" fill="#fffdfb" stroke="{o}" stroke-width="{sw}" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M318 226 Q356 214 372 184 Q384 158 372 136 Q364 120 378 112 Q404 106 414 140 Q426 196 380 236 Q358 252 330 250" fill="#fffdfb" stroke="{o}" stroke-width="{sw}" stroke-linejoin="round" stroke-linecap="round"/>
     <path d="M150 236 Q170 168 250 160 Q330 156 360 210 Q366 236 340 246 Q256 262 160 250Z" fill="#fffdfb" stroke="{o}" stroke-width="{sw}" stroke-linejoin="round"/>
-    <path d="M86 210 Q80 150 116 120 L120 70 Q122 60 132 64 L174 92 Q210 84 246 94 L282 66 Q292 60 296 70 L300 120 Q330 154 322 208 Q314 248 206 250 Q96 252 86 210Z" fill="#fffdfb" stroke="{o}" stroke-width="{sw}" stroke-linejoin="round"/>
-    <path d="M134 80 L162 98 L138 110Z M284 80 L258 98 L282 110Z" fill="#ffc4d6"/>
+    <path d="M80 214 Q70 152 110 124 L118 88 Q122 78 132 82 L170 104 Q210 94 250 102 L288 80 Q298 76 300 86 L306 124 Q340 156 332 212 Q322 252 206 254 Q90 256 80 214Z" fill="#fffdfb" stroke="{o}" stroke-width="{sw}" stroke-linejoin="round"/>
+    <path d="M130 96 L156 110 L134 120Z M286 96 L262 110 L284 120Z" fill="#ffc4d6"/>
     <path d="M150 170 Q166 182 182 170 M228 170 Q244 182 260 170" fill="none" stroke="{o}" stroke-width="{sw * .85}" stroke-linecap="round"/>
     <path d="M196 190 Q205 200 205 188 Q205 200 214 190" fill="none" stroke="{o}" stroke-width="{sw * .7}" stroke-linecap="round" stroke-linejoin="round"/>
     <ellipse cx="136" cy="196" rx="18" ry="10" fill="#ffb8cf" opacity=".85"/><ellipse cx="274" cy="196" rx="18" ry="10" fill="#ffb8cf" opacity=".85"/>
@@ -98,7 +98,7 @@ def tile(inner: str, rx=112) -> str:
 
 mark = tile(f'''
     <rect width="512" height="512" fill="url(#glow)"/>
-    <path d="M104 64 A46 46 0 1 0 160 128 A36 36 0 1 1 104 64Z" fill="{MOON}"/>
+    <path d="M76 44 A40 40 0 1 0 126 100 A31 31 0 1 1 76 44Z" fill="{MOON}"/>
     {sparkle(250, 64, 13)}{sparkle(330, 100, 18)}{sparkle(420, 70, 9)}{sparkle(446, 146, 12)}{sparkle(66, 196, 12)}
     <ellipse cx="256" cy="476" rx="320" ry="44" fill="#c7a4e6"/>
     <path d="M-10 466 Q8 396 58 410 Q76 368 116 392 Q142 386 144 426 L144 476 L-10 476Z" fill="#b5e2cf" stroke="{LINE}" stroke-width="7" stroke-linejoin="round"/>

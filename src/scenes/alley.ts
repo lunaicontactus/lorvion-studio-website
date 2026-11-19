@@ -312,7 +312,8 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
       // was on screen for a quarter of a second), and the push lands on the
       // room seen through the doorway rather than on a plain wall.
       at.push = at.peek + (quick ? 560 : 1050)
-      at.inside = at.push + (quick ? 600 : 780)
+      // In before the wash is all the way up, so there is never a blank frame.
+      at.inside = at.push + (quick ? 480 : 600)
     }
     scene.classList.toggle('alley--quick', quick)
     // The way out of the sequence, for anybody who has seen it.

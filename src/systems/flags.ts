@@ -84,6 +84,22 @@ export function resolveFlags(search = '', defaults: Flags = DEFAULTS): Flags {
     out.minihompy = true
     out.entrance2 = true
   }
+  // The previews follow the visitor from page to page for the rest of the tab
+  // (links carry no query), until ?v2=off. Nothing else is remembered.
+  try {
+    const KEY = 'eungarage:preview'
+    if (all !== undefined && FALSY.has(all)) {
+      sessionStorage.removeItem(KEY)
+      out.minihompy = false
+      out.entrance2 = false
+    } else if (out.minihompy || out.entrance2) {
+      sessionStorage.setItem(KEY, [out.minihompy && 'minihompy', out.entrance2 && 'entrance2'].filter(Boolean).join(','))
+    } else {
+      const kept = sessionStorage.getItem(KEY)?.split(',') ?? []
+      if (kept.includes('minihompy') && params.get('minihompy') === null) out.minihompy = true
+      if (kept.includes('entrance2') && params.get('entrance2') === null) out.entrance2 = true
+    }
+  } catch { /* no storage: the query alone */ }
   return out
 }
 

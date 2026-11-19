@@ -108,10 +108,11 @@ for (const [name, opt] of [
       await press(page, '[data-mh-open="pc"]', touch)
       await expect(page.locator('[data-game]')).toHaveCount(5, { timeout: 8000 })
       await page.keyboard.press('Escape')
-      await expect(page.locator('[data-game]')).toHaveCount(0, { timeout: 5000 })
+      await expect(page.locator('[data-panel-root]')).toBeHidden({ timeout: 5000 })
       await press(page, '[data-mh-open="radio"]', touch)
       await expect.poll(() => page.evaluate(() => location.hash), { timeout: 8000 }).toBe('#radio')
       await page.keyboard.press('Escape')
+      await expect(page.locator('[data-panel-root]')).toBeHidden({ timeout: 5000 })
       // Big view fills the screen under the bar, and comes back.
       await press(page, '[data-mh-big]', touch)
       const big = await page.locator('[data-garage]').boundingBox()

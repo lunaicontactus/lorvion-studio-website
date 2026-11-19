@@ -35,6 +35,7 @@ export function mountStars(): (() => void) | undefined {
       </div>
       <div class="sky-card" data-sky-card hidden role="dialog" aria-modal="false" aria-labelledby="sky-card-name"></div>
     </div>
+    <aside class="sky-side" aria-label="별빛 서버">
     <div class="sky-tools">
       <form class="sky-search" data-sky-search role="search">
         <label class="visually-hidden" for="sky-q">별 이름 또는 별 코드</label>
@@ -45,6 +46,7 @@ export function mountStars(): (() => void) | undefined {
     </div>
     <p class="sky-status" data-sky-status role="status">${on ? '' : '별빛 서버는 아직 연결 전이에요. 지금 보이는 하늘은 차고 망원경의 하늘이에요. 후원자 별은 서버가 열리면 여기에 떠요.'}</p>
     <ul class="sky-results" data-sky-results></ul>
+    <button type="button" class="sky-adopt" disabled aria-describedby="sky-about-h">응원의 별 달기 — 준비 중</button>
     <section class="sky-about" aria-labelledby="sky-about-h">
       <h2 id="sky-about-h">별에 대해</h2>
       <ul>
@@ -52,6 +54,11 @@ export function mountStars(): (() => void) | undefined {
         <li>후원으로 별을 다는 기능은 운영 정책과 결제 방식이 확정된 뒤에 열려요. 지금은 판매하지 않아요.</li>
         <li>별의 이름과 메시지는 공개에 동의한 내용만 보여요.</li>
       </ul>
+    </section>
+    </aside>
+    <section class="sky-today" aria-labelledby="sky-today-h">
+      <h2 id="sky-today-h">오늘 뜬 별</h2>
+      <ul class="sky-today__list" data-sky-today><li class="sky-today__empty">${on ? '불러오는 중…' : '별빛 서버 연결 준비 중이에요. 서버가 열리면 새로 뜬 별이 여기에 보여요.'}</li></ul>
     </section>`
 
   const view = host.querySelector<HTMLElement>('[data-sky-view]')!
@@ -123,6 +130,11 @@ export function mountStars(): (() => void) | undefined {
     try {
       stars = await rpc<SkyStar[]>('stars_list')
       draw()
+      const today = host.querySelector<HTMLElement>('[data-sky-today]')!
+      const latest = [...stars].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5)
+      today.innerHTML = latest.length
+        ? latest.map((s) => `<li><button type="button" data-result="${esc(s.code)}"><b>${esc(s.name)}</b> <span>${day(s.created_at)}</span></button></li>`).join('')
+        : '<li class="sky-today__empty">아직 뜬 별이 없어요.</li>'
       status.textContent = stars.length ? `지금 하늘에 기념 별 ${stars.length}개가 떠 있어요.` : '아직 하늘에 기념 별이 없어요.'
       const want = decodeURIComponent(location.hash.slice(1)).toUpperCase()
       const s = stars.find((x) => x.code === want)
