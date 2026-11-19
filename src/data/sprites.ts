@@ -275,6 +275,18 @@ export function metricsFor(characterId: string): Sheet | null {
   return sheetFor(characterId)
 }
 
+/**
+ * How far a character's rendered feet stand above its frame's bottom row, as
+ * a fraction of the frame (measured off every frame, 2.0). The five staff
+ * touch the bottom (0-3 px of 420); REVEN's cut-out from the overview sheet
+ * stands 2-8 px up, which read as floating — it is lowered by its smallest
+ * gap. Outside the generated metrics block so a re-render keeps it.
+ */
+const SINK: Readonly<Record<string, number>> = { reven: 2 / 420 }
+export function sinkFor(characterId: string): number {
+  return useMochi ? SINK[characterId] ?? 0 : 0
+}
+
 /** How long one pass of an animation takes, in milliseconds. Used for the
  *  states whose whole duration is "until this gesture has finished". */
 export function durationOf(anim: SpriteAnimation): number {

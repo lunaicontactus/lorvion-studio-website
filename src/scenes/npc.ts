@@ -34,7 +34,7 @@ import { chooseRoutine, detour, insideObstacle, resolveStep, tendencyFor, type O
 import { clock } from '@/systems/clock'
 import { chatterFor } from '@/data/chatter'
 import { depthOf } from '@/data/occlusion'
-import { HIT_BOX, allFrames, durationOf, idleFrames, metricsFor, spritesFor } from '@/data/sprites'
+import { HIT_BOX, allFrames, durationOf, idleFrames, metricsFor, mochiCrew, sinkFor, spritesFor } from '@/data/sprites'
 import { SpriteAnimator, preloadFrames } from '@/systems/spriteAnimator'
 import type { Crowd, CrowdMember } from '@/systems/crowd'
 import type { CharacterConfig, ChatterMood, SpriteAction, SpriteDirection } from '@/types/character'
@@ -267,6 +267,8 @@ export function mountNpc(
 
   const sprites = spritesFor(id)
   const metrics = metricsFor(id)
+  const sink = sinkFor(id)
+  const useMochiCrew = mochiCrew()
   const animator = sprites ? new SpriteAnimator(art, opts.phase ?? 0) : null
   // The same offset the frames use, handed to CSS: the breathing and the
   // working bob are one animation each, and five of them starting together
@@ -377,12 +379,15 @@ export function mountNpc(
     art.style.height = `${frameHeight}px`
     // Real left and right frames exist, so nothing is mirrored at runtime.
     const flip = !sprites && view === 'side' && !facingRight ? ' scaleX(-1)' : ''
-    art.style.transform = `translate(-50%, -100%)${flip}`
+    art.style.transform = `translate(-50%, calc(-100% + ${(frameHeight * sink).toFixed(1)}px))${flip}`
     // Sized from the dokkaebi, not from its frame. The frame is taller than
     // the character by that character's own headroom, so taking the shadow
     // from it would give whoever has the most hair the biggest feet.
-    shadow.style.width = `${graph.height * 0.42}px`
-    shadow.style.height = `${graph.height * 0.125}px`
+    // The mochi are wider than they are tall (2.0): the shadow is as wide
+    // as the body that stands on it, from that character's own measurements.
+    const bodyW = metrics && useMochiCrew ? frameHeight * metrics.aspect * metrics.bodyWidth * 0.86 : graph.height * 0.42
+    shadow.style.width = `${bodyW}px`
+    shadow.style.height = `${Math.max(bodyW * 0.2, graph.height * 0.11)}px`
     // Over the head: the dokkaebi's own height above its feet, plus a little
     // clearance for the horns. Only while there is something to read — the
     // rest of the time this is five transforms a frame writing nothing.

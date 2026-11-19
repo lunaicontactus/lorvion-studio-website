@@ -456,7 +456,14 @@
   /* Soft and faint: a toy on a table, not a figure under a lamp. */
   background:radial-gradient(closest-side,rgba(60,40,26,.17),rgba(60,40,26,0));
   pointer-events:none;
+  transition:scale 300ms ease,opacity 300ms ease;
 }
+/* The mochi (2.0): a firmer contact, so a soft round body sits on the boards
+   instead of hovering over them. */
+:root[data-crew-art="mochi"] .npc__shadow{background:radial-gradient(closest-side,rgba(74,44,40,.30) 0,rgba(74,44,40,.16) 55%,rgba(74,44,40,0))}
+/* Picked up: the shadow stays on the floor and shrinks while the body is in
+   the air (the lift is an animation on the art). */
+.npc.is-held .npc__shadow{scale:.62;opacity:.55}
 
 @media (prefers-reduced-motion:reduce){
   .garage__light,.garage__star{transition:none}

@@ -903,6 +903,16 @@ export function mountWorld(): () => void {
     off.push(() => link.removeEventListener('click', onClick))
   }
 
+  // ── EUNGARAGE 2.0 minihompy — preview only (?minihompy=on) ────────────────
+  // Its own chunk; without the flag nothing of it is fetched.
+  if (document.documentElement.dataset['minihompy'] === 'on') {
+    let live = true
+    off.push(() => { live = false })
+    void import('@/ui/minihompy').then(({ mountMinihompy }) => {
+      if (live) off.push(mountMinihompy({ openThing: (id) => goTo(id) }))
+    }).catch(() => { /* the room is whole without it */ })
+  }
+
   // ── The room, fetched before it is asked for ─────────────────────────────
   // The painted room is the biggest file on the site, and it used to start
   // downloading only once the shutter was already up: for about a second

@@ -30,6 +30,12 @@ export interface Flags {
    * which of them).
    */
   mochiCrew: boolean
+  /**
+   * EUNGARAGE 2.0 minihompy layout around the garage — PREVIEW, off by
+   * default: `?minihompy=on` (src/ui/minihompy.ts). Not shown to visitors
+   * until the design is approved.
+   */
+  minihompy: boolean
   /** Verbose system logging. */
   debug: boolean
 }
@@ -42,6 +48,7 @@ const DEFAULTS: Flags = {
   miniGames: false,
   newCrew: true,
   mochiCrew: true,
+  minihompy: false,
   debug: false,
 }
 

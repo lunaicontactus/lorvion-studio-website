@@ -1137,7 +1137,10 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
   const layout = (): void => {
     const r = scene.getBoundingClientRect()
     if (!r.width || !r.height) return
-    const portrait = r.height > r.width
+    // The 2.0 minihompy frames the room in a box that can be taller than it
+    // is wide on a phone; it asks for the wide room, panned sideways, so the
+    // crew are on the first screen (data-orientation-lock, src/ui/minihompy.ts).
+    const portrait = scene.dataset['orientationLock'] === 'landscape' ? false : r.height > r.width
     const next = worldFor(portrait)
     // The first layout must build even when the starting world happens to be
     // the one it computes, or the room stays empty.

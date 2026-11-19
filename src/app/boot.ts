@@ -91,6 +91,8 @@ export function boot(): Teardown {
   // character is built against one set and drawn from the other.
   setNewCrew(flags.newCrew)
   setMochiCrew(flags.mochiCrew)
+  if (flags.mochiCrew) document.documentElement.dataset['crewArt'] = 'mochi'
+  if (flags.minihompy) document.documentElement.dataset['minihompy'] = 'on'
   // The one character drawn in the markup rather than by the room: whoever
   // leans round the door while the shutter is still going up. It has to be
   // the same crew as the room behind it, including on the rollback path.
