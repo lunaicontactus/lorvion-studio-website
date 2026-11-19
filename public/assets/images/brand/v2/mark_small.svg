@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3786"/><stop offset=".55" stop-color="#7a69c6"/><stop offset="1" stop-color="#d8b4ea"/></linearGradient><clipPath id="t"><rect width="512" height="512" rx="120"/></clipPath></defs>
+  <g clip-path="url(#t)"><rect width="512" height="512" fill="url(#sky)"/>
+    <path d="M98 452 L98 318 L414 318 L414 452Z" fill="#fff6ee" stroke="#6b3a5a" stroke-width="22" stroke-linejoin="round"/>
+    <rect x="166" y="350" width="180" height="110" rx="12" fill="#ffadc8" stroke="#6b3a5a" stroke-width="22"/>
+    <path d="M70 330 L256 232 L442 330" fill="none" stroke="#6b3a5a" stroke-width="86" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M70 330 L256 232 L442 330" fill="none" stroke="#ffc2d7" stroke-width="56" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M150 230 Q140 166 168 134 L160 76 L214 112 Q256 100 298 112 L352 76 L344 134 Q372 166 362 230Z" fill="#fffdfb" stroke="#6b3a5a" stroke-width="22" stroke-linejoin="round"/>
+    <path d="M208 176 H228 M284 176 H304" stroke="#6b3a5a" stroke-width="20" stroke-linecap="round"/>
+    <polygon points="256.0,256.0 267.8,279.8 294.0,283.6 275.0,302.2 279.5,328.4 256.0,316.0 232.5,328.4 237.0,302.2 218.0,283.6 244.2,279.8" fill="#ffd66b" stroke="#6b3a5a" stroke-width="16" stroke-linejoin="round"/></g>
+</svg>

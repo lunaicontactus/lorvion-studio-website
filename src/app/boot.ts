@@ -93,6 +93,7 @@ export function boot(): Teardown {
   setMochiCrew(flags.mochiCrew)
   if (flags.mochiCrew) document.documentElement.dataset['crewArt'] = 'mochi'
   if (flags.minihompy) document.documentElement.dataset['minihompy'] = 'on'
+  if (flags.entrance2) useEntrance2()
   // The one character drawn in the markup rather than by the room: whoever
   // leans round the door while the shutter is still going up. It has to be
   // the same crew as the room behind it, including on the rollback path.
@@ -157,3 +158,35 @@ export function boot(): Teardown {
     for (const fn of teardowns.reverse()) fn()
   }
 }
+
+/**
+ * EUNGARAGE 2.0 entrance and logo — preview only (?entrance2=on / ?v2=on).
+ * The page's first paint is the current alley in the HTML; this swaps the
+ * plate, shutter and sign for the 2.0 layers (scripts/entrance_layers.py),
+ * the bar's logo and the tab icon for the 2.0 brand (scripts/brand_v2.py),
+ * and the door's words. src/data/alley.ts reads data-entrance for the
+ * placements, src/scenes/entrance2.ts adds REVEN and the lights.
+ */
+function useEntrance2(): void {
+  const root = document.documentElement
+  root.dataset['entrance'] = 'v2'
+  const E = '/assets/images/entrance'
+  const set = (sel: string, attr: string, value: string, w?: number, h?: number): void => {
+    for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+      el.setAttribute(attr, value)
+      if (w) el.setAttribute('width', String(w))
+      if (h) el.setAttribute('height', String(h))
+    }
+  }
+  set('[data-alley] picture source', 'srcset', `${E}/base_mobile.webp`, 1080, 1920)
+  set('[data-alley-base]', 'src', `${E}/base_desktop.webp`, 1672, 871)
+  set('[data-alley-shutter-img], .alley__drum', 'src', `${E}/shutter.webp`, 614, 364)
+  set('[data-alley-layer="sign"]', 'src', `${E}/sign.webp`, 458, 212)
+  set('.site-nav .brand-logo', 'src', '/assets/images/brand/v2/lockup.svg', 794, 128)
+  for (const l of document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')) l.href = '/assets/images/brand/v2/favicon.svg'
+  const enter = document.querySelector<HTMLElement>('[data-alley-enter]')
+  if (enter) enter.innerHTML = '<span aria-hidden="true">♡</span> OPEN THE GARAGE <span aria-hidden="true">♡</span>'
+  const line = document.querySelector<HTMLElement>('[data-alley-tagline]')
+  if (line) line.innerHTML = '<span class="alley__tagline-en" lang="en">Little Garage, Big Worlds.</span>낮에는 평범한 차고, 밤에는 세계를 만드는 곳'
+}
+

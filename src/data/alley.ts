@@ -108,6 +108,21 @@ export interface AlleyPlate {
   /** Centre of the painted doorway. The camera pushes in towards this point
    *  and the interior light and silhouette are staged around it. */
   readonly doorway: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+  /** Where the tagline sits against the button, in px (default: 40 under on a
+   *  tall screen, 40 over on a wide one). */
+  readonly taglineDy?: number
+  /** The 2.0 entrance's own layers (src/scenes/entrance2.ts). */
+  readonly v2?: EntranceV2
+}
+
+/** Percentages of the plate, like everything else here. */
+export interface EntranceV2 {
+  /** REVEN: at home in the doghouse door, and where it stops to knock. Feet points; `h` is its frame height. */
+  readonly reven: { readonly x: number; readonly y: number; readonly h: number; readonly stop: { readonly x: number; readonly y: number } }
+  readonly lamps: readonly { readonly x: number; readonly y: number }[]
+  readonly window?: { readonly x: number; readonly y: number }
+  /** Stars that twinkle, only where the plate is sky. */
+  readonly twinkles: readonly { readonly x: number; readonly y: number; readonly s: number }[]
 }
 
 const DIR = '/assets/images/alley'
@@ -171,3 +186,56 @@ export const ALLEY_ART = {
 
 /** Files the entrance cannot open without. */
 export const ALLEY_CRITICAL = ['base', 'shutter'] as const
+
+// ── EUNGARAGE 2.0 entrance (preview: ?entrance2=on) ─────────────────────────
+// The approved cream building with the pink shutter, taken apart into layers
+// by scripts/entrance_layers.py; the numbers below are what it printed.
+const E = '/assets/images/entrance'
+
+export const ENTRANCE_LANDSCAPE: AlleyPlate = {
+  base: { src: `${E}/base_desktop.webp`, w: 1672, h: 871 },
+  shutter: { left: 31.58, top: 28.01, width: 36.72 },
+  sign: { left: 36.24, top: 0, width: 27.39 },
+  props: ALLEY_LANDSCAPE.props,
+  enterY: 88,
+  taglineDy: -86,
+  mailbox: { left: 75.78, top: 34.1, width: 6.76, height: 13.78 },
+  doorway: { x: 49.94, y: 48.9, w: 36.72, h: 41.79 },
+  v2: {
+    reven: { x: 77.4, y: 71.4, h: 11, stop: { x: 61.5, y: 73 } },
+    lamps: [{ x: 27.09, y: 28.93 }, { x: 72.79, y: 28.93 }],
+    window: { x: 18.54, y: 41.33 },
+    twinkles: [{ x: 3, y: 6, s: 1 }, { x: 11, y: 14, s: .7 }, { x: 17, y: 4, s: .8 }, { x: 28, y: 3, s: .6 }, { x: 69, y: 4, s: .7 }, { x: 81, y: 9, s: 1 }, { x: 90, y: 4, s: .8 }, { x: 96, y: 15, s: .6 }],
+  },
+}
+
+export const ENTRANCE_PORTRAIT: AlleyPlate = {
+  base: { src: `${E}/base_mobile.webp`, w: 1080, h: 1920 },
+  shutter: { left: 15.56, top: 37.19, width: 56.85 },
+  sign: { left: 22.78, top: 24.48, width: 42.41 },
+  props: ALLEY_PORTRAIT.props,
+  enterY: 77,
+  taglineDy: -136,
+  mailbox: { left: 83.98, top: 39.95, width: 10.46, height: 6.25 },
+  doorway: { x: 43.99, y: 46.67, w: 56.85, h: 18.96 },
+  v2: {
+    reven: { x: 86.4, y: 56.9, h: 5, stop: { x: 60, y: 57.6 } },
+    lamps: [{ x: 8.61, y: 37.6 }, { x: 79.35, y: 37.6 }],
+    twinkles: [{ x: 8, y: 5, s: 1 }, { x: 22, y: 11, s: .7 }, { x: 37, y: 3, s: .8 }, { x: 55, y: 9, s: .6 }, { x: 70, y: 4, s: 1 }, { x: 88, y: 12, s: .7 }, { x: 14, y: 18, s: .6 }, { x: 62, y: 17, s: .8 }],
+  },
+}
+
+export const ENTRANCE_ART = {
+  // An arched roll shutter with no housing: the slats go up into the arch.
+  shutter: { src: `${E}/shutter.webp`, w: 614, h: 364, drum: 0 },
+  sign: { src: `${E}/sign.webp`, w: 458, h: 212 },
+} as const
+
+/** The plates and art in use: the 2.0 entrance when boot has asked for it. */
+export function alleyPlates(): { readonly landscape: AlleyPlate; readonly portrait: AlleyPlate; readonly art: { readonly shutter: { readonly w: number; readonly h: number; readonly drum: number }; readonly sign: { readonly w: number; readonly h: number } } } {
+  const v2 = typeof document !== 'undefined' && document.documentElement.dataset['entrance'] === 'v2'
+  return v2
+    ? { landscape: ENTRANCE_LANDSCAPE, portrait: ENTRANCE_PORTRAIT, art: ENTRANCE_ART }
+    : { landscape: ALLEY_LANDSCAPE, portrait: ALLEY_PORTRAIT, art: ALLEY_ART }
+}
+

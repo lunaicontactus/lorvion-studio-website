@@ -36,6 +36,12 @@ export interface Flags {
    * until the design is approved.
    */
   minihompy: boolean
+  /**
+   * EUNGARAGE 2.0 entrance (the approved cream building, pink shutter,
+   * REVEN at the door) and the 2.0 logo — PREVIEW, off by default:
+   * `?entrance2=on`. `?v2=on` turns on every 2.0 preview at once.
+   */
+  entrance2: boolean
   /** Verbose system logging. */
   debug: boolean
 }
@@ -49,6 +55,7 @@ const DEFAULTS: Flags = {
   newCrew: true,
   mochiCrew: true,
   minihompy: false,
+  entrance2: false,
   debug: false,
 }
 
@@ -70,6 +77,12 @@ export function resolveFlags(search = '', defaults: Flags = DEFAULTS): Flags {
     const v = raw.toLowerCase()
     if (TRUTHY.has(v) || v === '') out[key] = true
     else if (FALSY.has(v)) out[key] = false
+  }
+  // One switch for every 2.0 preview.
+  const all = params.get('v2')?.toLowerCase()
+  if (all !== undefined && (TRUTHY.has(all) || all === '')) {
+    out.minihompy = true
+    out.entrance2 = true
   }
   return out
 }
