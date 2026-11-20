@@ -4,7 +4,6 @@
  */
 import { L } from '@/systems/i18n'
 import { lazyGame } from '@/games/v2/lazy'
-import { IDEAS_SECONDS } from '@/games/ideas/round'
 
 export const IDEAS_GAME = lazyGame({
   id: 'ideas',
@@ -17,7 +16,10 @@ export const IDEAS_GAME = lazyGame({
     { keys: L('1–9 / 마우스', '1–9 / mouse'), touch: L('누르기', 'Tap'), does: L('아이디어 잡기', 'Catch an idea') },
     { keys: L('연속으로', 'In a row'), touch: L('연속으로', 'In a row'), does: L('5연속 ×2 · 10연속 ×3', '5 in a row ×2 · 10 ×3') },
   ],
-  seconds: IDEAS_SECONDS,
+  // The round's own length (IDEAS_SECONDS in ./round.ts; test/arcade-crew.test.ts
+  // keeps the two equal). Not imported: that would pull the rules into the
+  // garage's chunk instead of the game's own.
+  seconds: 45,
   holdKeys: [],
   who: 'momo',
   skin: 'v2',

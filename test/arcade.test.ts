@@ -100,6 +100,11 @@ describe('the arcade', () => {
       expect(g.skin, g.id).toBe('v2')
     }
     for (const g of GAMES) expect(isArcadeGame(g.id), g.id).toBe(false)
+    // The listing's lengths are the rules' own (the listing does not import
+    // the rules, so the garage's chunk stays small).
+    expect(gameById('starfall')!.seconds).toBe(60)
+    expect(gameById('bugs')!.seconds).toBe(45)
+    expect(Object.keys(gameById('bugs')!.controlKeys ?? {})).toHaveLength(CELLS)
   })
 
   it('names whose game each one is, for every game the room can open', () => {

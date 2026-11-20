@@ -1,6 +1,7 @@
 /**
  * 별똥별 받기 on the pixel screen (EUNGARAGE 2.0, PART 14.2). The rules are
- * ./round.ts; this draws them and turns keys, pads and pointers into them.
+ * ./round.ts, the listing ./def.ts (this file is fetched when the game is
+ * opened); this draws them and turns keys, pads and pointers into them.
  * The catcher is MOMO from the room's own frames (spritesFor), pixelised the
  * way the other games do it, so the arcade and the garage are one crew.
  */
@@ -12,10 +13,9 @@ import { spritesFor } from '@/data/sprites'
 import { seededRandom } from '@/scenes/npc'
 import { L } from '@/systems/i18n'
 import { FIELD, StarfallRound, starsFor } from '@/games/starfall/round'
-import type { GameDef, GameHost, GameInstance } from '@/games/types'
+import type { GameHost, GameInstance } from '@/games/types'
 import type { GameInputEvent } from '@/games/input'
 
-const ROUND = 60
 
 /** The pink wish-star, made on first draw (no canvas before there is a page). */
 let wishSprite: PixelSprite | null = null
@@ -29,20 +29,7 @@ const WISH = (): PixelSprite => (wishSprite ??= fromRows([
   '#.......#',
 ], { '#': PAL.pink, '+': PAL.white }))
 
-export const STARFALL_GAME: GameDef = {
-  id: 'starfall',
-  title: L('별똥별 받기', 'Starfall Catch'),
-  hint: L('하늘에서 별이 떨어져요! 모모를 움직여 받아요. 분홍 소원별은 50점.', 'Stars are falling! Move Momo to catch them. A pink wish-star is 50 points.'),
-  controls: [
-    { keys: L('← → / 마우스 끌기', '← → / drag'), touch: L('◀ ▶ 또는 화면 끌기', '◀ ▶ or drag'), does: L('움직이기', 'Move') },
-  ],
-  who: 'momo',
-  skin: 'v2',
-  seconds: ROUND,
-  holdKeys: [],
-  controlKeys: { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' },
-  mount: (host) => new StarfallGame(host),
-}
+export const create = (host: GameHost): GameInstance => new StarfallGame(host)
 
 interface Burst { x: number; y: number; t: number; text: string; wish: boolean }
 

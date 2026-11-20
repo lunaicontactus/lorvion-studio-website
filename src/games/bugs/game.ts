@@ -1,5 +1,6 @@
 /**
- * 김로드의 버그 잡기 (EUNGARAGE 2.0, PART 14.3). The rules are ./round.ts.
+ * 김로드의 버그 잡기 (EUNGARAGE 2.0, PART 14.3). The rules are ./round.ts,
+ * the listing ./def.ts (this file is fetched when the game is opened).
  *
  * Nine little monitors as real buttons, so a mouse, a finger, Tab + Enter and
  * the number keys 1–9 all play it. Each monitor says what is on it to a
@@ -8,7 +9,7 @@
 import { seededRandom } from '@/scenes/npc'
 import { L } from '@/systems/i18n'
 import { BugRound, CELLS, starsFor, type Kind } from '@/games/bugs/round'
-import type { GameDef, GameHost, GameInstance } from '@/games/types'
+import type { GameHost, GameInstance } from '@/games/types'
 import type { GameInputEvent } from '@/games/input'
 
 const ROUND = 45
@@ -27,21 +28,7 @@ const LABEL: Readonly<Record<Kind | 'empty', string>> = {
 /** The word under each thing on its screen, so it is never only a colour. */
 const TAG: Readonly<Record<Kind, string>> = { bug: L('잡아!', 'CATCH!'), code: 'OK', build: 'BUILD ✓' }
 
-export const BUGS_GAME: GameDef = {
-  id: 'bugs',
-  title: L('김로드의 버그 잡기', 'Kim Rod’s Bug Hunt'),
-  hint: L('화면에 나타난 버그를 눌러 잡아요. 초록 정상 코드와 노란 빌드 배지는 누르면 안 돼요!', 'Tap the bugs that pop up on the screens. Never tap the green working code or the yellow build badge!'),
-  controls: [
-    { keys: L('1–9 / 클릭', '1–9 / click'), touch: L('버그 누르기', 'Tap a bug'), does: L('🐞 빨간 버그만 잡기', 'Catch only the red 🐞 bugs') },
-    { keys: L('초록 코드 · 노란 배지', 'Green code · yellow badge'), touch: L('초록 코드 · 노란 배지', 'Green code · yellow badge'), does: L('누르면 감점!', 'Tapping them costs points!') },
-  ],
-  who: 'nunu',
-  skin: 'v2',
-  seconds: ROUND,
-  holdKeys: [],
-  controlKeys: Object.fromEntries(Array.from({ length: CELLS }, (_, i) => [String(i + 1), `c${i}`])),
-  mount: (host) => new BugGame(host),
-}
+export const create = (host: GameHost): GameInstance => new BugGame(host)
 
 class BugGame implements GameInstance {
   readonly #host: GameHost

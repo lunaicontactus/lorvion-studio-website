@@ -1,7 +1,6 @@
 /** 포코의 이야기 퍼즐 — how the arcade lists it (the game loads on open). */
 import { L } from '@/systems/i18n'
 import { lazyGame } from '@/games/v2/lazy'
-import { STORY_SECONDS } from '@/games/story/round'
 
 export const STORY_GAME = lazyGame({
   id: 'story',
@@ -14,7 +13,10 @@ export const STORY_GAME = lazyGame({
     { keys: L('1–4 / 클릭', '1–4 / click'), touch: L('장면 누르기', 'Tap a scene'), does: L('다음 순서에 놓기', 'Put it next') },
     { keys: L('놓은 장면 다시', 'A placed scene'), touch: L('놓은 장면 다시', 'A placed scene'), does: L('빼기', 'Take it back') },
   ],
-  seconds: STORY_SECONDS,
+  // The round's own length (STORY_SECONDS in ./round.ts; test/arcade-crew.test.ts
+  // keeps the two equal). Not imported: that would pull the rules into the
+  // garage's chunk instead of the game's own.
+  seconds: 90,
   holdKeys: [],
   who: 'poko',
   skin: 'v2',

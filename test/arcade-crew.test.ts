@@ -7,6 +7,12 @@ import { STORY_ROUNDS, StoryRound, lineUp, pointsFor as storyPoints, scramble } 
 import { STORIES } from '@/games/story/stories'
 import { LANES, LEAD, RhythmRound, SONG, WINDOW, beats, chart, maxScore, starsFor as rhythmStars } from '@/games/rhythm/round'
 import { shuffled } from '@/games/v2/rand'
+import { IDEAS_SECONDS } from '@/games/ideas/round'
+import { MEMORY_SECONDS } from '@/games/memory/round'
+import { TREAT_SECONDS } from '@/games/treat/round'
+import { STORY_SECONDS } from '@/games/story/round'
+import { RHYTHM_SECONDS } from '@/games/rhythm/round'
+import { gameById } from '@/games/registry'
 
 /** EUNGARAGE 2.0: the crew's five arcade games, rules only. */
 
@@ -329,6 +335,16 @@ describe('요미의 리듬 게임', () => {
     expect(rhythmStars(r.score, r.max)).toBe(3)
     expect(rhythmStars(0, r.max)).toBe(0)
     expect(r.visible(0).length).toBe(0)
+  })
+})
+
+describe('the listing and the rules agree on the length of a round', () => {
+  it('for every crew game', () => {
+    expect(gameById('ideas')!.seconds).toBe(IDEAS_SECONDS)
+    expect(gameById('memory')!.seconds).toBe(MEMORY_SECONDS)
+    expect(gameById('treat')!.seconds).toBe(TREAT_SECONDS)
+    expect(gameById('story')!.seconds).toBe(STORY_SECONDS)
+    expect(gameById('rhythm')!.seconds).toBe(RHYTHM_SECONDS)
   })
 })
 
