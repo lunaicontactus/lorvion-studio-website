@@ -102,7 +102,6 @@ export function mountStars(): (() => void) | undefined {
   const wanted = readDeepLink(location.search, location.hash)
   host.innerHTML = template(arrival)
   host.dataset['ready'] = '1'
-  document.documentElement.removeAttribute('data-stars-from')
 
   const q = <T extends Element>(sel: string): T => host.querySelector<T>(sel)!
   const frame = q<HTMLElement>('[data-sky-frame]')
@@ -181,28 +180,35 @@ export function mountStars(): (() => void) | undefined {
     if (!raf && !gone) raf = requestAnimationFrame(paint)
   }
 
+  /** Stop a flight where it is (a drag, a new flight); the opening ends with it. */
+  const stopTween = (): void => {
+    tween = null
+    delete frame.dataset['flying']
+    frame.classList.remove('is-opening')
+  }
   /** Move the view: at once, or as a flight. */
   const moveTo = (target: View, opts: { animate?: boolean; ms?: number; done?: () => void } = {}): void => {
     const to = clampView(target, box)
+    stopTween()
     if (opts.animate === false || motion.reduced) {
-      tween = null
       view = to
       schedule()
       opts.done?.()
       return
     }
-    tween = { from: view, to, t0: performance.now(), ms: opts.ms ?? flyDuration(view, to, box), ...(opts.done ? { done: opts.done } : {}) }
-    frame.dataset['flying'] = '1'
-    const done = tween.done
-    tween.done = () => {
-      delete frame.dataset['flying']
-      done?.()
+    const done = opts.done
+    tween = {
+      from: view, to, t0: performance.now(), ms: opts.ms ?? flyDuration(view, to, box),
+      done: () => {
+        delete frame.dataset['flying']
+        done?.()
+      },
     }
+    frame.dataset['flying'] = '1'
     schedule()
   }
   const setView = (v: View): void => {
-    tween = null
-    delete frame.dataset['flying']
+    stopTween()
     view = clampView(v, box)
     schedule()
   }
@@ -368,7 +374,7 @@ export function mountStars(): (() => void) | undefined {
         if (gone) return
         if (s) {
           // Straight onto it: no flight from somewhere else.
-          tween = null
+          stopTween()
           open(s, { instant: true, focus: false })
         } else {
           say(L(`${wanted} 별을 찾지 못했어요. 숨겨졌거나 주소가 틀렸을 수 있어요.`, `Could not find ${wanted}. It may be hidden, or the link is wrong.`))
@@ -445,7 +451,8 @@ export function mountStars(): (() => void) | undefined {
   }
 
   const photo = async (star: SkyStar | null): Promise<void> => {
-    const v = star ? viewOn(star, box, Math.max(view.z, ZOOM.focus)) : view
+    // A star's photo: the star in the middle, with a little of its sky round it.
+    const v = star ? viewOn(star, box, 2.4) : view
     const name = await savePhoto({ view: v, box, decor, stars, selected: star, demo: source.mode === 'demo' })
     say(name ? L('사진을 저장했어요.', 'Photo saved.') : L('이 브라우저에서는 사진을 만들 수 없었어요.', 'This browser could not make the photo.'))
   }
@@ -620,7 +627,8 @@ export function mountStars(): (() => void) | undefined {
       frame.classList.add('is-iris')
       void frame.offsetWidth
       requestAnimationFrame(() => frame.classList.add('is-iris-open'))
-      moveTo(HOME, { ms: 1500 })
+      moveTo(HOME, { ms: 1500, done: () => frame.classList.remove('is-opening') })
+      frame.classList.add('is-opening')
       const t = window.setTimeout(() => frame.classList.remove('is-iris', 'is-iris-open'), 1500)
       cleanups.push(() => clearTimeout(t))
       return
@@ -634,7 +642,8 @@ export function mountStars(): (() => void) | undefined {
     // From the menu: looking up, from the garage roof to the sky.
     frame.dataset['skyOpening'] = 'tilt'
     view = clampView(LOW, box)
-    moveTo(HOME, { ms: 1700 })
+    moveTo(HOME, { ms: 1700, done: () => frame.classList.remove('is-opening') })
+    frame.classList.add('is-opening')
   }
 
   // ── start ────────────────────────────────────────────────────────────────

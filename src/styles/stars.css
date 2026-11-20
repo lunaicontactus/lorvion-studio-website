@@ -7,8 +7,16 @@
 .stars{display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-areas:"sky side" "today today" "adopt about";gap:20px;align-items:start;color:var(--s-ink)}
 .stars>*{min-width:0}
 
+/* A short head, so the whole sky panel (down to the garage roof the opening
+   starts from) is in the first screen. */
+body.stars-page .subpage{padding-top:calc(var(--nav-h) + 10px)}
+body.stars-page .info-back{margin:0 0 4px}
+body.stars-page .subpage-head{max-width:none;margin-bottom:18px}
+body.stars-page .subpage h1{margin:6px 0 6px;font-size:clamp(1.9rem,3.4vw,2.5rem)}
+body.stars-page .subpage .intro{max-width:780px;font-size:.95rem;line-height:1.6}
+
 /* ── the sky ──────────────────────────────────────────────────────────── */
-.sky-frame{grid-area:sky;position:relative;height:min(640px,72vh);min-height:320px;border-radius:28px;overflow:hidden;isolation:isolate;outline:none;
+.sky-frame{grid-area:sky;position:relative;height:clamp(360px,calc(100svh - 300px),640px);border-radius:28px;overflow:hidden;isolation:isolate;outline:none;
   background:var(--s-night) linear-gradient(#0d0b2c,#1f1a52 42%,#3d3279 68%,#7c62a8 84%,#c79bc6);
   box-shadow:0 0 0 4px #fff,0 0 0 7px var(--s-pink),0 16px 36px rgba(150,90,80,.18)}
 .sky-frame:focus-visible{box-shadow:0 0 0 4px #fff,0 0 0 8px var(--s-hot),0 16px 36px rgba(150,90,80,.18)}
@@ -72,6 +80,9 @@ html[data-stars-from] .sky-frame--static .sky-stage{clip-path:circle(72px at 50%
 .sky-zoom button{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid #fff;background:rgba(255,250,244,.94);color:var(--s-ink);font-family:inherit;font-weight:800;font-size:1.2rem;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(20,10,40,.25)}
 .sky-hint{position:absolute;z-index:3;left:12px;bottom:12px;max-width:min(380px,calc(100% - 230px));margin:0;padding:8px 12px;border-radius:14px;background:rgba(20,16,52,.58);color:#fff;font-size:.76rem;line-height:1.45;transition:opacity .6s ease;pointer-events:none}
 .sky-frame.was-touched .sky-hint{opacity:0}
+/* While the sky opens, only the sky: the controls come in after it. */
+.sky-snap,.sky-zoom{transition:opacity .45s ease}
+.sky-frame.is-opening .sky-snap,.sky-frame.is-opening .sky-hint,.sky-frame.is-opening .sky-zoom{opacity:0}
 .sky-toast{position:absolute;z-index:4;left:50%;bottom:68px;max-width:calc(100% - 32px);margin:0;padding:8px 16px;border-radius:999px;background:rgba(255,250,244,.96);color:var(--s-ink);font-weight:800;font-size:.86rem;text-align:center;opacity:0;transform:translate(-50%,8px);transition:opacity .25s ease,transform .25s ease;pointer-events:none}
 .sky-toast.is-on{opacity:1;transform:translate(-50%,0)}
 

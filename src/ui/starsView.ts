@@ -48,8 +48,8 @@ export interface Point {
 /** The opening view: the middle of the sky, a little above the middle. */
 export const HOME: View = { cx: SKY.w / 2, cy: SKY.h * 0.4, z: 1 }
 
-/** Where the "looking up" opening starts: the roofs and the hills. */
-export const LOW: View = { cx: SKY.w / 2, cy: SKY.h, z: 1 }
+/** Where the "looking up" opening starts: a little closer, on the garage roof and the hills. */
+export const LOW: View = { cx: SKY.w / 2, cy: SKY.h, z: 1.4 }
 
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v)
 

@@ -84,6 +84,16 @@ export async function renderPhoto(o: PhotoInput): Promise<HTMLCanvasElement> {
     ctx.beginPath()
     ctx.arc(p.x, p.y, r * 0.55, 0, Math.PI * 2)
     ctx.fill()
+    // The flare that marks a server star, as on the page.
+    for (const [dx, dy] of [[1, 0], [0, 1]] as const) {
+      const fl = ctx.createLinearGradient(p.x - dx * r * 3.5, p.y - dy * r * 3.5, p.x + dx * r * 3.5, p.y + dy * r * 3.5)
+      fl.addColorStop(0, `${hex}00`)
+      fl.addColorStop(0.5, '#ffffffee')
+      fl.addColorStop(1, `${hex}00`)
+      ctx.fillStyle = fl
+      if (dx) ctx.fillRect(p.x - r * 3.5, p.y - 0.8 * k, r * 7, 1.6 * k)
+      else ctx.fillRect(p.x - 0.8 * k, p.y - r * 3.5, 1.6 * k, r * 7)
+    }
     if (o.selected?.code === s.code) {
       ctx.strokeStyle = 'rgba(255,255,255,0.9)'
       ctx.lineWidth = 2.5 * k
