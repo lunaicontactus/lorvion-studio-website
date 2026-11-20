@@ -362,7 +362,7 @@ export const CREW_LINES: LineBook = {
     ],
     pet: [
       l('헤헤, 고마워!', 'Hehe, thanks!'),
-      l('기분 좋은데?', 'That feels nice!'),
+      l('기분 좋은데?', 'Ooh, I like that!'),
       l('쓰다듬기 효과: 확인됨.', 'Effect of pats: confirmed.'),
       l('헤드폰 조심해 줘!', 'Careful with the headphones!'),
       l('꼬리가 저절로 흔들려.', "My tail's wagging on its own."),
@@ -597,7 +597,7 @@ export const CREW_LINES: LineBook = {
       l('쉿, 지금 녹음 중… 농담!', 'Shh, recording… kidding!'),
     ],
     pet: [
-      l('♪ 좋아~', '♪ nice~'),
+      l('♪ 좋아~', '♪ lovely~'),
       l('몽글몽글해', 'So soft and fluffy'),
       l('구름이 더 폭신해졌어.', 'The cloud got fluffier.'),
       l('헤드폰 밀리면 안 돼~', "Don't nudge the headphones~"),
@@ -717,15 +717,15 @@ export const CREW_LINES: LineBook = {
     ],
     pet: [
       l('골골골…', 'Purrrr…'),
-      l('냐아~♡', 'Myaa~♡'),
+      l('냥~♡ (몸을 배배 꼰다)', 'Nyan~♡ (wriggles happily)'),
       l('(머리를 손에 비빈다)', '(rubs head into your hand)'),
       l('(눈이 스르르 감긴다)', '(eyes drift shut)'),
       l('(턱을 들며, 더 해)', '(lifts chin: more, please)'),
       l('(꼬리가 부르르)', '(tail quivers happily)'),
     ],
     lift: [
-      l('냐앙?!', 'Mrrow?!'),
-      l('…냐.', '…mew.'),
+      l('먀앙?! (깜짝)', 'Mrraow?! (startled)'),
+      l('(축 늘어진 채) 냐.', '(goes limp) mew.'),
       l('(몸이 길게 늘어난다)', '(stretches out impossibly long)'),
       l('(뒷발 버둥버둥)', '(hind legs kick, kick)'),
       l('(얌전히 안긴다) 골골…', '(settles in) purr…'),
