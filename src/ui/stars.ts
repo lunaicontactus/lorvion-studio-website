@@ -82,7 +82,7 @@ function template(arrival: Arrival): string {
     <p class="sky-today__note" data-sky-today-note></p>
     <ul class="sky-today__list" data-sky-today></ul>
   </section>
-  <section class="sky-adopt" data-sky-adopt aria-labelledby="sky-adopt-h"></section>
+  <section class="sky-adopt" id="adopt" data-sky-adopt aria-labelledby="sky-adopt-h"></section>
   <section class="sky-about" aria-labelledby="sky-about-h">
     <h2 id="sky-about-h" class="sky-chip sky-chip--mint">${L('별에 대해', 'About these stars')}</h2>
     <ul>
@@ -653,6 +653,12 @@ export function mountStars(): (() => void) | undefined {
   paint(performance.now())
   emptyCard()
   cleanups.push(mountAdopt(q<HTMLElement>('[data-sky-adopt]')))
+  // The sticker book's little moon: opening the starlight server.
+  void import('@/systems/stickers').then((m) => {
+    const off = m.mountStickerToasts()
+    cleanups.push(off)
+    m.stickers.award('moon')
+  }).catch(() => { /* no sticker, the sky is the same */ })
 
   void import('@/scenes/sky').then(({ mountSky }) => {
     if (gone) return

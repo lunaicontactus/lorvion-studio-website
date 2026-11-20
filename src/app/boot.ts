@@ -125,7 +125,7 @@ export function boot(): Teardown {
     ['[data-photo]', 'photo', () => import('@/ui/photo').then((m) => m.mountPhoto)],
     ['[data-arcade]', 'arcade', () => import('@/ui/arcade').then((m) => m.mountArcade)],
     ['[data-guestbook]', 'guestbook', () => import('@/ui/guestbook').then((m) => m.mountGuestbook)],
-    ['[data-stars]', 'stars', () => import('@/ui/stars').then((m) => m.mountStars)],
+    ['div.stars[data-stars]', 'stars', () => import('@/ui/stars').then((m) => m.mountStars)],
     ['[data-radio]', 'radio', () => import('@/ui/radio').then((m) => m.mountRadio)],
     ['[data-settings]', 'settings', () => import('@/ui/settings').then((m) => m.mountSettings)],
     ['[data-admin]', 'admin', () => import('@/ui/admin').then((m) => m.mountAdmin)],

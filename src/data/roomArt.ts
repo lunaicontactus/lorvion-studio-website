@@ -88,7 +88,7 @@ export const ROOM_V2: RoomArtSet = {
       { id: 'workbench', label: 'Work in progress', zone: 'workbench', kind: 'desk', enabled: true, action: { kind: 'panel', panelId: 'building' }, rect: { x: 1460, y: 620, w: 280, h: 340 }, outline: 'rect' },
       { id: 'pc', label: 'Works', zone: 'mainDesk', kind: 'screen', enabled: true, action: { kind: 'panel', panelId: 'pc' }, rect: { x: 1770, y: 560, w: 290, h: 400 }, outline: 'monitor', inMenu: true },
       { id: 'picture-rubato', label: 'RUBATO', zone: 'mainDesk', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'rubato' }, rect: { x: 1820, y: 330, w: 170, h: 110 }, outline: 'poster', artwork: 'rubato-opera' },
-      { id: 'telescope', label: 'Telescope', zone: 'restArea', kind: 'appliance', enabled: true, action: { kind: 'link', href: '/stars.html' }, rect: { x: 2505, y: 520, w: 95, h: 440 }, outline: 'rect', inMenu: true },
+      { id: 'telescope', label: 'Telescope', zone: 'restArea', kind: 'appliance', enabled: true, action: { kind: 'link', href: '/stars.html?from=telescope' }, rect: { x: 2505, y: 520, w: 95, h: 440 }, outline: 'rect', inMenu: true },
       { id: 'tv', label: 'EUNGARAGE TV', zone: 'tvArea', kind: 'screen', enabled: true, action: { kind: 'panel', panelId: 'tv' }, rect: { x: 2620, y: 420, w: 170, h: 150 }, outline: 'tv' },
       { id: 'radio', label: 'Night radio', zone: 'tvArea', kind: 'appliance', enabled: true, action: { kind: 'panel', panelId: 'radio' }, rect: { x: 2630, y: 720, w: 150, h: 150 }, outline: 'rect' },
       { id: 'fridge', label: 'Fridge', zone: 'fridgeArea', kind: 'appliance', enabled: true, action: { kind: 'panel', panelId: 'fridge' }, rect: { x: 2800, y: 340, w: 130, h: 620 }, outline: 'fridge' },
