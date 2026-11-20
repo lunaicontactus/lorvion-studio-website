@@ -31,7 +31,7 @@ export const STATIONS: readonly Station[] = [
   // The static is the studio's own two-second clip, tiled into a seamless
   // bed (scripts/static_bed.py): looped raw, a two-second burst restarting
   // every two seconds sounded like the set being switched on again and again.
-  { id: 'news', freq: '96.4', name: 'DOKKA NEWS', track: '/assets/audio/sfx/radio_static_bed.m4a', volume: 0.08 },
+  { id: 'news', freq: '96.4', name: 'GARAGE NEWS', track: '/assets/audio/sfx/radio_static_bed.m4a', volume: 0.08 },
   // 0.15, from 0.2 (PHASE F): broadband noise at 0.2 measured louder than any
   // song on the dial, and static should not be the loudest thing the radio does.
   { id: 'static', freq: '103.2', name: 'STATIC', track: '/assets/audio/sfx/radio_static_bed.m4a', volume: 0.15 },

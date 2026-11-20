@@ -61,7 +61,7 @@ export const CHANNELS: readonly { readonly id: ChannelId; readonly number: strin
     name: PROJECTS.find((p) => p.id === w.work)?.title ?? w.work,
   })),
   { id: 'news', number: pad(WORK_PROGRAMMES.length + 1), name: 'GARAGE NEWS' },
-  { id: 'cam', number: pad(WORK_PROGRAMMES.length + 2), name: 'DOKKA CAM' },
+  { id: 'cam', number: pad(WORK_PROGRAMMES.length + 2), name: 'GARAGE CAM' },
   { id: 'contact', number: pad(WORK_PROGRAMMES.length + 3), name: 'CONTACT' },
   { id: 'nosignal', number: 'CH00', name: 'NO SIGNAL' },
 ]

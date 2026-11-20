@@ -5,7 +5,7 @@
  */
 import { crewHtml } from '@/render/pages2'
 import { motion } from '@/systems/motion'
-import { isEn } from '@/systems/i18n'
+import { L, isEn } from '@/systems/i18n'
 
 export function mountCrew(): (() => void) | undefined {
   const host = document.querySelector<HTMLElement>('[data-crew]')
@@ -22,7 +22,7 @@ export function mountCrew(): (() => void) | undefined {
     const on = b.getAttribute('aria-pressed') !== 'true'
     b.setAttribute('aria-pressed', String(on))
     card.classList.toggle('is-flipped', on)
-    b.textContent = on ? '앞면 보기' : '사원증 뒤집기'
+    b.textContent = on ? L('앞면 보기', 'Front') : L('사원증 뒤집기', 'Turn the card over')
   }
   // Tapping the card itself turns it too (the button stays the accessible way).
   const onCard = (e: MouseEvent): void => {

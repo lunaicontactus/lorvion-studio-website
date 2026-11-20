@@ -51,7 +51,7 @@ export function crewHtml(): string {
             <p class="badge__more"><a href="#${c.id}">${esc(c.nameKo)} 자세히 <span aria-hidden="true">↓</span></a></p>
           </section>
         </div>
-        <button type="button" class="badge__flip" data-badge-flip aria-pressed="false" aria-controls="badge-${c.id}">사원증 뒤집기</button>
+        <button type="button" class="badge__flip" data-badge-flip aria-pressed="false" aria-controls="badge-${c.id}">${L('사원증 뒤집기', 'Turn the card over')}</button>
       </li>`
   }).join('')
   const details = CHARACTERS.map((c) => {
