@@ -1101,7 +1101,7 @@ export class Panels {
         ${Panels.#region(parts['doors']!, 'drawer drawer__folder', `
            <p class="drawer__label">${L('사건 파일 · LIMINAL', 'Case file · LIMINAL')}</p>
            <ul class="drawer__files"><li class="file file--case"><button class="file__tab file__tab--case" type="button" data-case-file>
-             <span class="file__name">「${esc(LIMINAL_CASE_FILE.title)}」</span><span class="file__go" aria-hidden="true">›</span>
+             <span class="file__name">${isEn ? `“${esc(LIMINAL_CASE_FILE.title)}”` : `「${esc(LIMINAL_CASE_FILE.title)}」`}</span><span class="file__go" aria-hidden="true">›</span>
            </button></li></ul>
            <p class="drawer__label">${L('서류철 · 고객지원과 약관', 'Folder · support and terms')}</p>
            <ul class="drawer__files">${files}</ul>`, 'data-drawer')}
@@ -1123,7 +1123,7 @@ export class Panels {
       const c = LIMINAL_CASE_FILE
       lift.innerHTML = `<article class="paper paper--case" data-paper="liminal-case">
           <p class="paper__office">${esc(c.office)}</p>
-          <h3 class="paper__title">「${esc(c.title)}」</h3>
+          <h3 class="paper__title">${isEn ? `“${esc(c.title)}”` : `「${esc(c.title)}」`}</h3>
           <img class="paper__photo" src="${c.picture}" alt="${esc(c.caption)}" decoding="async">
           <p class="paper__body">${esc(c.line)}</p>
           <a class="paper__go" href="${c.href}" data-case-go>VIEW LIMINAL <span aria-hidden="true">›</span></a>

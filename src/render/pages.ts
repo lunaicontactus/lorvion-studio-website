@@ -50,22 +50,22 @@ const TRIMS: Readonly<Record<string, { kind: string; kindEn: string; label: stri
     bits: '<i class="record__spine"></i><i class="record__band"></i><i class="record__moon"></i>',
   },
   liminal: {
-    kind: '사건 기록 파일', kindEn: 'Case record file', label: 'CASE FILE',
+    kind: '사건 기록 파일', kindEn: 'Case record', label: 'CASE FILE',
     bits: '<i class="record__tab">경계관리국</i><i class="record__clip"></i><i class="record__stamp">기록</i>',
     bitsEn: '<i class="record__tab">BOUNDARY BUREAU</i><i class="record__clip"></i><i class="record__stamp">FILED</i>',
   },
   // The Steam game (PHASE C): a worm's life on paper, soil at its foot and a
   // sprout coming up — the runner's trail map and its 200 · 13 badges are gone.
   wormup: {
-    kind: '흙 묻은 일기', kindEn: 'A soil-stained diary', label: "WORM'S LIFE",
+    kind: '흙 묻은 일기', kindEn: 'Soil-stained diary', label: "WORM'S LIFE",
     bits: '<i class="record__soil"></i><i class="record__sprout"></i>',
   },
   lumiora: {
-    kind: '빛나는 악보책', kindEn: 'A glowing score book', label: 'SCORE',
+    kind: '빛나는 악보책', kindEn: 'Glowing score book', label: 'SCORE',
     bits: '<i class="record__staff"></i><i class="record__glow"></i>',
   },
   rubato: {
-    kind: '오래된 악보와 편지', kindEn: 'Old scores and letters', label: '1791 · WIEN',
+    kind: '오래된 악보와 편지', kindEn: 'Old scores & letters', label: '1791 · WIEN',
     bits: '<i class="record__seal"></i><i class="record__ticket">OPERA · 1791</i>',
   },
 }
@@ -82,7 +82,7 @@ export function worksIndexHtml(): string {
         <span class="record__trim" aria-hidden="true">${t.bits}</span>
         <span class="record__photo"><img src="${thumbOf(p)}" alt="" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async"></span>
         <span class="record__body">
-          <span class="record__kind">${esc(t.kind)} <span aria-hidden="true">·</span> ${esc(t.label)}</span>
+          <span class="record__kind">${esc(t.kind)} <span aria-hidden="true">·</span> <span class="record__kindlabel">${esc(t.label)}</span></span>
           <span class="record__title">${esc(p.title)}</span>
           <span class="record__line">${esc(p.taglineKo)}</span>
           <span class="record__meta">${esc(p.genre)} · ${p.platforms.map((x) => `<span>${esc(x)}</span>`).join(' · ')}</span>

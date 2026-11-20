@@ -445,3 +445,6 @@ body.is-viewing{overflow:hidden}
 /* English (KO/EN): the hero's line is the English tagline, once. */
 :root[lang="en"] .work-hero__en{display:none}
 :root[lang="en"] .work-hero__ko{margin-bottom:22px}
+/* A record's label (1791 · WIEN) never breaks inside itself; English kinds run longer. */
+.record__kindlabel{white-space:nowrap}
+:root[lang="en"] .record__kind{letter-spacing:.06em}
