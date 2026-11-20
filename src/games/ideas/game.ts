@@ -132,7 +132,7 @@ class IdeaGame implements GameInstance {
       cell.setAttribute('aria-label', `${i + 1}: ${NAME[kind ?? 'empty']}`)
     }
     const combo = r.liveCombo
-    this.#combo.querySelector('b')!.textContent = combo > 1 ? `${combo} ×${multiplier(combo)}` : String(combo)
+    this.#combo.querySelector('b')!.textContent = multiplier(combo) > 1 ? `${combo} ×${multiplier(combo)}` : String(combo)
     this.#combo.dataset['mult'] = String(multiplier(combo))
   }
 

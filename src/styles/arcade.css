@@ -9,17 +9,20 @@
   --ar-ink:#4b3a3f;--ar-soft:#6f5b63;--ar-link:#a3305f;
   --ar-round:"SF Pro Rounded",ui-rounded,"Hiragino Maru Gothic ProN","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
 }
-.arcade-page .subpage{
+/* The page keeps the site's evening behind the nav; the arcade itself is a
+   cream sheet over a pink check laid on top of it. body.* so these win over
+   the shared info-page rules whatever order the sheets arrive in. */
+body.arcade-page .subpage .container{
+  max-width:1180px;padding:26px clamp(14px,3vw,34px) 30px;border-radius:32px;box-sizing:border-box;
   background:
-    linear-gradient(90deg,rgba(255,182,207,.22) 50%,transparent 50%) 0 0/36px 36px,
-    linear-gradient(rgba(255,182,207,.22) 50%,transparent 50%) 0 0/36px 36px,
+    linear-gradient(90deg,rgba(255,182,207,.26) 50%,transparent 50%) 0 0/36px 36px,
+    linear-gradient(rgba(255,182,207,.26) 50%,transparent 50%) 0 0/36px 36px,
     var(--ar-cream);
-  color:var(--ar-ink);font-family:var(--ar-round)}
-.arcade-page .container{max-width:1180px}
-.arcade-page .subpage .eyebrow,.arcade-page .subpage-head .eyebrow{color:var(--ar-link)}
-.arcade-page .subpage h1{color:var(--ar-ink)}
-.arcade-page .subpage .intro{color:var(--ar-soft)}
-.arcade-page .info-back a{color:var(--ar-link)}
+  color:var(--ar-ink);font-family:var(--ar-round);box-shadow:0 0 0 3px #f2b9cc,0 20px 50px rgba(0,0,0,.28)}
+body.arcade-page .subpage .eyebrow,body.arcade-page .subpage-head .eyebrow{color:var(--ar-link)}
+body.arcade-page .subpage h1{color:var(--ar-ink);margin:10px 0 10px}
+body.arcade-page .subpage .intro{color:var(--ar-soft)}
+body.arcade-page .info-back a{color:var(--ar-link)}
 .arcade-head{position:relative;display:inline-block;padding:18px 26px 22px;border-radius:28px;background:var(--ar-ivory);
   box-shadow:0 0 0 2px var(--ar-line),0 10px 26px rgba(150,90,80,.10);outline:2px dashed var(--ar-stitch);outline-offset:-9px}
 .arcade-head::after{content:"★";position:absolute;right:-12px;top:-14px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
@@ -62,6 +65,9 @@
 @media (prefers-reduced-motion:reduce){.cart,.cart:hover,.cart__play:active{transition:none;transform:none}}
 .arcade-note{font-size:.85rem;color:var(--ar-soft)}
 @media (max-width:560px){
+  body.arcade-page .subpage .container{border-radius:24px;margin:0 8px;width:auto}
   .carts{grid-template-columns:1fr;gap:18px}
+  .cart__label{aspect-ratio:16/8}
+  .cart__label img{width:auto;height:132px}
   .arcade-head{display:block;padding:16px 18px 18px}
 }

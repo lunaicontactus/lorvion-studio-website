@@ -115,10 +115,29 @@ export class GameRunner {
     return this.#machine.state
   }
 
-  /** The pause button is there while there is something to pause. */
+  /**
+   * The pause button exists while there is something to pause — a thumb's
+   * way to the pause screen, beside the ✕ — and is gone otherwise.
+   */
   #onState(to: RunnerState): void {
-    if (this.#pauseBtn) this.#pauseBtn.hidden = !(to === 'PLAYING' || to === 'COUNTDOWN')
     if (this.#layer) this.#layer.dataset['state'] = to
+    const want = to === 'PLAYING' || to === 'COUNTDOWN'
+    if (want && !this.#pauseBtn && this.#layer) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'game__quit game__pause'
+      btn.dataset['gamePause'] = ''
+      btn.setAttribute('aria-label', L('일시정지', 'Pause'))
+      btn.innerHTML = '<span aria-hidden="true">Ⅱ</span>'
+      btn.addEventListener('click', () => this.pause())
+      this.#layer.querySelector('[data-game-quit]')?.before(btn)
+      this.#pauseBtn = btn
+    } else if (!want && this.#pauseBtn) {
+      // Focus on it goes to the shell, not to the page behind.
+      if (document.activeElement === this.#pauseBtn) this.#layer?.querySelector<HTMLElement>('[data-game-shell]')?.focus()
+      this.#pauseBtn.remove()
+      this.#pauseBtn = null
+    }
   }
 
   /** The arcade machine's menu is up (EUNGARAGE 2.0). */
@@ -230,7 +249,6 @@ export class GameRunner {
             <span class="game__hudItem"><span class="game__hudLabel">${L('점수', 'Score')}</span><b data-game-score>0</b></span>
             <span class="game__hudItem"><span class="game__hudLabel">${L('남은 시간', 'Time')}</span><b data-game-time>${def.seconds}</b></span>
           </div>
-          <button class="game__quit game__pause" type="button" data-game-pause aria-label="${L('일시정지', 'Pause')}" hidden><span aria-hidden="true">Ⅱ</span></button>
           <button class="game__quit" type="button" data-game-quit aria-label="${L('게임 나가기', 'Leave the game')}">✕</button>
         </header>
         <div class="game__box" data-game-box></div>
@@ -243,8 +261,6 @@ export class GameRunner {
     this.#overlay = layer.querySelector('[data-game-overlay]')!
     this.#hudScore = layer.querySelector('[data-game-score]')!
     this.#hudTime = layer.querySelector('[data-game-time]')!
-    this.#pauseBtn = layer.querySelector<HTMLButtonElement>('[data-game-pause]')
-    this.#pauseBtn?.addEventListener('click', () => this.pause())
 
     // The page must not move under a thumb that is on a button.
     const swallow = (e: Event): void => {

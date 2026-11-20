@@ -39,6 +39,7 @@ class RhythmGame implements GameInstance {
   readonly #judge: HTMLElement
   readonly #combo: HTMLElement
   readonly #yomi: HTMLImageElement
+  readonly #dancer: HTMLImageElement
   readonly #lamp: HTMLElement
   readonly #sound: HTMLElement
   #running = false
@@ -64,6 +65,7 @@ class RhythmGame implements GameInstance {
       </div>
       <div class="rhythm__stage">
         <span class="rhythm__lamp" aria-hidden="true"></span>
+        <img class="rhythm__dancer" src="${DANCE[0]}" alt="" width="180" height="162" decoding="async">
         <div class="rhythm__lanes" style="--line:${LINE * 100}%">
           ${Array.from({ length: LANES }, (_, i) => `<div class="rhythm__lane" data-lane="${i}"><span class="rhythm__target" aria-hidden="true">${NOTE}</span></div>`).join('')}
         </div>
@@ -79,6 +81,7 @@ class RhythmGame implements GameInstance {
     this.#judge = this.#wrap.querySelector('.rhythm__judge')!
     this.#combo = this.#wrap.querySelector('.rhythm__combo')!
     this.#yomi = this.#wrap.querySelector('.rhythm__yomi')!
+    this.#dancer = this.#wrap.querySelector('.rhythm__dancer')!
     this.#lamp = this.#wrap.querySelector('.rhythm__lamp')!
     this.#sound = this.#wrap.querySelector('[data-sound]')!
     this.#paintSound()
@@ -205,7 +208,7 @@ class RhythmGame implements GameInstance {
     if (beat !== this.#beat && this.#t >= SONG.offset) {
       this.#beat = beat
       flash(this.#lamp, 'is-beat')
-      if (!this.#host.reduced) this.#yomi.src = DANCE[beat % DANCE.length]!
+      if (!this.#host.reduced) this.#yomi.src = this.#dancer.src = DANCE[beat % DANCE.length]!
     }
     this.#draw()
     this.#host.hud(this.#round.score, secondsLeft)

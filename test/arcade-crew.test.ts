@@ -81,7 +81,7 @@ describe('모모의 아이디어 모으기', () => {
     z.ideas = [{ id: 1, slot: 4, kind: 'cloud', jx: 0, jy: 0, left: 9, life: 9 }]
     z.hit(4)
     expect(z.score).toBe(0)
-    expect([0, 200, 500, 900].map(ideaStars)).toEqual([0, 1, 2, 3])
+    expect([0, 300, 1000, 2000].map(ideaStars)).toEqual([0, 1, 2, 3])
   })
 })
 

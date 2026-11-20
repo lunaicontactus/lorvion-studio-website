@@ -52,7 +52,7 @@ export function multiplier(n: number): number {
 }
 
 export function starsFor(score: number): number {
-  return score >= 900 ? 3 : score >= 500 ? 2 : score >= 200 ? 1 : 0
+  return score >= 2000 ? 3 : score >= 1000 ? 2 : score >= 300 ? 1 : 0
 }
 
 export class IdeaRound {
