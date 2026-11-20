@@ -190,6 +190,10 @@ export function mountWorld(): () => void {
       leaveGarage()
       return
     }
+    if (action.kind === 'link') {
+      location.href = action.href
+      return
+    }
     if (action.kind === 'project') {
       const project = PROJECTS.find((p) => p.id === action.projectId)
       if (project) panels.openPoster(project)

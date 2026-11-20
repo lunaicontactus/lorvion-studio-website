@@ -400,6 +400,11 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
     // are standing in. Shares the browser's own request with the background,
     // so it costs no second download.
     const plateReady = loadImage(plate.src)
+    // ?roomdebug=1: the room's data over its painting (src/scenes/roomDebug.ts).
+    if (new URLSearchParams(location.search).has('roomdebug')) {
+      const portraitNow = world.height > world.width
+      void import('@/scenes/roomDebug').then((m) => m.drawRoomDebug(roomEl, world, navFor(portraitNow), occludersFor(portraitNow)))
+    }
 
     // The foreground: the same plate, redrawn over the top in the shape of the
     // things that stand on the floor, so somebody walking behind one of them

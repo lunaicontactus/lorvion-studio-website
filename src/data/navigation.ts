@@ -9,6 +9,10 @@
  * The portrait plate is two rooms stacked with a wall between them, so it has
  * its own strip and its own points. Nothing walks through that wall.
  */
+import { ROOM_V2, activeRoomV2 } from '@/data/roomArt'
+
+const V2 = activeRoomV2()
+
 export interface Waypoint {
   readonly id: string
   /** Where the feet go, in world units. */
@@ -230,6 +234,7 @@ const PORTRAIT: NavGraph = {
 }
 
 export function navFor(portrait: boolean): NavGraph {
+  if (V2) return ROOM_V2.nav
   return portrait ? PORTRAIT : LANDSCAPE
 }
 

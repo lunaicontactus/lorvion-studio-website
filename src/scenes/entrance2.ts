@@ -16,6 +16,7 @@
 import type { AlleyPlate } from '@/data/alley'
 import { motion } from '@/systems/motion'
 import { L } from '@/systems/i18n'
+import { ROOM_V2, activeRoomV2 } from '@/data/roomArt'
 
 export interface EntranceV2Handle {
   /** Place the layers for the plate in use (called by the scene's layout). */
@@ -36,7 +37,7 @@ const ROOT = '/assets/images/crew-mochi/reven'
  * camera goes through the doorway into the room it will land in. When the
  * new 2.0 room is painted, this path changes with it.
  */
-const ROOM = '/assets/images/garage/room_landscape.webp'
+const ROOM = activeRoomV2() ? ROOM_V2.doorway : '/assets/images/garage/room_landscape.webp'
 const MOMO_WAVE = (i: number): string => `/assets/images/crew-mochi/momo/wave/front/momo_wave_front_${String((i % 6) + 1).padStart(2, '0')}.webp`
 const COUNT = { idle: 4, walk: 8, sit: 4, wave: 6, look: 6 } as const
 type Act = keyof typeof COUNT

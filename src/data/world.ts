@@ -16,6 +16,10 @@
  * one-word change here plus the interaction it names.
  */
 import type { WorldLayout } from '@/types/world'
+import { ROOM_V2, activeRoomV2 } from '@/data/roomArt'
+
+/** The 2.0 room's set is in use (`?room=v2`): src/data/roomArt.ts. */
+const V2 = activeRoomV2()
 
 const ART = '/assets/images/garage'
 
@@ -139,7 +143,7 @@ export const MOBILE_WORLD: WorldLayout = {
  * against the crew — somebody sitting on the rug is behind it, somebody
  * walking along the front of the room is in front of it.
  */
-export const DECOR: Readonly<Record<'landscape' | 'portrait', readonly { readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number }[]>> = {
+export const DECOR: Readonly<Record<'landscape' | 'portrait', readonly { readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number }[]>> = V2 ? { landscape: [], portrait: [] } : {
   landscape: [
     { art: `${ART}/prop_cup_ramen_open.webp`, x: 1384, y: 1078, w: 44, h: 55 },
   ],
@@ -169,13 +173,18 @@ export const CAPTIONS: Readonly<Record<string, string>> = {
   'poster-wormup': 'WORM UP!',
   'poster-lumiora': 'LUMIORA',
   'picture-rubato': 'RUBATO',
+  arcade: '아케이드 · 미니게임룸',
+  telescope: '망원경 · 별빛 서버',
 }
 
 /** The painted room behind everything, one plate per orientation. */
-export const ROOM_ART = {
-  landscape: { src: `${ART}/room_landscape.webp`, w: 3600, h: 1200 },
-  portrait: { src: `${ART}/room_portrait.webp`, w: 1100, h: 2619 },
-} as const
+export const ROOM_ART: { readonly landscape: { readonly src: string; readonly w: number; readonly h: number }; readonly portrait: { readonly src: string; readonly w: number; readonly h: number } } = V2
+  // One wide painting for the 2.0 room: a phone pans across it.
+  ? { landscape: { src: ROOM_V2.plate.src, w: ROOM_V2.plate.w, h: ROOM_V2.plate.h }, portrait: { src: ROOM_V2.plate.src, w: ROOM_V2.plate.w, h: ROOM_V2.plate.h } }
+  : {
+    landscape: { src: `${ART}/room_landscape.webp`, w: 3600, h: 1200 },
+    portrait: { src: `${ART}/room_portrait.webp`, w: 1100, h: 2619 },
+  }
 
 /** Keyed cut-outs of the same furniture, shown inside the panel it opens. */
 export const OBJECT_ART: Record<string, string> = {
@@ -190,5 +199,6 @@ export const OBJECT_ART: Record<string, string> = {
 }
 
 export function worldFor(portrait: boolean): WorldLayout {
+  if (V2) return ROOM_V2.world
   return portrait ? MOBILE_WORLD : DESKTOP_WORLD
 }

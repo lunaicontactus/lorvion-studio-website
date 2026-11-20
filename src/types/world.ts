@@ -44,6 +44,8 @@ export type ObjectAction =
   | { kind: 'project'; projectId: string }
   /** Nothing opens: touching it swaps the thing between its two states. */
   | { kind: 'toggle' }
+  /** Go to a page of the site (the 2.0 room's telescope and arcade). */
+  | { kind: 'link'; href: string }
   | { kind: 'exit' }
 
 export interface WorldObject {
