@@ -429,3 +429,15 @@ body.is-viewing{overflow:hidden}
   .records-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
   .records-card__note{display:none}
 }
+/* 2.0 additions to the cards and a work's page (dressed by src/styles/v2/works.css in the 2.0 build). */
+.record__go{justify-self:start;margin-top:4px;font:700 .74rem/1 var(--mono);letter-spacing:.08em;opacity:.85}
+.record__links{margin:10px 4px 0;display:flex;flex-wrap:wrap;gap:8px;font-size:.8rem}
+.record__link{display:inline-flex;align-items:center;min-height:44px;color:var(--wk-cream)}
+.record__link--none{opacity:.7}
+.work-diary__list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.work-diary__list a{display:flex;gap:14px;align-items:baseline;min-height:44px;color:var(--wk-cream);text-decoration:none}
+.work-diary__list time{font:700 .74rem/1 var(--mono);opacity:.75}
+.work-release__box{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0}
+.work-release__box div{padding:12px 14px;border-radius:10px;background:rgba(243,230,203,.08)}
+.work-release__box dt{font:700 .66rem/1.4 var(--mono);letter-spacing:.14em;opacity:.7}
+.work-release__box dd{margin:4px 0 0}

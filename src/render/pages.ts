@@ -18,6 +18,7 @@ import { developmentOf, shelves, type ArchiveEntry } from '@/data/publicArchive'
 import { SITE_CONFIG, contactRows } from '@/data/site'
 import { CHARACTERS } from '@/data/characters'
 import type { ProjectConfig } from '@/types/project'
+import { DIARY } from '@/data/diary'
 
 export const esc = (t: string): string =>
   t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
@@ -82,8 +83,11 @@ export function worksIndexHtml(): string {
           <span class="record__line">${esc(p.taglineKo)}</span>
           <span class="record__meta">${esc(p.genre)} · ${p.platforms.map((x) => `<span>${esc(x)}</span>`).join(' · ')}</span>
           <span class="record__status" data-state="${p.releaseState}">${STATE_LABEL[p.releaseState]}</span>
+          <span class="record__go">자세히 보기 <span aria-hidden="true">→</span></span>
         </span>
       </a>
+      <p class="record__links">${p.links.filter((l) => l.href).map((l) => `<a class="record__link" href="${l.href}">${esc(l.label)} <span aria-hidden="true">↗</span></a>`).join('')
+        || `<span class="record__link record__link--none">${p.links.length ? esc(p.links[0]!.label) : '공개된 플레이 링크 없음 · 개발 중'}</span>`}</p>
     </li>`
   }).join('')
 }
@@ -112,6 +116,11 @@ export function workHeroHtml(p: ProjectConfig): { figure: string; kicker: string
     <p class="work-hero__state"><span class="record__status" data-state="${p.releaseState}">${STATE_LABEL[p.releaseState]}</span></p>
     ${p.statusNote ? `<p class="work-hero__note">${esc(p.statusNote)}</p>` : ''}`,
   }
+}
+
+/** The diary's entries about one work, newest first. */
+function diaryOf(id: string): readonly (typeof DIARY)[number][] {
+  return DIARY.filter((d) => d.tag === id).sort((a, b) => b.date.localeCompare(a.date))
 }
 
 /** A work's page under its hero: about, core, lists, features, characters, gallery, notes, links. */
@@ -183,6 +192,29 @@ export function workBodyHtml(p: ProjectConfig): string {
       </ol>
     </section>` : ''}
 
+    <section class="work-sec work-trailer" aria-labelledby="trailer-h">
+      <h2 class="work-sec__h" id="trailer-h">TRAILER</h2>
+      <p class="work-plan">공개된 트레일러가 아직 없어요. 나오면 여기에 걸어 둘게요.</p>
+    </section>
+
+    ${diaryOf(p.id).length ? `
+    <section class="work-sec work-diary" aria-labelledby="diary-h">
+      <h2 class="work-sec__h" id="diary-h">DIARY · 개발일지</h2>
+      <ul class="work-diary__list">${diaryOf(p.id).map((d) => `
+        <li><a href="/diary.html#${esc(d.id)}"><time datetime="${d.date}">${d.date.replace(/-/g, '.')}</time><b>${esc(d.title)}</b></a></li>`).join('')}
+      </ul>
+    </section>` : ''}
+
+    <section class="work-sec work-release" aria-labelledby="release-h">
+      <h2 class="work-sec__h" id="release-h">RELEASE · 출시 정보</h2>
+      <dl class="work-release__box">
+        <div><dt>상태</dt><dd><span class="record__status" data-state="${p.releaseState}">${STATE_LABEL[p.releaseState]}</span></dd></div>
+        <div><dt>플랫폼</dt><dd>${esc(p.platforms.join(' · '))}</dd></div>
+        <div><dt>장르</dt><dd>${esc(p.genre)}</dd></div>
+        ${p.statusNote ? `<div><dt>메모</dt><dd>${esc(p.statusNote)}</dd></div>` : ''}
+      </dl>
+    </section>
+
     <section class="work-sec" aria-labelledby="links-h">
       <h2 class="work-sec__h" id="links-h">LINKS</h2>
       ${p.links.some((l) => l.href) ? `<p class="work-links work-links--foot">${p.links.filter((l) => l.href).map((l) =>
@@ -196,6 +228,7 @@ export function workBodyHtml(p: ProjectConfig): string {
     <nav class="work-next" aria-label="다른 작품">
       <a href="${workHref(prev.id)}"><span aria-hidden="true">←</span> ${esc(prev.title)}</a>
       <a href="/works.html">WORKS</a>
+      <a class="work-next__home" href="/index.html#garage">🏠 차고로 돌아가기</a>
       <a href="${workHref(next.id)}">${esc(next.title)} <span aria-hidden="true">→</span></a>
     </nav>`
 }

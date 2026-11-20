@@ -1,3 +1,5 @@
+@import "./works.css";
+@import "./pages.css";
 /* ── EUNGARAGE 2.0 theme ───────────────────────────────────────────────────
    Cyworld minihompy × Heisei gyaru × a cute pastel studio. Loaded in the
    page head only in the 2.0 build (vite.config.ts v2Shell, `--mode v2`),
