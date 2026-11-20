@@ -96,8 +96,10 @@ test.describe('L-1 every route', () => {
     const origin = new URL(baseURL!).origin
     const xml = await (await request.get('/sitemap.xml')).text()
     const routes = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!.replace(SITE, ''))
-    // 16 before 2.0, and the seven minihompy pages of EUNGARAGE 2.0 (admin is not indexed).
-    expect(routes).toHaveLength(23)
+    // 16 before 2.0, and the eight minihompy pages of EUNGARAGE 2.0 — PHOTO joined
+    // on 11-20 (admin is not indexed).
+    expect(routes).toHaveLength(24)
+    expect(routes).toContain('/photo.html')
     for (const p of ['/crew.html', '/diary.html', '/guestbook.html', '/arcade.html', '/stars.html', '/radio.html', '/settings.html']) expect(routes).toContain(p)
     const w = watch(page)
     const bad: string[] = []

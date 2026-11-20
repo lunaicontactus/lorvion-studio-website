@@ -13,7 +13,8 @@ import { readFileSync } from 'node:fs'
  * beside it. Every paper in the pool is tried, two lines longer than it is.
  */
 const SRC = readFileSync('src/data/garage/cabinet.ts', 'utf8')
-const PAPERS = [...SRC.matchAll(/\{ id: '([^']+)', kind: '(\w+)', title: '([^']+)', description: (['"])(.*?)\4/g)]
+// The papers are Korean/English pairs since 2.0 (`title: L('…', '…')`); the Korean is the longer one.
+const PAPERS = [...SRC.matchAll(/\{ id: '([^']+)', kind: '(\w+)', title: L\('([^']+)', '[^']*'\), description: L\((['"])(.*?)\4/g)]
   .map((m) => ({ id: m[1]!, kind: m[2]!, title: m[3]!, text: m[5]! }))
 const LONGER = ' 다른 글꼴에서 한 줄이 더 감기는 경우를 흉내 내려고 붙인 문장이 이어진다.'
 
