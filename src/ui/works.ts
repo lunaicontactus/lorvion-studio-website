@@ -21,17 +21,19 @@
  * it is there without scripts too, and is only wired up here. Pictures open on request, one at a time, in a viewer
  * that keeps the keyboard where it was.
  */
-import { getProject, workPicture } from '@/data/projects'
+import { getProject, localize, workPicture } from '@/data/projects'
 import { developmentOf } from '@/data/publicArchive'
 import { workBodyHtml, workHeroHtml, worksIndexHtml } from '@/render/pages'
 import type { ProjectConfig } from '@/types/project'
+import { L, isEn } from '@/systems/i18n'
 
 // ── The index ──────────────────────────────────────────────────────────────
 
 function renderIndex(host: HTMLElement): void {
   // Built into the page by the build (src/render/pages.ts); only when it is
   // not (the dev shell's own fetch, a page from before PHASE J) is it built here.
-  if (!host.hasAttribute('data-prerendered')) host.innerHTML = worksIndexHtml()
+  // The build writes Korean; a visitor reading English gets it built again.
+  if (!host.hasAttribute('data-prerendered') || isEn) host.innerHTML = worksIndexHtml()
 }
 
 // ── One work ───────────────────────────────────────────────────────────────
@@ -42,7 +44,12 @@ function renderWork(main: HTMLElement, p: ProjectConfig): void {
   const body = main.querySelector<HTMLElement>('[data-work-body]')
   if (!hero || !body) return
 
-  if (!main.hasAttribute('data-prerendered')) {
+  if (main.hasAttribute('data-prerendered') && isEn) {
+    // The build wrote the Korean pieces round the title; take them out and
+    // lay the English in the same four places.
+    for (const el of hero.querySelectorAll('.work-hero__frame, .work-hero__kicker, .work-hero__line, .work-tags, .work-hero__state, .work-hero__note')) el.remove()
+  }
+  if (!main.hasAttribute('data-prerendered') || isEn) {
     const h = workHeroHtml(p)
     if (h.figure) hero.insertAdjacentHTML('afterbegin', h.figure)
     const text = hero.querySelector<HTMLElement>('.work-hero__text')
@@ -55,7 +62,7 @@ function renderWork(main: HTMLElement, p: ProjectConfig): void {
 
   const viewer = makeViewer()
   main.append(viewer.el)
-  const shots = p.gallery.map((g) => ({
+  const shots = localize(p).gallery.map((g) => ({
     src: workPicture(p.id, g.name, 'full'), w: g.w, h: g.h, caption: g.caption, tag: '', polaroid: false,
   }))
   for (const btn of body.querySelectorAll<HTMLButtonElement>('[data-shot]')) {
@@ -63,7 +70,7 @@ function renderWork(main: HTMLElement, p: ProjectConfig): void {
   }
   const traceBtn = body.querySelector<HTMLButtonElement>('[data-traces]')
   traceBtn?.addEventListener('click', () => viewer.open(traces.map((t) => ({
-    src: t.full, w: t.w, h: t.h, caption: t.title, tag: t.date ?? '작업 흔적', polaroid: false,
+    src: t.full, w: t.w, h: t.h, caption: isEn ? t.titleEn ?? t.title : t.title, tag: t.date ?? L('작업 흔적', 'Work in progress'), polaroid: false,
   })), 0, traceBtn))
 }
 
@@ -84,7 +91,7 @@ export function makeViewer(): { el: HTMLElement; open: (shots: readonly Shot[], 
   el.hidden = true
   el.setAttribute('role', 'dialog')
   el.setAttribute('aria-modal', 'true')
-  el.setAttribute('aria-label', '그림 보기')
+  el.setAttribute('aria-label', L('그림 보기', 'Picture viewer'))
   el.innerHTML = `
     <div class="work-view__shade" data-view-close></div>
     <figure class="work-view__fig">
@@ -92,10 +99,10 @@ export function makeViewer(): { el: HTMLElement; open: (shots: readonly Shot[], 
       <figcaption class="work-view__cap"><span data-view-cap></span> <span class="work-view__tag" data-view-tag></span></figcaption>
     </figure>
     <div class="work-view__bar">
-      <button type="button" class="work-view__btn" data-view-step="-1" aria-label="앞 그림">‹</button>
+      <button type="button" class="work-view__btn" data-view-step="-1" aria-label="${L('앞 그림', 'Previous picture')}">‹</button>
       <span class="work-view__count" data-view-count></span>
-      <button type="button" class="work-view__btn" data-view-step="1" aria-label="다음 그림">›</button>
-      <button type="button" class="work-view__btn work-view__close" data-view-close aria-label="닫기">✕</button>
+      <button type="button" class="work-view__btn" data-view-step="1" aria-label="${L('다음 그림', 'Next picture')}">›</button>
+      <button type="button" class="work-view__btn work-view__close" data-view-close aria-label="${L('닫기', 'Close')}">✕</button>
     </div>`
   const img = el.querySelector<HTMLImageElement>('.work-view__img')!
   let list: readonly Shot[] = []

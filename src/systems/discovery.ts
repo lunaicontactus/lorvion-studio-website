@@ -13,6 +13,7 @@
  * Owns no timer and reads no clock of its own — `now` and `random` are handed
  * in, so a test (or a date-seeded fridge) gets the same draws every time.
  */
+import { isEn } from '@/systems/i18n'
 import { log } from '@/systems/log'
 
 export type DiscoveryCategory = 'shelf' | 'fridge' | 'parcel' | 'cabinet' | 'tv' | 'radio' | 'workbench'
@@ -25,6 +26,9 @@ export interface DiscoveryEntry {
   readonly category: DiscoveryCategory
   readonly title: string
   readonly description: string
+  /** English (KO/EN); the Korean shows where there is none. */
+  readonly titleEn?: string
+  readonly descriptionEn?: string
   /** A real asset path, or null where there is no picture of the thing. */
   readonly asset: string | null
   /** Relative chance before rarity. Must be > 0. */
@@ -36,6 +40,11 @@ export interface DiscoveryEntry {
   readonly oncePerSession: boolean
   /** Whose it is, where that matters. */
   readonly owner?: 'momo' | 'nunu' | 'ruki' | 'yomi' | 'poko'
+}
+
+/** What a drawn thing says, in the visitor's language. */
+export function said(e: Pick<DiscoveryEntry, 'title' | 'description' | 'titleEn' | 'descriptionEn'>): { title: string; description: string } {
+  return isEn ? { title: e.titleEn ?? e.title, description: e.descriptionEn ?? e.description } : { title: e.title, description: e.description }
 }
 
 /** How much rarer each tier is. Quiet: rare is uncommon, not a jackpot. */

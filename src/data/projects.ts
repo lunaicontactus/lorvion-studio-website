@@ -14,6 +14,7 @@
  * them shows update notes.
  */
 import { artworkFor, fullSrc } from '@/data/artwork'
+import { isEn } from '@/systems/i18n'
 import type { ProjectConfig, UpdateNote } from '@/types/project'
 
 function art(projectId: string): string | null {
@@ -64,6 +65,36 @@ export const PROJECTS: readonly ProjectConfig[] = [
       { name: 'room-winter', w: 900, h: 1600, caption: '계절에 따라 바뀌는 방 · 겨울' },
       { name: 'cover-village', w: 1254, h: 1254, caption: '기본 앨범 표지' },
     ],
+    en: {
+      genre: 'Emotion journal · Music app',
+      about: [
+        'Pick today’s feeling, set how strong it is, and write down what happened.',
+        'That entry becomes a 30-second song and an album cover, and they stack up one by one, like an album.',
+        'Ten characters, each in a room of their own, answer the feeling of the day.',
+        'In friend rooms you share the songs you made and leave reactions on each other’s songs.',
+      ],
+      core: [
+        { title: 'Emotion check-in', text: 'A short entry: pick a feeling and set its strength. A 30-second check-in.' },
+        { title: 'A character answers', text: 'A character answers from their own room, and you can keep the conversation going.' },
+        { title: '30-second song', text: 'Let your entry write the lyrics, or write them yourself, and make a song and its cover.' },
+      ],
+      features: [
+        'Ten characters and their own rooms',
+        'Emotion entries, 30-second songs and album covers',
+        'An album where the songs you make pile up',
+        'Weekly · monthly · yearly records',
+        'Friend rooms opened with an invite code',
+      ],
+      gallery: [
+        'App icon · a rabbit on the moon',
+        'The emotion music album screen (web preview)',
+        'A character’s room · talking with the penguin (web preview)',
+        'The moon rabbit’s room',
+        'A room that changes with the seasons · winter',
+        'The default album cover',
+      ],
+      links: ['SUPPORT', 'PRIVACY'],
+    },
   },
   {
     id: 'liminal',
@@ -103,6 +134,35 @@ export const PROJECTS: readonly ProjectConfig[] = [
       { name: 'approach', w: 1600, h: 893, caption: '관리국으로 가는 밤길' },
       { name: 'hub-backyard', w: 1600, h: 900, caption: '관리국 뒤뜰 · 게임 화면' },
     ],
+    en: {
+      genre: 'A counselling-office adventure between this world and the next',
+      perspective: 'First person',
+      about: [
+        'Winter, 2036. Knocked unconscious in an accident, “I” wake up in the Boundary Bureau, between this world and the next.',
+        'Not dead — not yet. Until there is a way back, “I” work there as a temporary counsellor.',
+        'With six of the staff — Haeryeong, Balsoe, Yayeon, Dambi, Seolmae and Bihyang — “I” look into the cases of people standing at the boundary,',
+        'and in that one year, search for the way back.',
+      ],
+      core: [
+        { title: 'Counselling', text: 'A case begins with listening to the story of a guest standing at the boundary.' },
+        { title: 'Memories and the scene', text: 'Walk through the guest’s memories and the scene itself, gathering evidence.' },
+        { title: 'Reasoning and judgement', text: 'With the evidence you gathered, point out what went wrong, and make your judgement.' },
+      ],
+      features: [
+        'Season 1 · seven cases',
+        'Six staff and their pasts',
+        'A hub where you walk around the Bureau',
+        'Investigations that move between memories and the scene',
+        'First-person view',
+      ],
+      gallery: [
+        'In front of the Boundary Bureau',
+        'A boundary street where eras mix',
+        'The night road to the Bureau',
+        'The Bureau’s back yard · in-game',
+      ],
+      links: [],
+    },
   },
   {
     id: 'wormup',
@@ -155,6 +215,45 @@ export const PROJECTS: readonly ProjectConfig[] = [
       { name: 'c17-bridge', w: 1600, h: 900, caption: '제가 부장님 찔러드릴까요?' },
       { name: 'c26-student', w: 1600, h: 900, caption: '다시 학생' },
     ],
+    en: {
+      genre: 'Narrative adventure',
+      line: 'The worm keeps moving forward.',
+      statusNote: 'The story is made from beginning to end. Voice and music are not in yet.',
+      about: [
+        'A little worm grows up. It goes to school, plays music, sits exams, goes to work.',
+        'It always does its best and does pretty well, but first place almost always goes to someone else.',
+        'A voice standing one step back watches that life, and now and then speaks to you.',
+      ],
+      core: [
+        { title: 'Forward', text: 'One move: go forward. As a child, out of curiosity; as a student, to catch up; at the office, because it is pushed.' },
+        { title: 'Play tied to a life', text: 'Performing, exams, classes, meetings. Every bit of play is tied to the way the worm has lived.' },
+        { title: 'The life not lived', text: 'Tunnels open onto the roads it did not choose, and at the end you meet several endings.' },
+      ],
+      features: [
+        'A story that runs from childhood to adulthood',
+        'A narrator who watches from one step back',
+        'Play tied to the story: performing · exams · classes · meetings',
+        'Tunnels of the life not lived, and several endings',
+        'A village of hand-drawn animals',
+      ],
+      characters: [
+        { name: 'Worm', role: 'Childhood' },
+        { name: 'Worm', role: 'Student' },
+        { name: 'Worm', role: 'Adult' },
+        { name: 'Mom', role: '' },
+      ],
+      gallery: [
+        'Why am I a worm?',
+        'Nobody came first',
+        'The music room',
+        'The music room at five in the morning',
+        'To university, through music',
+        'We thought we were walking the same road',
+        'Shall I give the boss a poke for you?',
+        'A student again',
+      ],
+      links: [],
+    },
   },
   {
     id: 'lumiora',
@@ -204,6 +303,43 @@ export const PROJECTS: readonly ProjectConfig[] = [
     gallery: [
       { name: 'aquarium-concept', w: 1600, h: 900, caption: 'Aquarium · 컨셉 아트' },
     ],
+    en: {
+      genre: '3D musical narrative adventure',
+      about: [
+        'In a world where a single note has gone missing, you follow a voice asking “Can you hear it?” and reach LUMIORA.',
+        'Passing through the Score Worlds of six composers, you restore the broken Grand Score.',
+        'Dynamics become currents, pitch becomes the height of pillars, and timbre chooses the way to go.',
+        'Silence is not an enemy to be wiped out but part of the music. On the last blank page, the player writes a score of their own.',
+      ],
+      core: [
+        { title: 'A world moved by music', text: 'Dynamics push the currents; legato and staccato join and break the bridges.' },
+        { title: 'Resonance', text: 'What you see is now; what you hear is next. Listen closely, and you hear the way before you see it.' },
+        { title: 'YOUR SCORE', text: 'In the last chapter, the player makes a short piece of music.' },
+      ],
+      lists: [
+        {
+          title: 'SCORE WORLDS',
+          rows: [
+            { name: 'Vivaldi', text: 'Body and breath · breathe in and the space widens, breathe out and it narrows' },
+            { name: 'Saint-Saëns', text: 'Loss and the empty place · a place that does not mend' },
+            { name: 'Beethoven', text: 'Silence and isolation · sound falls away, one layer at a time' },
+            { name: 'Tchaikovsky', text: 'Self and mask · the self you show and the self you hide' },
+            { name: 'Rimsky-Korsakov', text: 'Power and censorship' },
+            { name: 'Debussy', text: 'Finitude and time · time that cannot be turned back' },
+            { name: 'Your Score', text: 'The last blank page' },
+          ],
+        },
+      ],
+      features: [
+        'The Score Worlds of six composers, and Your Score',
+        'Rules where dynamics · timbre · pitch change the world',
+        'Paths you hear first, if you listen',
+        'Light combat on the beat',
+        'Restoring a world that lost its sound',
+      ],
+      gallery: ['Aquarium · concept art'],
+      links: ['STEAM · IN PREPARATION'],
+    },
   },
   {
     id: 'rubato',
@@ -259,8 +395,82 @@ export const PROJECTS: readonly ProjectConfig[] = [
       { name: 'street', w: 1600, h: 900, caption: '1791년 빈의 골목' },
       { name: 'xiii', w: 1600, h: 900, caption: '열세 번째 시각의 시계가 있던 전시실' },
     ],
+    en: {
+      genre: 'Time-slip music mystery romance',
+      about: [
+        'Seoul, 2026. On the day the museum’s automaton clock struck a thirteenth hour,',
+        'Yoon Seo-ah opens her eyes in Vienna, November 1791.',
+        'Composers called from different eras are gathered in the same city.',
+        'Together you solve the case, and choose one person.',
+      ],
+      core: [
+        { title: 'Five people', text: 'Beethoven, Mozart, Schubert, Brahms, Mahler — five routes.' },
+        { title: 'Clues and deduction', text: 'Gather 74 clues and solve the case.' },
+        { title: 'A phone and rewinding', text: 'A phone brought from 2026, and choices you can rewind.' },
+      ],
+      lists: [
+        {
+          title: '1791, VIENNA',
+          rows: [
+            { name: 'Yoon Seo-ah', text: 'The protagonist, from Seoul in 2026' },
+            { name: 'Beethoven', text: 'From 1800 · half polite, half casual' },
+            { name: 'Mozart', text: 'From 1781 · fast, casual speech' },
+            { name: 'Schubert', text: 'From 1825 · soft, polite speech' },
+            { name: 'Brahms', text: 'From 1868 · low, dry, polite speech' },
+            { name: 'Mahler', text: 'Precise, businesslike polite speech' },
+            { name: 'Salieri', text: 'The one who pairs people up for investigations · neat, casual speech' },
+            { name: 'Clara · Felix · Fanny', text: 'Musicians of the same city' },
+          ],
+        },
+      ],
+      features: [
+        'Routes for five people',
+        'Thirty days, six cases',
+        '74 clues and deduction',
+        'Choices in 56 places',
+        'Six endings',
+      ],
+      gallery: [
+        'Title screen · v0.1.0',
+        'A café in Vienna · in-game',
+        'The court opera house',
+        'The opera stage',
+        'A Vienna back street, 1791',
+        'The gallery where the thirteenth-hour clock stood',
+      ],
+      links: ['STEAM · IN PREPARATION'],
+    },
   },
 ] as const
+
+/**
+ * The work as the visitor reads it: the Korean record, or the same record
+ * with its English laid over every line a visitor sees (`p.en`). Ids,
+ * pictures, sizes and links stay the record's own. `taglineKo` becomes the
+ * English tagline, so a page that shows "the work's one line" shows it in
+ * the visitor's language.
+ */
+export function localize(p: ProjectConfig, en: boolean = isEn): ProjectConfig {
+  if (!en) return p
+  const e = p.en
+  return {
+    ...p,
+    taglineKo: p.tagline,
+    genre: e.genre,
+    platforms: e.platforms ?? p.platforms,
+    ...(p.perspective ? { perspective: e.perspective ?? p.perspective } : {}),
+    ...(p.line ? { line: e.line ?? p.line } : {}),
+    ...(p.statusNote ? { statusNote: e.statusNote ?? p.statusNote } : {}),
+    about: e.about,
+    core: e.core,
+    features: e.features,
+    ...(p.lists ? { lists: e.lists ?? p.lists } : {}),
+    ...(p.characters ? { characters: p.characters.map((c, i) => ({ ...c, name: e.characters?.[i]?.name ?? c.name, role: e.characters?.[i]?.role ?? c.role })) } : {}),
+    gallery: p.gallery.map((g, i) => ({ ...g, caption: e.gallery[i] ?? g.caption })),
+    links: p.links.map((l, i) => ({ ...l, label: e.links[i] ?? l.label })),
+    ...(p.hero ? { hero: { ...p.hero, caption: e.heroCaption ?? p.hero.caption } } : {}),
+  }
+}
 
 export function getProject(id: string): ProjectConfig | undefined {
   return PROJECTS.find((p) => p.id === id)

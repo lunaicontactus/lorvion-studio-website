@@ -22,6 +22,8 @@
 <script type="module" src="/src/main.ts"></script>
 
 <title>EUNGARAGE — Little Garage, Big Worlds.</title>
+<meta name="title-en" content="EUNGARAGE — Little Garage, Big Worlds.">
+<meta name="description-en" content="A plain garage by day, a place where worlds are made by night. EUNGARAGE is a small game studio where a squishy crew of six lives. LUNAI · LIMINAL · WORM UP! · LUMIORA · RUBATO.">
 <meta name="description" content="낮에는 평범한 차고, 밤에는 세계를 만드는 곳. 말랑한 크루 여섯이 사는 작은 게임 스튜디오, EUNGARAGE. LUNAI · LIMINAL · WORM UP! · LUMIORA · RUBATO.">
 <link rel="canonical" href="https://eungarage.com/">
 <meta name="application-name" content="EUNGARAGE">
@@ -51,7 +53,7 @@
 <main>
   <!-- Korean alley entrance. One shutter, one way in. -->
   <section class="alley" id="top" data-alley aria-labelledby="alleyHeading">
-    <h1 id="alleyHeading" class="visually-hidden">EUNGARAGE — 골목 안쪽의 작은 게임 작업실</h1>
+    <h1 id="alleyHeading" class="visually-hidden" data-en="EUNGARAGE — a small game workshop at the end of an alley">EUNGARAGE — 골목 안쪽의 작은 게임 작업실</h1>
 
     <div class="alley__stage" aria-hidden="true">
       <!-- The plate is the box the base image really occupies once cover has
@@ -134,53 +136,53 @@
 
     <!-- What this place is, in a line (SITE UPGRADE PHASE D): above the
          door's button, small, gone once the shutter starts to rise. -->
-    <p class="alley__tagline" data-alley-tagline>낮에는 평범한 차고, 밤에는 세계를 만드는 곳<span class="alley__tagline-en" lang="en">Little Garage, Big Worlds.</span></p>
+    <p class="alley__tagline" data-alley-tagline data-en-html="A plain garage by day, a place where worlds are made by night&lt;span class=&quot;alley__tagline-en&quot; lang=&quot;en&quot;&gt;Little Garage, Big Worlds.&lt;/span&gt;">낮에는 평범한 차고, 밤에는 세계를 만드는 곳<span class="alley__tagline-en" lang="en">Little Garage, Big Worlds.</span></p>
     <button class="alley__enter" type="button" data-alley-enter>
       <span class="alley__enter-dot" aria-hidden="true"></span>
       ENTER
     </button>
     <!-- The mailbox painted on the wall is the way to write to the studio:
          a link laid over it (the painting itself is hidden from readers). -->
-    <a class="alley__mailbox" data-alley-mailbox href="/contact.html" aria-label="우편함 — 문의하기"><span class="alley__mailbox-tag" aria-hidden="true">편지 쓰기 · CONTACT</span></a>
+    <a class="alley__mailbox" data-alley-mailbox href="/contact.html" aria-label="우편함 — 문의하기" data-en-aria-label="Mailbox — contact us"><span class="alley__mailbox-tag" aria-hidden="true" data-en="Write a letter · CONTACT">편지 쓰기 · CONTACT</span></a>
     <!-- While the door is opening: a way to be inside now. Shown only
          during the sequence; any click, tap, Enter or Escape does the same. -->
-    <button class="alley__skip" type="button" data-alley-skip hidden>건너뛰기</button>
+    <button class="alley__skip" type="button" data-alley-skip hidden data-en="Skip">건너뛰기</button>
     <!-- Only if the room is honestly still on its way when the camera is
          through the door. No bar, no percentage: it is not a measurement. -->
-    <p class="alley__loading" data-alley-loading hidden aria-live="polite">MOMO가 차고 문을 여는 중…</p>
+    <p class="alley__loading" data-alley-loading hidden aria-live="polite" data-en="MOMO is opening the garage door…">MOMO가 차고 문을 여는 중…</p>
   </section>
 
   <!-- Outside the garage's door: the Dokkaebi Playground (PHASE 9). Built by
        src/scenes/playground.ts the way the garage is; this is the frame. -->
-  <section class="playground" id="playground" data-playground hidden aria-label="차고 뒤 놀이터">
+  <section class="playground" id="playground" data-playground hidden aria-label="차고 뒤 놀이터" data-en-aria-label="The playground behind the garage">
     <div class="playground__stage" data-playground-stage>
       <div class="playground__world" data-playground-world></div>
     </div>
   </section>
   <!-- The Secret Archive (PHASE 12): behind the door in the bookcase. -->
-  <section class="archive" id="archive" data-archive hidden aria-label="비밀 보관소">
+  <section class="archive" id="archive" data-archive hidden aria-label="비밀 보관소" data-en-aria-label="The secret storage">
     <div class="archive__stage" data-archive-stage>
       <div class="archive__world" data-archive-world></div>
     </div>
     <!-- The door beside the visitor: the felt door they came through, from
          this side. The way back to the garage, always in view (WORLD 2.4). -->
-    <button class="archive__door" type="button" data-archive-door aria-label="차고로 돌아가기">
+    <button class="archive__door" type="button" data-archive-door aria-label="차고로 돌아가기" data-en-aria-label="Back to the garage">
       <span class="archive__doorGlow" aria-hidden="true"></span>
       <img class="archive__doorArt" src="/assets/images/garage/secret_door.webp" alt="" width="560" height="660" decoding="async" loading="lazy">
       <span class="archive__doorLight" aria-hidden="true"></span>
       <span class="archive__doorLeaf" aria-hidden="true"></span>
-      <span class="archive__doorLabel" aria-hidden="true">차고로 돌아가기</span>
+      <span class="archive__doorLabel" aria-hidden="true" data-en="Back to the garage">차고로 돌아가기</span>
     </button>
     <!-- Looking up through the telescope: a night sky of its own
          (src/scenes/sky.ts), nothing of the room in it, one way back. -->
-    <div class="archive__sky" data-archive-sky hidden role="dialog" aria-label="별 보기">
+    <div class="archive__sky" data-archive-sky hidden role="dialog" aria-label="별 보기" data-en-aria-label="Stargazing">
       <div class="archive__skyView" aria-hidden="true">
         <canvas class="archive__stars" data-archive-stars></canvas>
         <span class="archive__eyepiece"></span>
       </div>
-      <button class="archive__skyClose" type="button" data-archive-sky-close aria-label="별 보기 닫기"><span class="archive__skyX" aria-hidden="true">✕</span><span class="archive__skyCloseText">별 보기 닫기</span></button>
+      <button class="archive__skyClose" type="button" data-archive-sky-close aria-label="별 보기 닫기" data-en-aria-label="Stop stargazing"><span class="archive__skyX" aria-hidden="true">✕</span><span class="archive__skyCloseText" data-en="Stop stargazing">별 보기 닫기</span></button>
     </div>
-    <p class="archive__rest" data-archive-rest hidden aria-live="polite">조용히 쉬는 중 · 아무 키나 누르면 돌아옵니다</p>
+    <p class="archive__rest" data-archive-rest hidden aria-live="polite" data-en="Resting quietly · press any key to come back">조용히 쉬는 중 · 아무 키나 누르면 돌아옵니다</p>
   </section>
   <!-- Night, between one place and the next (PHASE 8). -->
   <div class="crossing" data-crossing hidden aria-hidden="true"></div>
@@ -188,7 +190,7 @@
   <!-- The garage: a room larger than the window. Furniture, hit areas and the
        crew all live in one world coordinate space (src/data/world.ts); the
        camera moves inside it. Built by the scene, so this is just the frame. -->
-  <section class="garage" id="garage" data-garage hidden aria-label="EUNGARAGE 작업실">
+  <section class="garage" id="garage" data-garage hidden aria-label="EUNGARAGE 작업실" data-en-aria-label="The EUNGARAGE workshop">
     <div class="garage__stage" data-garage-stage>
       <div class="garage__room" data-garage-room></div>
       <!-- Kept for when the crew come back; nothing is put in it now. -->

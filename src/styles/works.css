@@ -441,3 +441,7 @@ body.is-viewing{overflow:hidden}
 .work-release__box div{padding:12px 14px;border-radius:10px;background:rgba(243,230,203,.08)}
 .work-release__box dt{font:700 .66rem/1.4 var(--mono);letter-spacing:.14em;opacity:.7}
 .work-release__box dd{margin:4px 0 0}
+
+/* English (KO/EN): the hero's line is the English tagline, once. */
+:root[lang="en"] .work-hero__en{display:none}
+:root[lang="en"] .work-hero__ko{margin-bottom:22px}

@@ -59,7 +59,8 @@ const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'] as const
 
 /**
  * Swap the static HTML's Korean for its English (`data-en`, `data-en-html`,
- * `data-en-<attr>`). Does nothing in Korean. Safe to call again on new nodes.
+ * `data-en-<attr>`, and the page's title and description from
+ * `<meta name="title-en">` / `<meta name="description-en">`). Does nothing in Korean. Safe to call again on new nodes.
  */
 export function applyStaticI18n(root: ParentNode = document): void {
   if (typeof document !== 'undefined' && root === document) document.documentElement.lang = lang
@@ -71,6 +72,8 @@ export function applyStaticI18n(root: ParentNode = document): void {
   }
   const title = document.querySelector<HTMLMetaElement>('meta[name="title-en"]')?.content
   if (title) document.title = title
+  const desc = document.querySelector<HTMLMetaElement>('meta[name="description-en"]')?.content
+  if (desc) document.querySelector<HTMLMetaElement>('meta[name="description"]')?.setAttribute('content', desc)
 }
 
 /** Dates in the visitor's language. */
