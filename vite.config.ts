@@ -163,9 +163,31 @@ function preloadWorld(): Plugin {
   }
 }
 
-export default defineConfig({
+/**
+ * EUNGARAGE 2.0 development build (`--mode v2`): every page is marked as 2.0
+ * in the markup itself (`<html data-v2 data-minihompy="on" data-entrance="v2">`)
+ * and gets the 2.0 theme as a stylesheet in its head, so the first paint is
+ * already the new design — no flash of the old pages while scripts load.
+ * The default mode (production) is untouched.
+ */
+function v2Shell(on: boolean): Plugin {
+  return {
+    name: 'eungarage-v2-shell',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        if (!on) return html
+        return html
+          .replace(/<html([^>]*)>/, (_m, a: string) => `<html${a} data-v2 data-minihompy="on" data-entrance="v2">`)
+          .replace('<script type="module" src="/src/main.ts"></script>', (m) => `${m}\n<link rel="stylesheet" href="/src/styles/v2/theme.css">`)
+      },
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => ({
   appType: 'mpa',
-  plugins: [siteShell(), prerender(), preloadWorld()],
+  plugins: [siteShell(), prerender(), preloadWorld(), v2Shell(mode === 'v2')],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
@@ -179,4 +201,4 @@ export default defineConfig({
     reportCompressedSize: true,
   },
   server: { port: 5173 },
-})
+}))
