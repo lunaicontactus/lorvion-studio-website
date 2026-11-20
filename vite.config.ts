@@ -198,6 +198,9 @@ function v2Shell(on: boolean): Plugin {
           .replace(/\/assets\/images\/alley\/alley_base_mobile\.webp/g, '/assets/images/entrance/base_mobile.webp')
           .replace(/\/assets\/images\/alley\/alley_shutter\.webp/g, '/assets/images/entrance/shutter.webp')
           .replace(/\/assets\/images\/alley\/alley_sign\.webp/g, '/assets/images/entrance/sign.webp')
+          // The loading screen: the 2.0 mark on cream until the page is in
+          // (body.loading, cleared on load or after 4 s by src/app/boot.ts).
+          .replace(/<body class="loading([^"]*)">/, (_m, rest: string) => `<body class="loading${rest}">\n<div class="v2-loading" aria-hidden="true"><img src="${V}/mark.svg" width="96" height="96" alt=""><span>Little Garage, Big Worlds.</span></div>`)
           .replace('<script type="module" src="/src/main.ts"></script>', (m) => `${m}\n<link rel="stylesheet" href="/src/styles/v2/theme.css">`)
       },
     },

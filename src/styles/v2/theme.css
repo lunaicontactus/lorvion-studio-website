@@ -135,3 +135,12 @@
   .v2-polaroid,.v2-toast{transition:none;animation:none}
 }
 :root[data-v2][data-motion="reduced"] .v2-polaroid{transition:none}
+
+/* The loading screen (vite.config.ts v2Shell): the mark breathing on cream. */
+.v2-loading{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--v2-check);
+  transition:opacity .45s ease,visibility .45s;pointer-events:none}
+.v2-loading img{width:96px;height:96px;animation:v2-breathe 1.4s ease-in-out infinite}
+.v2-loading span{font:800 .9rem var(--v2-round);color:var(--v2-plum);letter-spacing:.06em}
+body:not(.loading) .v2-loading{opacity:0;visibility:hidden}
+@keyframes v2-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.07) rotate(-2deg)}}
+@media (prefers-reduced-motion:reduce){.v2-loading img{animation:none}}
