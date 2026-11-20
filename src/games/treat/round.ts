@@ -74,7 +74,7 @@ export function pointsFor(level: number, sniffsLeft: number): number {
 }
 
 export function starsFor(score: number): number {
-  return score >= 900 ? 3 : score >= 550 ? 2 : score >= 200 ? 1 : 0
+  return score >= 1800 ? 3 : score >= 1000 ? 2 : score >= 400 ? 1 : 0
 }
 
 export class TreatRound {

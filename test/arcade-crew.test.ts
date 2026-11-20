@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seededRandom } from '@/scenes/npc'
 import { COMBO_WINDOW, CLOUD_COST, IdeaRound, POINTS, SLOTS, multiplier, starsFor as ideaStars } from '@/games/ideas/round'
 import { MemoryRound, PAIRS, PEEK, PAIR_POINTS, STREAK_BONUS, clearBonus, deal, starsFor as memoryStars } from '@/games/memory/round'
-import { ANGLE, BETWEEN as TREAT_BETWEEN, TreatRound, clueFor, dirTo, levelFor, pointsFor as treatPoints, warmthOf } from '@/games/treat/round'
+import { ANGLE, BETWEEN as TREAT_BETWEEN, TreatRound, clueFor, dirTo, levelFor, pointsFor as treatPoints, starsFor as treatStars, warmthOf } from '@/games/treat/round'
 import { STORY_ROUNDS, StoryRound, lineUp, pointsFor as storyPoints, scramble } from '@/games/story/round'
 import { STORIES } from '@/games/story/stories'
 import { LANES, LEAD, RhythmRound, SONG, WINDOW, beats, chart, maxScore, starsFor as rhythmStars } from '@/games/rhythm/round'
@@ -218,6 +218,7 @@ describe('임레븐의 간식 찾기', () => {
       }
     }
     expect(found / rooms).toBeGreaterThan(0.85)
+    expect([0, 400, 1000, 1800].map(treatStars)).toEqual([0, 1, 2, 3])
   })
 })
 
