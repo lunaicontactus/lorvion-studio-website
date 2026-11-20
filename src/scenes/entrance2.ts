@@ -4,7 +4,7 @@
  * twinkle in the strip of sky, and REVEN — the studio cat, the one on the
  * logo — at home in the doghouse.
  *
- * On ENTER: REVEN gets up, trots to the shutter, and taps it; the tap is the
+ * On ENTER: REVEN gets up, trots to the shutter, and taps it twice; the tap is the
  * scene's existing knock, and the rest of the door (lamp, hesitation, the
  * shutter going up, the push through) runs as it always has, just after it.
  * A returning visitor gets the tap without the walk. Less motion: no walk,
@@ -15,6 +15,7 @@
  */
 import type { AlleyPlate } from '@/data/alley'
 import { motion } from '@/systems/motion'
+import { L } from '@/systems/i18n'
 
 export interface EntranceV2Handle {
   /** Place the layers for the plate in use (called by the scene's layout). */
@@ -49,7 +50,7 @@ export function mountEntranceV2(plateEl: HTMLElement): EntranceV2Handle {
   layer.innerHTML = `
     <span class="e2-lamp"></span><span class="e2-lamp"></span><span class="e2-window"></span>
     <span class="e2-twinkles"></span>
-    <div class="e2-reven" data-e2-reven><span class="e2-reven__shadow"></span><img class="e2-reven__art" alt="" decoding="async"></div>`
+    <div class="e2-reven" data-e2-reven><span class="e2-reven__shadow"></span><img class="e2-reven__art" alt="" decoding="async"><b class="e2-knock" aria-hidden="true"></b></div>`
   plateEl.append(layer)
   // Under the shutter (it rolls up to show it), over the painted doorway.
   const room = document.createElement('div')
@@ -93,6 +94,15 @@ export function mountEntranceV2(plateEl: HTMLElement): EntranceV2Handle {
   }
   let home = true
   play('sit', 'front', 3)
+  const knock = layer.querySelector<HTMLElement>('.e2-knock')!
+  /** One paw on the shutter: the paw frames, and a little 톡! by the paw. */
+  const tap = (n: number): void => {
+    play('wave', 'front', 14, true)
+    knock.textContent = n === 1 ? L('톡!', 'tap!') : L('톡톡!', 'tap tap!')
+    knock.classList.remove('is-on')
+    void knock.offsetWidth
+    knock.classList.add('is-on')
+  }
 
   return {
     layout(p) {
@@ -125,21 +135,25 @@ export function mountEntranceV2(plateEl: HTMLElement): EntranceV2Handle {
       if (!v || motion.reduced) return 0
       home = false
       if (quick) {
+        // Already at the door: the two taps, quickly.
         at(v.reven.stop.x, v.reven.stop.y)
         reven.classList.add('is-tap')
-        play('wave', 'front', 14, true)
-        return 320
+        tap(1)
+        later(() => tap(2), 260)
+        return 520
       }
       // Up, and over to the door: the walk is a CSS transition of the feet point.
       reven.classList.add('is-walking')
       play('walk', 'left', 10)
       at(v.reven.stop.x, v.reven.stop.y)
+      // At the shutter: sit up, and two taps with a paw (the CSS tap runs twice).
       later(() => {
         reven.classList.remove('is-walking')
-        play('wave', 'front', 12, true)
         reven.classList.add('is-tap')
+        tap(1)
       }, 1150)
-      return 1450
+      later(() => tap(2), 1150 + 420)
+      return 1150 + 420 + 300
     },
     peek() {
       const img = document.querySelector<HTMLImageElement>('[data-alley-peek] img')

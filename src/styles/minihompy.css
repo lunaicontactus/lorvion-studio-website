@@ -174,3 +174,21 @@ a.mh-quick__tab:hover,button.mh-quick__tab:hover{transform:translateY(-2px)}
 }
 @media (prefers-reduced-motion:reduce){.mh-quick__tab{transition:none}.mh.is-bgm .mh-bgm__tape i{animation:none}}
 :root[data-motion="reduced"] .mh.is-bgm .mh-bgm__tape i{animation:none}
+
+/* Coming in through the door: the room is there at once; the profile, the
+   shortcuts and the cards unfold around it, one after another. */
+html.is-minihompy body.is-inside .mh-profile{animation:mh-from-left .55s cubic-bezier(.22,1,.36,1) .12s both}
+html.is-minihompy body.is-inside .mh-quick > *{animation:mh-from-right .45s cubic-bezier(.34,1.4,.64,1) both}
+html.is-minihompy body.is-inside .mh-quick > :nth-child(1){animation-delay:.25s}
+html.is-minihompy body.is-inside .mh-quick > :nth-child(2){animation-delay:.31s}
+html.is-minihompy body.is-inside .mh-quick > :nth-child(3){animation-delay:.37s}
+html.is-minihompy body.is-inside .mh-quick > :nth-child(4){animation-delay:.43s}
+html.is-minihompy body.is-inside .mh-quick > :nth-child(5){animation-delay:.49s}
+html.is-minihompy body.is-inside .mh-quick > :nth-child(6){animation-delay:.55s}
+html.is-minihompy body.is-inside .mh-quick > :nth-child(7){animation-delay:.61s}
+html.is-minihompy body.is-inside .mh-under > *,html.is-minihompy body.is-inside .mh-cards > *{animation:mh-rise .5s cubic-bezier(.22,1,.36,1) .45s both}
+@keyframes mh-from-left{from{opacity:0;transform:translateX(-26px) rotate(-1.5deg)}}
+@keyframes mh-from-right{from{opacity:0;transform:translateX(22px) scale(.92)}}
+@keyframes mh-rise{from{opacity:0;transform:translateY(18px)}}
+@media (prefers-reduced-motion:reduce){html.is-minihompy body.is-inside :is(.mh-profile,.mh-quick > *,.mh-under > *,.mh-cards > *){animation:none}}
+html[data-motion="reduced"].is-minihompy body.is-inside :is(.mh-profile,.mh-quick > *,.mh-under > *,.mh-cards > *){animation:none}
