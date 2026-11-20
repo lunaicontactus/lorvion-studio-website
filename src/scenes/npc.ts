@@ -1424,7 +1424,8 @@ export function mountNpc(
      * together and leave the room empty at the same moment.
      */
     const opening = (range: { min: number; max: number }): number =>
-      Math.min(9000, Math.round(between(range) * (0.25 + (opts.phase ?? 0) * 0.3)))
+      // 2.0: at most five seconds — the room the visitor walks into is busy.
+      Math.min(5000, Math.round(between(range) * (0.18 + (opts.phase ?? 0) * 0.25)))
     if (homeSeat && (!crowd || crowd.free(homeSeat.id, id))) {
       sitAt = homeSeat
       if (crowd) {
