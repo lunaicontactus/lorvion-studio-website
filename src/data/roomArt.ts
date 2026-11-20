@@ -77,7 +77,7 @@ export const ROOM_V2: RoomArtSet = {
     objects: [
       { id: 'outside-door', label: 'Outside door', zone: 'entry', kind: 'door', enabled: true, action: { kind: 'panel', panelId: 'outside' }, rect: { x: 40, y: 520, w: 200, h: 440 }, outline: 'arch' },
       { id: 'parcel', label: 'Parcel', zone: 'entry', kind: 'storage', enabled: true, action: { kind: 'panel', panelId: 'parcel' }, rect: { x: 250, y: 860, w: 110, h: 100 }, outline: 'rect' },
-      { id: 'arcade', label: 'Arcade', zone: 'entry', kind: 'screen', enabled: true, action: { kind: 'link', href: '/arcade.html' }, rect: { x: 370, y: 470, w: 190, h: 490 }, outline: 'rect', inMenu: true },
+      { id: 'arcade', label: 'Arcade', zone: 'entry', kind: 'screen', enabled: true, action: { kind: 'panel', panelId: 'arcade' }, rect: { x: 370, y: 470, w: 190, h: 490 }, outline: 'rect', inMenu: true },
       { id: 'shelf', label: 'Archive cabinet', zone: 'shelf', kind: 'storage', enabled: true, action: { kind: 'panel', panelId: 'shelf' }, rect: { x: 580, y: 250, w: 280, h: 710 }, outline: 'shelf' },
       { id: 'secret-door', label: '비밀문', zone: 'secretDoor', kind: 'door', enabled: true, action: { kind: 'panel', panelId: 'archive' }, rect: { x: 885, y: 600, w: 120, h: 360 }, outline: 'rect' },
       { id: 'poster-lunai', label: 'LUNAI', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'lunai' }, rect: { x: 1030, y: 240, w: 88, h: 120 }, outline: 'frame', artwork: 'lunai-keyart' },

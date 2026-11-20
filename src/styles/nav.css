@@ -88,3 +88,8 @@
   .nav-inner{gap:8px}
   .site-nav .nav-inner.container{padding-inline:12px}
 }
+@media (max-width:360px){
+  .site-nav .brand-logo{height:22px;max-width:136px}
+  .nav-inner{gap:4px}
+  .site-nav .nav-inner.container{padding-inline:8px}
+}

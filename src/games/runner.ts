@@ -548,6 +548,8 @@ export class GameRunner {
     const isRecord = r.score > prev
     const stars = Math.max(0, Math.min(3, r.stars ?? 0))
     const best = r.reason === 'quit' ? prev : record(def.id, r.score, stars).best
+    // A round played to the end: the sticker book's pink ribbon (src/systems/stickers.ts).
+    if (r.reason !== 'quit') void import('@/systems/stickers').then((m) => m.stickers.award('pink-ribbon')).catch(() => undefined)
     // The round's own verdict, in the user's delivered sounds (PHASE 10):
     // a star for a round worth one, the fail for being caught or for
     // nothing at all. A quit is neither.
