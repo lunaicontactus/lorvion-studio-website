@@ -184,6 +184,16 @@ export interface NpcHandle {
    */
   act(kind: 'talk' | 'pet' | 'lift' | 'heart'): boolean
   /**
+   * Picked up to be carried somewhere else (EUNGARAGE 2.0, PART 9.2): held
+   * in the air, legs dangling, following `carryTo` until `drop` puts it
+   * down where the room says it may stand. False when it cannot be picked up.
+   */
+  carry(): boolean
+  /** While carried: over this floor point (feet), `ok` = it may land here. */
+  carryTo(x: number, y: number, ok: boolean): void
+  /** Put down at this floor point, with a squashy landing. */
+  drop(x: number, y: number): void
+  /**
    * Put a line up over its head for `ms` — a line of a conversation the
    * dialogue director is running. False when it is away or the screen has
    * no room for another bubble.
@@ -1884,6 +1894,44 @@ export function mountNpc(
         if (!gone) say('putDown', 1)
       }, 2100)
       return true
+    },
+    carry(): boolean {
+      if (away || state === 'PAUSED' || exiting || entering || gone) return false
+      if (resume) clearTimeout(resume)
+      back = null
+      unbook()
+      target = null
+      sitAt = null
+      crowd?.endWalk(id)
+      pose('idle', 'front')
+      art.classList.remove('is-tilt', 'is-sway', 'is-hop', 'is-pet', 'is-lifted', 'is-landing')
+      void art.offsetWidth
+      el.classList.add('is-held', 'is-carried')
+      art.classList.add('is-carried')
+      // Held for as long as it takes; the drop ends it.
+      go('REACT', 600_000)
+      say('lifted', 1)
+      return true
+    },
+    carryTo(nx: number, ny: number, ok: boolean): void {
+      if (!el.classList.contains('is-carried')) return
+      x = nx
+      y = ny
+      el.classList.toggle('is-bad-drop', !ok)
+      place()
+    },
+    drop(nx: number, ny: number): void {
+      if (!el.classList.contains('is-carried')) return
+      x = nx
+      y = ny
+      el.classList.remove('is-held', 'is-carried', 'is-bad-drop')
+      art.classList.remove('is-carried')
+      void art.offsetWidth
+      art.classList.add('is-landing')
+      setTimeout(() => art.classList.remove('is-landing'), 520)
+      place()
+      go('REACT', 1400)
+      if (!gone) say('putDown', 1)
     },
     speak(text: string, ms: number): boolean {
       if (away || gone || state === 'AWAY') return false

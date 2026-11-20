@@ -237,6 +237,7 @@ const PARALLAX = { bg: 0.022, fg: 0.012 }
 const BROOM_HEIGHT = { landscape: 148, portrait: 136 }
 import { CHARACTERS } from '@/data/characters'
 import { closeCrewMenu, openCrewMenu } from '@/ui/crewMenu'
+import { mountCarry } from '@/scenes/carry'
 import { spritesFor } from '@/data/sprites'
 import type { WorldLayout, WorldObject } from '@/types/world'
 
@@ -332,6 +333,17 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
   }
   const camera = new Camera(motion.reduced ? 1 : 0.16)
   let crew: NpcHandle[] = []
+  /** Stops the camera's drag; set once the drag code below exists. */
+  let cancelPan: () => void = () => undefined
+  // Carrying one of the crew somewhere else (src/scenes/carry.ts).
+  const carry = mountCarry({
+    scene, room: roomEl,
+    world: () => world,
+    nav: () => navFor(world.height > world.width),
+    crew: () => crew,
+    cancelPan: () => cancelPan(),
+    paused: () => paused,
+  })
   let crowd: Crowd | null = null
   let cast: Stage | null = null
   let faces: Faces | null = null
@@ -925,7 +937,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
               // EUNGARAGE 2.0: a small offer beside it — talk, pet, pick up,
               // or see its badge. The reaction above has already happened.
               openCrewMenu(touched, anchor, {
-                act: (kind) => crew[i]?.act(kind) ?? false,
+                act: (kind) => (kind === 'lift' ? carry.start(touched.id) : crew[i]?.act(kind) ?? false),
                 badgeHref: `/crew.html#${touched.id}`,
               })
             },
@@ -1243,8 +1255,14 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
   /** Set only when a drag actually travelled, cleared as soon as it is used. */
   let swallowClick = false
 
+  cancelPan = (): void => {
+    dragging = false
+    dragId = -1
+    swallowClick = true
+    scene.classList.remove('is-dragging')
+  }
   const onDown = (e: PointerEvent): void => {
-    if (paused || e.button !== 0) return
+    if (paused || e.button !== 0 || carry.active) return
     dragging = true
     dragId = e.pointerId
     lastX = e.clientX
@@ -1565,6 +1583,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
       return crew[0] ?? null
     },
     destroy(): void {
+      carry.destroy()
       closeCrewMenu()
       for (const one of crew) one.destroy()
       ambient?.destroy()
