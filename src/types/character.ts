@@ -66,6 +66,8 @@ export interface CharacterConfig {
   readonly roleKo?: string
   /** The one line on the character's sheet. */
   readonly line?: string
+  /** The same line in English (2.0, KO/EN). */
+  readonly lineEn?: string
   /** What it carries. */
   readonly prop?: string
   readonly art: CharacterArt

@@ -1,0 +1,32 @@
+/* PHOTO (src/ui/photo.ts): polaroids taped onto the minihompy's paper. */
+.album{margin-top:22px}
+.album__tabs{margin-bottom:22px}
+.album__tabs small{margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.8);font-size:.7rem}
+.album__grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:26px 20px}
+.album__item{position:relative}
+.album__card{position:relative;width:100%;border:0;font:inherit;color:#4b3a3f;text-align:center;cursor:zoom-in}
+.album__card img{aspect-ratio:4/3;object-fit:cover}
+.album__tape{left:50%;top:-10px;margin-left:-37px}
+.album__item:nth-child(2n) .album__tape{background:rgba(205,242,227,.9);transform:rotate(5deg)}
+.album__item:nth-child(3n) .album__tape{background:rgba(216,236,255,.9);transform:rotate(-3deg)}
+.album__cap{display:block;margin-top:10px;font-size:.82rem;font-weight:800;line-height:1.4;word-break:keep-all}
+.album__date{display:block;margin-top:2px;font-size:.7rem;color:#6f5b63}
+.viewer{width:min(1100px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:0;border:0;border-radius:24px;background:#fffdf8;color:#4b3a3f;overflow:hidden;box-shadow:0 30px 80px rgba(40,25,35,.45)}
+.viewer::backdrop{background:rgba(39,32,70,.72)}
+.viewer__fig{margin:0;padding:16px 16px 18px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.viewer__fig img{max-width:100%;max-height:calc(100vh - 170px);width:auto;height:auto;border-radius:10px;background:#fff8ee;object-fit:contain}
+.viewer figcaption{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:4px 12px;padding:0 60px;text-align:center;font-size:.9rem}
+.viewer figcaption b{color:#a3305f}
+.viewer figcaption span{color:#6f5b63;font-size:.8rem}
+.viewer figcaption a{display:inline-flex;align-items:center;min-height:44px;color:#a3305f;font-weight:800}
+.viewer__btn,.viewer__close{position:absolute;display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;background:#fffdf8;color:#5d4677;font:900 1.6rem/1 system-ui;cursor:pointer;box-shadow:0 0 0 2px #f2b9cc,0 6px 16px rgba(75,58,63,.2)}
+.viewer__btn{top:45%}
+.viewer__btn--prev{left:12px}.viewer__btn--next{right:12px}
+.viewer__close{top:12px;right:12px;font-size:1.1rem}
+.viewer__btn:hover,.viewer__close:hover{background:#ffd6e4}
+.viewer__count{position:absolute;left:16px;top:16px;margin:0;padding:4px 12px;border-radius:999px;background:#ffd6e4;color:#9b2a55;font-size:.76rem;font-weight:900}
+@media (max-width:560px){
+  .album__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
+  .viewer figcaption{padding:0 8px}
+  .viewer__btn{top:auto;bottom:12px}
+}

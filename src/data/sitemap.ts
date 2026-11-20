@@ -19,7 +19,7 @@
 export const ORIGIN = 'https://eungarage.com'
 export const CONTACT_EMAIL = 'eungarage@gmail.com'
 
-export type RouteGroup = 'home' | 'works' | 'crew' | 'diary' | 'guestbook' | 'arcade' | 'stars' | 'radio' | 'settings' | 'archive' | 'studio' | 'support' | 'contact' | 'press' | 'legal' | 'system'
+export type RouteGroup = 'home' | 'works' | 'crew' | 'diary' | 'photo' | 'guestbook' | 'arcade' | 'stars' | 'radio' | 'settings' | 'archive' | 'studio' | 'support' | 'contact' | 'press' | 'legal' | 'system'
 
 export interface Route {
   /** The URL path. */
@@ -39,6 +39,7 @@ export const ROUTES: readonly Route[] = [
   // Each work's page: /works/<id>.html, one per entry in src/data/projects.ts.
   { path: '/crew.html', group: 'crew', role: 'CREW — 크루 여섯의 사원증과 캐릭터 시트 (2.0)', live: true, indexed: true },
   { path: '/diary.html', group: 'diary', role: 'DIARY — 개발일지 (2.0)', live: true, indexed: true },
+  { path: '/photo.html', group: 'photo', role: 'PHOTO — 사진첩: 게임 화면 · 크루 · 차고 일상 · 제작 과정 · 콘셉트 아트 (2.0)', live: true, indexed: true },
   { path: '/guestbook.html', group: 'guestbook', role: 'GUESTBOOK — 방명록 (2.0, Supabase; 서버 연결 전에는 비활성 안내)', live: true, indexed: true },
   { path: '/arcade.html', group: 'arcade', role: 'ARCADE — 미니게임 (2.0)', live: true, indexed: true },
   { path: '/stars.html', group: 'stars', role: 'STARS — 밤하늘과 별빛 서버 (2.0)', live: true, indexed: true },
@@ -81,7 +82,7 @@ const NAV_ALL: readonly Link[] = [
   { label: 'Games', href: '/works.html', group: 'works' },
   { label: 'Crew', href: '/crew.html', group: 'crew' },
   { label: 'Diary', href: '/diary.html', group: 'diary' },
-  { label: 'Photo', href: '/archive.html', group: 'archive' },
+  { label: 'Photo', href: '/photo.html', group: 'photo' },
   { label: 'Guestbook', href: '/guestbook.html', group: 'guestbook' },
   { label: 'Arcade', href: '/arcade.html', group: 'arcade' },
   { label: 'Stars', href: '/stars.html', group: 'stars' },
@@ -99,6 +100,7 @@ export const NAV: readonly Link[] = NAV_ALL.filter((l) => isLive(l.href))
 export const NAV_UTIL: readonly Link[] = ([
   { label: 'Studio', href: '/studio.html', group: 'studio' },
   { label: 'Support', href: '/support.html', group: 'support' },
+  { label: 'Press', href: '/press.html', group: 'press' },
 ] as const satisfies readonly Link[]).filter((l) => isLive(l.href))
 
 /** The footer: the studio's pages, then LUNAI's documents, then the address. */
@@ -110,6 +112,7 @@ const FOOTER_ALL: readonly { readonly title: string; readonly links: readonly Li
       { label: 'Games', href: '/works.html' },
       { label: 'Crew', href: '/crew.html' },
       { label: 'Diary', href: '/diary.html' },
+      { label: 'Photo', href: '/photo.html' },
       { label: 'Archive', href: '/archive.html' },
       { label: 'Studio', href: '/studio.html' },
       { label: 'Press', href: '/press.html' },

@@ -122,6 +122,7 @@ export function boot(): Teardown {
   const PAGES: readonly [string, string, () => Promise<() => (() => void) | undefined>][] = [
     ['[data-crew]', 'crew', () => import('@/ui/crew').then((m) => m.mountCrew)],
     ['[data-diary]', 'diary', () => import('@/ui/diary').then((m) => m.mountDiary)],
+    ['[data-photo]', 'photo', () => import('@/ui/photo').then((m) => m.mountPhoto)],
     ['[data-arcade]', 'arcade', () => import('@/ui/arcade').then((m) => m.mountArcade)],
     ['[data-guestbook]', 'guestbook', () => import('@/ui/guestbook').then((m) => m.mountGuestbook)],
     ['[data-stars]', 'stars', () => import('@/ui/stars').then((m) => m.mountStars)],
