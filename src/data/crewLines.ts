@@ -751,6 +751,15 @@ export const CREW_LINES: LineBook = {
 }
 
 /** One character's lines of one kind; empty when it has none. */
+/** Lines the studio added on the admin page (2.0), said with the general ones. */
+const STUDIO_LINES: Record<string, Line[]> = {}
+export function addStudioLines(id: string, lines: readonly Line[]): void {
+  const have = (STUDIO_LINES[id] ??= [])
+  for (const l of lines) if (l.ko && !have.some((h) => h.ko === l.ko)) have.push(l)
+}
+
 export function linesOf(id: string, kind: LineKind, book: LineBook = CREW_LINES): readonly Line[] {
-  return book[id]?.[kind] ?? []
+  const own = book[id]?.[kind] ?? []
+  const extra = kind === 'general' && book === CREW_LINES ? STUDIO_LINES[id] : undefined
+  return extra?.length ? [...own, ...extra] : own
 }

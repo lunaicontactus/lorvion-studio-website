@@ -64,6 +64,16 @@ const NAV_TARGETS: Readonly<Record<string, string>> = {
 }
 
 export function mountWorld(): () => void {
+  // Lines the studio wrote on the admin page join the crew's general ones.
+  void import('@/systems/backend').then(async ({ backend }) => {
+    if (!backend.configured) return
+    const [c, lines] = await Promise.all([import('@/systems/content'), import('@/data/crewLines')])
+    const rows = await c.fetchCharacterLines()
+    const by = new Map<string, { ko: string; en: string }[]>()
+    for (const r of rows) by.set(r.character_id, [...(by.get(r.character_id) ?? []), { ko: r.line_ko, en: r.line_en ?? r.line_ko }])
+    for (const [id, l] of by) lines.addStudioLines(id, l)
+  }).catch(() => { /* the line book as built */ })
+
   const alleyEl = document.querySelector<HTMLElement>('[data-alley]')
   const garageEl = document.querySelector<HTMLElement>('[data-garage]')
   const panelRoot = document.querySelector<HTMLElement>('[data-panel-root]')
