@@ -13,7 +13,8 @@
  * character that explains the site turns into a tooltip with legs.
  */
 import type { ChatterMood } from '@/types/character'
-import { linesOf, type Line, type LineKind } from '@/data/crewLines'
+import type { Line, LineKind } from '@/data/crewLines'
+import { linesOf } from '@/data/lineBook'
 import { lang } from '@/systems/i18n'
 
 /** Which kind of line each mood of the state machine says. */

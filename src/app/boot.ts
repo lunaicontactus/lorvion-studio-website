@@ -17,10 +17,6 @@ import { setMochiCrew, setNewCrew } from '@/data/sprites'
 import { mountNav } from '@/ui/nav'
 import { mountReveal } from '@/ui/reveal'
 import { mountSoundToggle } from '@/ui/soundToggle'
-import { mountFallback } from '@/ui/fallback'
-import { mountWorks } from '@/ui/works'
-import { mountRecords } from '@/ui/records'
-import { mountPress } from '@/ui/press'
 
 type Teardown = () => void
 
@@ -75,10 +71,6 @@ export function boot(): Teardown {
       registerVisit()
     }),
     guard('nav', () => mountNav()),
-    guard('fallback', () => mountFallback()),
-    guard('works', () => mountWorks()),
-    guard('records', () => mountRecords()),
-    guard('press', () => mountPress()),
     guard('reveal', () => mountReveal()),
     guard('sound-toggle', () => mountSoundToggle()),
   )
@@ -120,6 +112,13 @@ export function boot(): Teardown {
   // EUNGARAGE 2.0 pages: each page's script is loaded on its own page only,
   // so the rest of the site does not download it (the PHASE K budgets).
   const PAGES: readonly [string, string, () => Promise<() => (() => void) | undefined>][] = [
+    // The works, the archive, the studio and the press kit: their content is
+    // in the page already (prerendered), so their scripts wait their turn
+    // rather than riding in the main bundle on every page (PHASE K).
+    ['[data-records], [data-works-detail]', 'works', () => import('@/ui/works').then((m) => () => { m.mountWorks(); return undefined })],
+    ['[data-records-shelves]', 'records', () => import('@/ui/records').then((m) => () => { m.mountRecords(); return undefined })],
+    ['[data-fallback-studio]', 'fallback', () => import('@/ui/fallback').then((m) => () => { m.mountFallback(); return undefined })],
+    ['[data-press]', 'press', () => import('@/ui/press').then((m) => () => { m.mountPress(); return undefined })],
     ['[data-crew]', 'crew', () => import('@/ui/crew').then((m) => m.mountCrew)],
     ['[data-diary]', 'diary', () => import('@/ui/diary').then((m) => m.mountDiary)],
     ['[data-photo]', 'photo', () => import('@/ui/photo').then((m) => m.mountPhoto)],

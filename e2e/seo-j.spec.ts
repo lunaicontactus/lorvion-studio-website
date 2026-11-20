@@ -21,8 +21,9 @@ test('sitemap, robots, every link, every anchor, every preview image', async ({ 
   expect(sitemap.status()).toBe(200)
   const routes = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!)
   // 16 before 2.0, and the seven minihompy pages of EUNGARAGE 2.0 (admin is not indexed).
-  expect(routes.length).toBe(23)
-  for (const p of ['/crew.html', '/diary.html', '/guestbook.html', '/arcade.html', '/stars.html', '/radio.html', '/settings.html']) expect(routes).toContain(SITE + p)
+  // 24 since PHOTO (/photo.html, 2.0, 11-20).
+  expect(routes.length).toBe(24)
+  for (const p of ['/crew.html', '/diary.html', '/photo.html', '/guestbook.html', '/arcade.html', '/stars.html', '/radio.html', '/settings.html']) expect(routes).toContain(SITE + p)
 
   const links = new Map<string, string>() // url → first page it was seen on
   const anchors: { url: string; id: string; from: string }[] = []

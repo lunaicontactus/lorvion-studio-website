@@ -1,7 +1,8 @@
 /**
  * The crew's lines and the dialogue director (EUNGARAGE 2.0, crew lines).
  */
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { loadLines } from '@/data/lineBook'
 import { CHARACTERS, CHARACTER_IDS } from '@/data/characters'
 import { CREW_LINES, LINE_KINDS, type Line, type LineKind } from '@/data/crewLines'
 import { CREW_TALKS } from '@/data/crewTalks'
@@ -11,6 +12,9 @@ import { BUBBLE_MAX, BUBBLE_MIN, DialogueDirector, LineDeck, TALK_WINDOW, bubble
 import { Crowd } from '@/systems/crowd'
 import { seededRandom } from '@/scenes/npc'
 import type { ChatterMood } from '@/types/character'
+
+// The room loads its lines after it opens (src/data/lineBook.ts); so does the test.
+beforeAll(async () => { await loadLines() })
 
 const MIN: Readonly<Record<LineKind, number>> = {
   general: 30, work: 15, rest: 10, greet: 5, talk: 5, pet: 5, lift: 5, putDown: 5, heart: 5,

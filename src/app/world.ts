@@ -22,7 +22,7 @@ import { allProgress } from '@/games/scores'
 import { GameRunner } from '@/games/runner'
 import { ARCADE_GAMES, gameById, isArcadeGame } from '@/games/registry'
 import { L } from '@/systems/i18n'
-import { Panels } from '@/ui/panels'
+import type { Panels, PanelHost } from '@/ui/panels'
 import { PixelWipe } from '@/ui/pixelWipe'
 import type { GameDef } from '@/games/types'
 import { Interaction } from '@/systems/interaction'
@@ -124,7 +124,7 @@ export function mountWorld(): () => void {
     timers.add(t)
   }
 
-  const panels = new Panels(panelRoot, {
+  const panelHost: PanelHost = {
     onClose: () => {
       if (outside) closePlace()
       else if (inArchive) closeArchivePlace()
@@ -143,7 +143,30 @@ export function mountWorld(): () => void {
     // Where the thing is on screen, so its cut-out can grow out of it —
     // in the room, or outside.
     rectOf: (id) => (outside ? playground?.screenRectOf(id) : inArchive ? archive?.screenRectOf(id) : garage?.screenRectOf(id)) ?? null,
+  }
+  /**
+   * The panels a thing in the room opens are their own chunk (PHASE K
+   * budgets): fetched while the visitor is still looking round — a moment
+   * after the room is up — so the first touch finds them already here.
+   * Until then nothing is open, and a touch waits for them.
+   */
+  let realPanels: Panels | null = null
+  let panelsLoading: Promise<Panels> | null = null
+  const loadPanels = (): Promise<Panels> =>
+    (panelsLoading ??= import('@/ui/panels').then((m) => (realPanels = new m.Panels(panelRoot, panelHost))))
+  const panels = new Proxy({} as Panels, {
+    get(_t, key) {
+      if (realPanels) {
+        const v: unknown = Reflect.get(realPanels, key, realPanels)
+        return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(realPanels) : v
+      }
+      if (key === 'isOpen') return false
+      if (key === 'stepBack') return () => false
+      if (key === 'close') return () => undefined
+      return (...args: unknown[]) => { void loadPanels().then((p) => (p as unknown as Record<string, (...a: unknown[]) => unknown>)[key as string]!(...args)) }
+    },
   })
+  later(() => void loadPanels(), 1200)
   const gameRoot = document.querySelector<HTMLElement>('[data-game-root]')!
   /** The games that had a star when the last game opened. */
   let starredBefore = new Set<string>()

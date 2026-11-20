@@ -238,6 +238,7 @@ const BROOM_HEIGHT = { landscape: 148, portrait: 136 }
 import { CHARACTERS } from '@/data/characters'
 import { closeCrewMenu, openCrewMenu } from '@/ui/crewMenu'
 import { mountCarry } from '@/scenes/carry'
+import { loadLines, loadedTalks } from '@/data/lineBook'
 import type { StickerId } from '@/systems/stickers'
 
 /** Which sticker talking to (or, for the cat, petting) each of the crew gives. */
@@ -904,6 +905,8 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
           busy: () => scenes?.running != null,
         })
         dialogue = talk
+        // The lines and the conversations are their own chunk (src/data/lineBook.ts).
+        void loadLines().then(() => talk.setTalks(loadedTalks())).catch(() => undefined)
         // SETTINGS → 그래픽 품질 낮게: three on the floor instead of five.
         const onStage = portrait ? ON_STAGE.portrait : readSettings().quality === 'low' ? 3 : ON_STAGE.landscape
         // Feet on boards. One gate for the whole crew, so two of them

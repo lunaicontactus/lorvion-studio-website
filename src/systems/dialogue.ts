@@ -26,7 +26,8 @@
  */
 import { lang as siteLang, type Lang } from '@/systems/i18n'
 import { chatterLines } from '@/data/chatter'
-import { CREW_TALKS, type CrewTalk } from '@/data/crewTalks'
+import type { CrewTalk } from '@/data/crewTalks'
+import { loadedTalks } from '@/data/lineBook'
 import type { Line } from '@/data/crewLines'
 import type { ChatterMood } from '@/types/character'
 
@@ -151,7 +152,7 @@ export class DialogueDirector {
   readonly #slow: number
   readonly #overlap: boolean
   readonly #busy: () => boolean
-  readonly #talks: readonly CrewTalk[]
+  #talks: readonly CrewTalk[] = []
   readonly #memory: DialogueMemory
   /** A shuffle per visit, so the never-had conversations do not always come in the same order. */
   readonly #rank = new Map<string, number>()
@@ -170,10 +171,15 @@ export class DialogueDirector {
     this.#slow = opts.slow ?? 1
     this.#overlap = opts.overlap ?? true
     this.#busy = opts.busy ?? (() => false)
-    this.#talks = opts.talks ?? CREW_TALKS
     this.#memory = opts.memory ?? SHARED
-    for (const t of this.#talks) this.#rank.set(t.id, this.#random())
+    this.setTalks(opts.talks ?? loadedTalks())
     this.#next = NOT_BEFORE * this.#slow
+  }
+
+  /** The conversations to choose from (they load after the room: src/data/lineBook.ts). */
+  setTalks(talks: readonly CrewTalk[]): void {
+    this.#talks = talks
+    for (const t of talks) if (!this.#rank.has(t.id)) this.#rank.set(t.id, this.#random())
   }
 
   join(m: DialogueMember): void {
