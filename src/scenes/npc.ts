@@ -283,6 +283,7 @@ export function mountNpc(
   // the room's front-to-back order, and a bubble has to clear all of them.
   const bubble = document.createElement('p')
   bubble.className = 'npc__bubble'
+  bubble.dataset['for'] = id
   bubble.hidden = true
 
   const sprites = spritesFor(id)

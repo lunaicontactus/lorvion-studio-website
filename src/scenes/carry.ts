@@ -115,6 +115,12 @@ export function mountCarry(o: CarryOptions): CarryHandle {
   }
 
   const byId = (id: string): NpcHandle | undefined => o.crew().find((c) => c.id === id)
+  /** The press that put somebody down is not also a touch on whatever is under it. */
+  const swallowNextClick = (): void => {
+    const swallow = (ev: MouseEvent): void => { ev.stopPropagation(); ev.preventDefault() }
+    document.addEventListener('click', swallow, { capture: true, once: true })
+    setTimeout(() => document.removeEventListener('click', swallow, { capture: true }), 400)
+  }
 
   const onDown = (e: PointerEvent): void => {
     if (held) {
@@ -124,6 +130,7 @@ export function mountCarry(o: CarryOptions): CarryHandle {
         follow(toWorld(e.clientX, e.clientY))
         finish()
         o.cancelPan()
+        swallowNextClick()
       }
       return
     }
@@ -171,9 +178,7 @@ export function mountCarry(o: CarryOptions): CarryHandle {
     if (held && wasPress && !viaMenu) {
       finish()
       // The drag must not also count as a click on whatever is under it.
-      const swallow = (ev: MouseEvent): void => { ev.stopPropagation(); ev.preventDefault() }
-      o.scene.addEventListener('click', swallow, { capture: true, once: true })
-      setTimeout(() => o.scene.removeEventListener('click', swallow, { capture: true }), 50)
+      swallowNextClick()
     }
   }
   const onKey = (e: KeyboardEvent): void => {

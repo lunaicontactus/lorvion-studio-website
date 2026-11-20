@@ -105,6 +105,17 @@ test('the crew live: they move, they answer, one can be carried somewhere else',
   await page.mouse.up()
   await expect(npc).not.toHaveClass(/is-carried/)
   expect(await npc.evaluate((e) => (e as HTMLElement).style.transform)).not.toBe(before)
+  // From the menu: 들어 올리기 closes the menu, and the press that puts it down
+  // lands on the floor — not on the menu's links or the thing underneath.
+  await npc.locator('.npc__hit').click({ force: true })
+  await page.locator('[data-crew-menu] [data-act="lift"]').click()
+  await expect(page.locator('[data-crew-menu]')).toHaveCount(0)
+  await expect(npc).toHaveClass(/is-carried/)
+  await page.mouse.click(slot.x + slot.width * 0.5, slot.y + slot.height * 0.86)
+  await expect(npc).not.toHaveClass(/is-carried/)
+  await page.waitForTimeout(500)
+  expect(new URL(page.url()).pathname).toBe('/')
+  await expect(page.locator('[data-panel-root]')).toBeHidden()
 })
 
 test('the pages: games and a game, diary, photo album, crew badges, radio, guestbook and stars without a server', async ({ page }) => {

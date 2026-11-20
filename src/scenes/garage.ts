@@ -949,6 +949,8 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
               openCrewMenu(touched, anchor, {
                 act: (kind) => {
                   const done = kind === 'lift' ? carry.start(touched.id) : crew[i]?.act(kind) ?? false
+                  // Carrying: the menu goes, so the press that puts them down lands on the floor.
+                  if (kind === 'lift' && done) closeCrewMenu()
                   // The sticker book (src/systems/stickers.ts): each crew member's own sticker.
                   if (done && kind !== 'lift') {
                     const sticker = CREW_STICKER[touched.id]
