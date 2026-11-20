@@ -1,0 +1,15 @@
+{
+  "name": "EUNGARAGE",
+  "short_name": "EUNGARAGE",
+  "description": "Little Garage, Big Worlds.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff8ee",
+  "theme_color": "#fff8ee",
+  "icons": [
+    { "src": "./assets/images/brand/v2/pwa-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/images/brand/v2/pwa-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/images/brand/v2/pwa-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -177,8 +177,27 @@ function v2Shell(on: boolean): Plugin {
       order: 'pre',
       handler(html) {
         if (!on) return html
+        // One brand everywhere: the 2.0 logo on the tab, the home screen, the
+        // app icon and the link preview — never the old one beside the new.
+        const V = '/assets/images/brand/v2'
         return html
           .replace(/<html([^>]*)>/, (_m, a: string) => `<html${a} data-v2 data-minihompy="on" data-entrance="v2">`)
+          .replace(/<link rel="icon"[^>]*>\n?/g, '')
+          .replace('<link rel="apple-touch-icon" href="/apple-touch-icon.png">', `<link rel="icon" type="image/svg+xml" href="${V}/favicon.svg">\n<link rel="icon" type="image/png" sizes="48x48" href="${V}/favicon-48.png">\n<link rel="apple-touch-icon" href="${V}/apple-touch-icon-180.png">`)
+          .replace('href="/manifest.webmanifest"', 'href="/manifest-v2.webmanifest"')
+          .replace(/<meta name="theme-color" content="[^"]*">/, '<meta name="theme-color" content="#fff8ee">')
+          .replace(/(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*(")/g, `$1https://eungarage.com${V}/og-image-v2.jpg$2`)
+          .replace(/<meta property="og:image:alt" content="[^"]*">/, '<meta property="og:image:alt" content="EUNGARAGE — 밤의 크림색 차고, 분홍 셔터와 고양이 로고">')
+          // The bar's and the footer's logo, in the markup (no swap after paint).
+          .replace(/src="\/assets\/images\/brand\/eungarage_logo_nav(?:_light)?\.webp" width="671" height="128"/g, `src="${V}/lockup.svg" width="794" height="128"`)
+          .replace(/src="\/assets\/images\/brand\/eungarage_logo_lockup_light_sm\.webp" width="686" height="132"/g, `src="${V}/wordmark.svg" width="778" height="236"`)
+          // The approved entrance's layers, in the markup, so the old alley is
+          // never fetched or painted first (src/app/boot.ts useEntrance2 keeps
+          // doing the same for ?entrance2=on on a default build).
+          .replace(/\/assets\/images\/alley\/alley_base_desktop\.webp/g, '/assets/images/entrance/base_desktop.webp')
+          .replace(/\/assets\/images\/alley\/alley_base_mobile\.webp/g, '/assets/images/entrance/base_mobile.webp')
+          .replace(/\/assets\/images\/alley\/alley_shutter\.webp/g, '/assets/images/entrance/shutter.webp')
+          .replace(/\/assets\/images\/alley\/alley_sign\.webp/g, '/assets/images/entrance/sign.webp')
           .replace('<script type="module" src="/src/main.ts"></script>', (m) => `${m}\n<link rel="stylesheet" href="/src/styles/v2/theme.css">`)
       },
     },
