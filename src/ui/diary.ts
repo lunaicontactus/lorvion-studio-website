@@ -6,7 +6,7 @@
  * its address (diary.html#<id>) opens it; `?kind=notice` starts on notices.
  */
 import { diaryHtml } from '@/render/pages2'
-import { DIARY } from '@/data/diary'
+import { DIARY, type DiaryEntry } from '@/data/diary'
 import { L, isEn } from '@/systems/i18n'
 
 const KIND_QUERY: Readonly<Record<string, string>> = { notice: '공지사항', update: '업데이트' }
@@ -117,7 +117,33 @@ export function mountDiary(): (() => void) | undefined {
   window.addEventListener('hashchange', openHash)
   apply()
   openHash()
+  // Entries written on the admin page join the log when the server is on.
+  let gone = false
+  void import('@/systems/backend').then(async ({ backend }) => {
+    if (!backend.configured) return
+    const c = await import('@/systems/content')
+    const [d, n, u] = await Promise.all([c.fetchDiaryPosts(50), c.fetchNotices(20), c.fetchUpdates(20)])
+    const posts = [...d, ...n, ...u]
+    if (gone || !posts.length) return
+    const tags = new Set(['lunai', 'liminal', 'wormup', 'lumiora', 'rubato'])
+    const extra: DiaryEntry[] = posts.map((p) => ({
+      id: `post-${p.id}`, date: p.post_date,
+      title: p.title, ...(p.title_en ? { titleEn: p.title_en } : {}),
+      tag: (p.tag && tags.has(p.tag) ? p.tag : 'EUNGARAGE') as DiaryEntry['tag'],
+      kind: p.kind === 'notice' ? '공지사항' : p.kind === 'update' ? '업데이트' : '개발 진행',
+      by: 'momo', status: '완료',
+      body: p.body.split('\n').filter(Boolean),
+      ...(p.body_en ? { bodyEn: p.body_en.split('\n').filter(Boolean) } : {}),
+      ...(p.image ? { image: { src: p.image, w: 1200, h: 800, alt: p.image_alt ?? p.title } } : {}),
+      ...(p.link ? { link: { label: L('자세히', 'More'), href: p.link } } : {}),
+    }))
+    for (const e of extra) days.add(e.date)
+    host.innerHTML = diaryHtml([...DIARY, ...extra])
+    apply()
+    openHash()
+  }).catch(() => { /* the log as built */ })
   return () => {
+    gone = true
     host.removeEventListener('click', onClick)
     host.removeEventListener('toggle', onToggle, true)
     window.removeEventListener('hashchange', openHash)

@@ -107,15 +107,15 @@ export const DIARY_KIND_EN: Readonly<Record<string, string>> = {
   '버그 수정': 'Bug fix', '제작 비하인드': 'Behind the scenes', '공지사항': 'Notice',
 }
 
-export function diaryHtml(): string {
+export function diaryHtml(source: readonly (typeof DIARY)[number][] = DIARY): string {
   const tagLabel = (t: string): string => (t === 'EUNGARAGE' ? 'EUNGARAGE' : PROJECTS.find((p) => p.id === t)?.title ?? t)
   const who = (id: string): string => { const c = CHARACTERS.find((x) => x.id === id); return c ? L(c.nameKo, c.name) : '' }
   const kindLabel = (k: string): string => L(k, DIARY_KIND_EN[k] ?? k)
-  const list = [...DIARY].sort((x, y) => y.date.localeCompare(x.date))
-  const filters = ['', ...DIARY_KINDS.filter((k) => DIARY.some((e) => e.kind === k))]
+  const list = [...source].sort((x, y) => y.date.localeCompare(x.date))
+  const filters = ['', ...DIARY_KINDS.filter((k) => source.some((e) => e.kind === k))]
     .map((k, i) => `<button type="button" class="diary-filter" data-diary-filter="${esc(k)}" aria-pressed="${i === 0}">${i === 0 ? L('전체', 'All') : esc(kindLabel(k))}</button>`).join('')
-  const tags = ['EUNGARAGE', ...PROJECTS.map((p) => p.id)].filter((t) => DIARY.some((e) => e.tag === t))
-    .map((t) => `<button type="button" class="dy-folder" data-diary-tag="${esc(t)}" aria-pressed="false"><span aria-hidden="true">📁</span> ${esc(tagLabel(t))} <small>${DIARY.filter((e) => e.tag === t).length}</small></button>`).join('')
+  const tags = ['EUNGARAGE', ...PROJECTS.map((p) => p.id)].filter((t) => source.some((e) => e.tag === t))
+    .map((t) => `<button type="button" class="dy-folder" data-diary-tag="${esc(t)}" aria-pressed="false"><span aria-hidden="true">📁</span> ${esc(tagLabel(t))} <small>${source.filter((e) => e.tag === t).length}</small></button>`).join('')
   const entries = list.map((e, i) => {
     const newer = list[i - 1]
     const older = list[i + 1]

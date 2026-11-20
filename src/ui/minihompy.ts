@@ -315,6 +315,36 @@ export function mountMinihompy(o: MinihompyOptions): () => void {
     })
   }
 
+  // What the studio wrote on the admin page, over the built-in copy: today's
+  // mood and line, and the newest notices and updates.
+  if (backend.configured) {
+    void import('@/systems/content').then(async (c) => {
+      const [status, notices, updates] = await Promise.all([c.fetchStatus(), c.fetchNotices(3), c.fetchUpdates(2)])
+      if (gone) return
+      if (status) {
+        const m = MOODS[status.mood]
+        const chip = root.querySelector('#mh-today-h')
+        if (chip && m) chip.innerHTML = `TODAY IS.. <span aria-hidden="true">${m.emoji}</span> ${esc(isEn ? m.labelEn : m.label)}`
+        const msg = root.querySelector('.mh-today__msg')
+        if (msg) msg.textContent = c.pick(status.message, status.message_en)
+        const when = root.querySelector<HTMLTimeElement>('.mh-today__date')
+        if (when) { when.dateTime = status.day; when.textContent = dot(status.day) }
+      }
+      const li = (p: { title: string; title_en: string | null; post_date: string; link: string | null }, tag?: string): string =>
+        `<li><a href="${esc(p.link ?? '/diary.html')}">${tag ? `<span class="mh-tag">${tag}</span>` : `<time datetime="${p.post_date}">${dot(p.post_date)}</time>`}<span>${esc(c.pick(p.title, p.title_en))}</span></a></li>`
+      if (notices.length) {
+        for (const ul of root.querySelectorAll('.mh-notice ul, .mh-notices ul')) {
+          const keep = [...ul.children].slice(0, Math.max(0, 3 - notices.length)).map((e) => e.outerHTML).join('')
+          ul.innerHTML = notices.map((p) => li(p)).join('') + keep
+        }
+      }
+      if (updates.length) {
+        const ul = root.querySelector('.mh-updates ul')
+        if (ul) ul.innerHTML = updates.map((p) => li(p, L('업데이트', 'Update'))).join('') + [...ul.children].slice(0, Math.max(0, 2 - updates.length)).map((e) => e.outerHTML).join('')
+      }
+    }).catch(() => { /* the built-in copy stays */ })
+  }
+
   return () => {
     gone = true
     offToasts()
