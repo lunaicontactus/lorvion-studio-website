@@ -397,7 +397,7 @@ html[data-entrance="v2"] .alley__sign{animation:e2-sign 3.8s ease-in-out infinit
   background:#fff8dc;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);
   animation:e2-twinkle 2.4s ease-in-out var(--d) infinite}
 @keyframes e2-twinkle{0%,100%{opacity:.25;scale:.6}50%{opacity:1;scale:1}}
-.e2-reven{position:absolute;aspect-ratio:494/420;transform:translate(-50%,-100%);transition:left 1.15s linear,top 1.15s linear,opacity .4s ease}
+.e2-reven{position:absolute;aspect-ratio:468/420;transform:translate(-50%,-100%);transition:left 1.15s linear,top 1.15s linear,opacity .4s ease}
 .e2-reven__art{position:absolute;inset:0;width:100%;height:100%;max-width:none}
 .e2-reven__shadow{position:absolute;left:20%;right:20%;bottom:-4%;height:12%;border-radius:50%;background:radial-gradient(closest-side,rgba(110,58,74,.32),rgba(110,58,74,0))}
 .e2-reven.is-walking .e2-reven__art{animation:e2-trot .28s ease-in-out infinite}

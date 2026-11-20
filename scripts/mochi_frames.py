@@ -62,11 +62,52 @@ SOFT = {'momo': 1.0, 'nunu': 0.85, 'ruki': 0.9, 'poko': 0.8, 'yomi': 1.1, 'reven
 
 
 def load(cid: str, view: str) -> Image.Image:
+    if cid == 'reven':
+        # 임레븐's turnaround draws all four views itself: the right side is
+        # never the left one mirrored (the lavender patch would jump sides).
+        return Image.open(CUT / f'reven_{view}.png').convert('RGBA')
     name = {'front': 'portrait', 'left': 'side', 'right': 'side', 'back': 'back'}[view]
     im = Image.open(CUT / f'{cid}_{name}.png').convert('RGBA')
     if view == 'right':
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
     return im
+
+
+# 임레븐's key poses (reven_turnaround.png), drawn smaller on the sheet: each
+# is scaled to its height relative to the standing cat, read off the sheet by
+# matching head sizes. The cat's own actions use them instead of a warp of
+# the standing view: sitting, the paw-tap at the shutter, loafing, sleeping,
+# stretching.
+REVEN_POSES = {
+    # action/dir -> (pose cut, height relative to the standing figure, motion)
+    'sit/front': ('pose_sit', 0.96, 'breathe'),
+    'wave/front': ('pose_knock', 0.96, 'knock'),
+    'loaf/front': ('pose_loaf', 0.72, 'breathe'),
+    'sleep/front': ('pose_sleep', 0.66, 'sleep'),
+    'stretch/front': ('pose_stretch', 0.74, 'stretch'),
+}
+REVEN_EXTRA = {'loaf': 4, 'sleep': 4, 'stretch': 6}
+
+
+def reven_poses(motion: str, n: int) -> list[Pose]:
+    out = []
+    for i in range(n):
+        t = i / n
+        s = math.sin(2 * math.pi * t)
+        if motion == 'breathe':
+            out.append(Pose(sy=1.0 + 0.02 * s, lag=0.006 * math.sin(2 * math.pi * (t - 0.2))))
+        elif motion == 'sleep':
+            # Slow, deep breaths: the curl rises and falls, nothing else.
+            out.append(Pose(sy=1.0 + 0.03 * s, spread=0.02 * max(0.0, -s)))
+        elif motion == 'stretch':
+            # Into the stretch and back: longer and lower, then up.
+            out.append(Pose(sy=1.0 - 0.05 * math.sin(math.pi * t), spread=0.06 * math.sin(math.pi * t), lean=-0.015 * math.sin(math.pi * t)))
+        elif motion == 'knock':
+            # The paw is up in the drawing: a little push forward and back,
+            # twice per cycle — tap, tap.
+            push = abs(math.sin(2 * math.pi * t))
+            out.append(Pose(sy=1.0 - 0.025 * push, lean=0.02 * push, lag=0.012 * push, spread=0.02 * push))
+    return out
 
 
 def figure_height(im: Image.Image) -> int:
@@ -210,14 +251,33 @@ def build(cid: str) -> dict:
     # spread and tilt.
     widest = max(s.shape[1] for s in srcs.values()) / SS
     fw = int(math.ceil(widest * 1.18 / 2) * 2)
-    meta = {'frameWidth': fw, 'frameHeight': FRAME_H, 'figureHeight': FIGURE_H, 'frames': FRAMES}
-    for action, dirs in DIRS.items():
+    meta = {'frameWidth': fw, 'frameHeight': FRAME_H, 'figureHeight': FIGURE_H, 'frames': dict(FRAMES)}
+    pose_srcs: dict[str, tuple[np.ndarray, float, str]] = {}
+    if cid == 'reven':
+        for key, (cut_name, rel, motion) in REVEN_POSES.items():
+            im = Image.open(CUT / f'reven_{cut_name}.png').convert('RGBA')
+            ph = fh_px * rel
+            pose_srcs[key] = (premult(im, ph / figure_height(im)), ph, motion)
+        widest = max(widest, *(p[0].shape[1] / SS for p in pose_srcs.values()))
+        fw = int(math.ceil(widest * 1.12 / 2) * 2)
+        meta['frameWidth'] = fw
+        meta['frames'].update(REVEN_EXTRA)
+    acts = dict(DIRS)
+    if cid == 'reven':
+        acts.update({a: ('front',) for a in REVEN_EXTRA})
+    for action, dirs in acts.items():
         for d in dirs:
             folder = OUT / cid / action / d
             folder.mkdir(parents=True, exist_ok=True)
-            for i, pose in enumerate(poses(action, d, FRAMES[action], k), start=1):
-                im = to_image(render(srcs[d], fw, fh_px, pose), fw)
-                im.save(folder / f'{cid}_{action}_{d}_{i:02d}.webp', 'WEBP', quality=88, method=6)
+            n = meta['frames'][action]
+            special = pose_srcs.get(f'{action}/{d}')
+            if special:
+                src, ph, motion = special
+                frames = [render(src, fw, ph, p) for p in reven_poses(motion, n)]
+            else:
+                frames = [render(srcs[d], fw, fh_px, p) for p in poses(action, d, n, k)]
+            for i, arr in enumerate(frames, start=1):
+                to_image(arr, fw).save(folder / f'{cid}_{action}_{d}_{i:02d}.webp', 'WEBP', quality=88, method=6)
     # Measure what the room needs off the standing frames, like the old crews.
     idle = Image.open(OUT / cid / 'idle' / 'front' / f'{cid}_idle_front_01.webp')
     a = np.asarray(idle)[..., 3]

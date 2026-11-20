@@ -72,8 +72,10 @@ export function crewHtml(): string {
       <ul class="crew-detail__lines">${(isEn ? p.linesEn : p.lines).map((l) => `<li>“${esc(l)}”</li>`).join('')}</ul>
       <h3>${L('관련 콘텐츠', 'Related')}</h3>
       <p class="link-list">${p.related.map((r) => `<a href="${r.href}">${esc(L(r.label, r.labelEn))} <span aria-hidden="true">→</span></a>`).join(' ')}</p>
-      <h3>캐릭터 시트</h3>
-      <p class="crew-detail__note">표정 · 동작 · 색상 팔레트가 담긴 원본 디자인 시트입니다.${c.id === 'reven' ? ' 임레븐은 아직 단독 시트가 없어 크루 종합 시트의 일부를 실었습니다.' : ''}</p>
+      <h3>${L('캐릭터 시트', 'Character sheet')}</h3>
+      <p class="crew-detail__note">${c.id === 'reven'
+        ? L('정면 · 옆 · 뒤와 앉기 · 걷기 · 식빵 · 기지개 · 두드리기 · 잠자기가 담긴 임레븐의 정본 시트입니다.', "Reven's own sheet: front, sides and back, and sitting, walking, the loaf, a stretch, the paw-tap and a nap.")
+        : L('표정 · 동작 · 색상 팔레트가 담긴 원본 디자인 시트입니다.', 'The original design sheet: expressions, moves and colour palette.')}</p>
       <a class="crew-detail__sheet" href="${p.sheet.src}"><img src="${p.sheet.src}" alt="${esc(c.nameKo)} 캐릭터 시트: 앞 · 옆 · 뒤, 표정, 동작, 색상" width="${p.sheet.w}" height="${p.sheet.h}" loading="lazy" decoding="async"></a>
     </section>`
   }).join('')

@@ -54,6 +54,24 @@ REVEN_BOXES: dict[str, tuple[int, int, int, int]] = {
 }
 
 
+# 임레븐's own turnaround sheet (user, 2026-11-20: reven_turnaround.png, 1448x1086):
+# the four views, drawn separately — the right side is its own drawing, not
+# the left one mirrored, so the lavender patch stays on the same side of the
+# head — and six key poses. Boxes found by labelling the sheet's figures.
+REVEN_TURNAROUND: dict[str, tuple[int, int, int, int]] = {
+    'front': (40, 276, 327, 608),
+    'left': (351, 276, 705, 605),
+    'right': (745, 276, 1100, 605),
+    'back': (1127, 276, 1415, 607),
+    'pose_sit': (40, 808, 214, 995),
+    'pose_walk': (236, 815, 444, 994),
+    'pose_loaf': (481, 850, 681, 997),
+    'pose_stretch': (710, 807, 924, 998),
+    'pose_knock': (953, 807, 1154, 997),
+    'pose_sleep': (1206, 853, 1415, 998),
+}
+
+
 def paper(rgb: np.ndarray) -> np.ndarray:
     """The page colour: the median of the crop's border (white on the
     portraits, a faint pink inside the overview sheet's cards)."""
@@ -144,9 +162,17 @@ def save(rgba: np.ndarray, name: str) -> None:
 
 def run(cid: str) -> None:
     if cid == 'reven':
+        sheet = np.asarray(Image.open(SRC / 'reven_turnaround.png').convert('RGB'))
+        for view, (x0, y0, x1, y1) in REVEN_TURNAROUND.items():
+            save(cut(sheet[y0:y1, x0:x1], tol=16.0), f'reven_{view}')
+        # The front view is also the portrait (the turnaround has no bigger one).
+        save(cut(sheet[276:608, 40:327], tol=16.0), 'reven_portrait')
+        return
+    if cid == 'reven-overview':
+        # The first, temporary 임레븐: cropped from the six-crew sheet (kept for the record).
         sheet = np.asarray(Image.open(SRC / 'crew_overview_sheet.png').convert('RGB'))
         for view, (x0, y0, x1, y1) in REVEN_BOXES.items():
-            save(cut(sheet[y0:y1, x0:x1], tol=16.0), f'reven_{view}')
+            save(cut(sheet[y0:y1, x0:x1], tol=16.0), f'reven_overview_{view}')
         return
     portrait = np.asarray(Image.open(SRC / f'{cid}_portrait.png').convert('RGB'))
     save(cut(portrait), f'{cid}_portrait')

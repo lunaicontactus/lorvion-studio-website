@@ -80,7 +80,7 @@
     "aspect": "470 / 420"
   },
   "reven": {
-    "frameWidth": 494,
+    "frameWidth": 468,
     "frameHeight": 420,
     "figureHeight": 372,
     "frames": {
@@ -89,10 +89,13 @@
       "work": 6,
       "sit": 4,
       "wave": 6,
-      "look": 6
+      "look": 6,
+      "loaf": 4,
+      "sleep": 4,
+      "stretch": 6
     },
     "figureRatio": 0.8833,
-    "bodyWidth": 0.8279,
-    "aspect": "494 / 420"
+    "bodyWidth": 0.6816,
+    "aspect": "468 / 420"
   }
 }

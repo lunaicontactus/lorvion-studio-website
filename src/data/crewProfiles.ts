@@ -117,7 +117,7 @@ export const CREW_PROFILES: readonly CrewProfile[] = [
     linesEn: ['Meow!', 'Mya~♡', 'Purrrr…'],
     related: [{ label: '차고에 놀러 가기', labelEn: 'Visit the garage', href: '/' }],
     spot: '소파 · 냉장고 앞 · 쿠션',
-    spotEn: 'Sofa · in front of the fridge · cushions', sheet: SHEET('reven', 514, 512),
+    spotEn: 'Sofa · in front of the fridge · cushions', sheet: SHEET('reven', 1448, 1086),
   },
 ]
 

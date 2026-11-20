@@ -48,8 +48,8 @@ const CREW: readonly Photo[] = [
     id: `crew-sheet-${c.id}`, album: 'crew' as const, title: `${c.nameKo} 캐릭터 시트`, titleEn: `${c.name} character sheet`, date: '2026.11.19',
     thumb: `${M}/${c.id}/${c.id}_sheet.webp`, full: `${M}/${c.id}/${c.id}_sheet.webp`, w: 1536, h: 1024, href: `/crew.html#${c.id}`,
   })),
-  { id: 'crew-sheet-reven', album: 'crew', title: '임레븐 (임시 그림)', titleEn: 'Reven (placeholder art)', note: '정본 원화는 새로 그리는 중이에요.', date: '2026.11.19',
-    thumb: `${M}/reven/reven_sheet.webp`, full: `${M}/reven/reven_sheet.webp`, w: 514, h: 512, href: '/crew.html#reven' },
+  { id: 'crew-sheet-reven', album: 'crew', title: '임레븐 캐릭터 시트', titleEn: 'Reven character sheet', date: '2026.11.20',
+    thumb: `${M}/reven/reven_sheet.webp`, full: `${M}/reven/reven_sheet.webp`, w: 1448, h: 1086, href: '/crew.html#reven' },
 ]
 
 const GARAGE: readonly Photo[] = [

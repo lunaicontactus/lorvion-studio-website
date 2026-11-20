@@ -78,3 +78,13 @@
    info pages is 900 px, and twelve tabs, STUDIO, SUPPORT and the sound switch
    in 900 px pushed the switch off the right edge at 1440. */
 .site-nav .nav-inner.container{max-width:var(--max)}
+/* A phone's bar holds the logo and three round buttons (sound, KO/EN, menu):
+   the logo gives way so none of them is pushed off the edge. */
+@media (max-width:480px){
+  .site-nav .brand-logo{height:26px;width:auto;max-width:170px}
+  .nav-inner .sound-toggle{margin-right:0}
+  .lang-toggle{margin-right:0;min-width:44px}
+  .nav-inner .menu-toggle{order:3;padding:10px 6px}
+  .nav-inner{gap:8px}
+  .site-nav .nav-inner.container{padding-inline:12px}
+}
