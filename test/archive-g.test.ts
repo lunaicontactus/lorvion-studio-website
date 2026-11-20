@@ -5,7 +5,7 @@ import { ARCHIVE_CATEGORIES, PUBLIC_ARCHIVE, shelves, type ArchivePicture } from
 import { POLAROIDS, fullOf } from '@/data/polaroids'
 import { MEMOS } from '@/data/memos'
 import { AUDIO_ROLES } from '@/data/audioRoles'
-import { NAV, ROUTES } from '@/data/sitemap'
+import { NAV, FOOTER, ROUTES } from '@/data/sitemap'
 import { PROJECTS, workPicture } from '@/data/projects'
 
 /** Width and height from a WebP's own header (VP8, VP8L or VP8X). */
@@ -80,11 +80,14 @@ describe('PUBLIC ARCHIVE (PHASE G)', () => {
     expect(pictures.find((p) => p.id === 'concept-wormup')?.badge).toBeUndefined()
   })
 
-  it('is a live, indexed page with a place in the nav', () => {
+  // 2.0 (user brief 11-20): the bar's PHOTO is the minihompy album
+  // (/photo.html); the archive stays a live page, linked from every footer.
+  it('is a live, indexed page, linked from the footer', () => {
     const route = ROUTES.find((r) => r.path === '/archive.html')
     expect(route?.live).toBe(true)
     expect(route?.indexed).toBe(true)
-    expect(NAV.some((l) => l.href === '/archive.html')).toBe(true)
+    expect(FOOTER.some((g) => g.links.some((l) => l.href === '/archive.html'))).toBe(true)
+    expect(NAV.some((l) => l.href === '/photo.html')).toBe(true)
   })
 })
 

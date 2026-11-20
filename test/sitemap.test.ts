@@ -38,7 +38,8 @@ describe('the site map', () => {
 
   it('keeps STUDIO and SUPPORT in the bar of every page, after the tabs', () => {
     // SUPPORT is LUNAI's store-listed support address; the garage has no footer.
-    expect(NAV_UTIL.map((l) => l.href)).toEqual(['/studio.html', '/support.html'])
+    // 2.0: PRESS joins them under MORE (user brief 11-20).
+    expect(NAV_UTIL.map((l) => l.href)).toEqual(['/studio.html', '/support.html', '/press.html'])
     for (const path of ['/', '/works.html', '/crew.html', '/support.html']) {
       const html = renderNav(path)
       expect(html).toContain('href="/support.html"')
