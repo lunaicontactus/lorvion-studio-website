@@ -6,6 +6,7 @@
  * errors for us, so the boundary is explicit.
  */
 import { flags } from '@/systems/flags'
+import { applyStaticI18n, lang, setLang } from '@/systems/i18n'
 import { log } from '@/systems/log'
 import { clock } from '@/systems/clock'
 import { installVisibilityGate } from '@/systems/tick'
@@ -42,6 +43,16 @@ export function boot(): Teardown {
   root.dataset['phase'] = clock.phase
   root.dataset['motion'] = motion.reduced ? 'reduced' : 'full'
   root.dataset['storage'] = save.persistent ? 'persistent' : 'ephemeral'
+  root.dataset['lang'] = lang
+  guard('i18n', () => {
+    applyStaticI18n()
+    // The bar's KO/EN switch: it names the language it switches to.
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-lang-toggle]')) {
+      b.textContent = lang === 'en' ? 'KO' : 'EN'
+      b.setAttribute('aria-label', lang === 'en' ? '한국어로 보기' : 'View in English')
+      b.addEventListener('click', () => setLang(lang === 'en' ? 'ko' : 'en'))
+    }
+  })
 
   // body.loading holds scroll until the first paint is dressed. If `load`
   // already fired (bfcache, a cached reload) the listener would never run, so

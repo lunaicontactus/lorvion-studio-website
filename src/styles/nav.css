@@ -63,6 +63,8 @@
 .sound-toggle .sound-toggle__on{display:none}
 .sound-toggle[data-state="on"] .sound-toggle__on{display:inline}
 .sound-toggle[data-state="on"] .sound-toggle__off{display:none}
+.lang-toggle{order:2;min-width:44px;min-height:44px;flex-shrink:0;margin-right:4px;border:1.5px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:700 11px/1 var(--font-mono,monospace);letter-spacing:.08em;cursor:pointer;opacity:.8}
+.lang-toggle:hover,.lang-toggle:focus-visible{opacity:1}
 .site-nav{color:#d7d9e2}
 .page-cozy .sound-toggle{color:var(--cozy-ink)}
 

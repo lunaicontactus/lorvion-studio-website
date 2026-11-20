@@ -167,10 +167,11 @@ export function renderNav(path: string): string {
     <div class="nav-links">
 ${links}
     </div>
-    <button class="sound-toggle" type="button" data-sound-toggle aria-pressed="false" aria-label="소리 켜기">
+    <button class="sound-toggle" type="button" data-sound-toggle aria-pressed="false" aria-label="소리 켜기" data-en-aria-label="Sound on">
       ${SOUND_ICON}
     </button>
-    <button class="menu-toggle" aria-label="메뉴 열기"><span></span><span></span></button>
+    <button class="lang-toggle" type="button" data-lang-toggle aria-label="View in English" lang="en">EN</button>
+    <button class="menu-toggle" aria-label="메뉴 열기" data-en-aria-label="Open menu"><span></span><span></span></button>
   </div>
 </nav>`
 }
@@ -185,7 +186,7 @@ ${g.links.map((l) => `        <a href="${l.href}"${current(l, path).replace(' ar
   <div class="container footer-inner">
     <div class="footer-brand">
       <img class="footer-logo" src="/assets/images/brand/eungarage_logo_lockup_light_sm.webp" width="686" height="132" alt="EUNGARAGE" loading="lazy" decoding="async">
-      <p>낮에는 평범한 차고, 밤에는 세계를 만드는 곳.</p>
+      <p data-en="A plain garage by day; by night, where worlds get made.">낮에는 평범한 차고, 밤에는 세계를 만드는 곳.</p>
     </div>
     <div class="footer-links">
 ${groups}

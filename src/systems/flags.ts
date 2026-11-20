@@ -46,6 +46,14 @@ export interface Flags {
   debug: boolean
 }
 
+/**
+ * The EUNGARAGE 2.0 development server (`npm run dev:v2`, `vite --mode v2`,
+ * `.env.v2`) shows every 2.0 preview by default, at the plain address — no
+ * query to remember. A production build (`npm run build`, default mode)
+ * never sets this, so the live site is unchanged until 2.0 is approved.
+ */
+const V2_DEFAULT = (import.meta.env?.['VITE_EUNGARAGE_V2'] as string | undefined) === 'on'
+
 const DEFAULTS: Flags = {
   alley: true,
   garage: false,
@@ -54,8 +62,8 @@ const DEFAULTS: Flags = {
   miniGames: false,
   newCrew: true,
   mochiCrew: true,
-  minihompy: false,
-  entrance2: false,
+  minihompy: V2_DEFAULT,
+  entrance2: V2_DEFAULT,
   debug: false,
 }
 

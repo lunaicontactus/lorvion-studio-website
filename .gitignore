@@ -3,6 +3,7 @@
 .vite/
 Thumbs.db
 dist/
+dist-v2/
 e2e/shots/
 node_modules/
 playwright-report/

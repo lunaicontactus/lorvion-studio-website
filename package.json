@@ -16,7 +16,8 @@
     "e2e:live": "playwright test --config playwright.live.config.ts",
     "brand": "python3 scripts/brand.py",
     "brand:scan": "node scripts/brand-scan.mjs dist",
-    "preview:v2": "npm run build && vite preview --host --port 4321 --strictPort"
+    "preview:v2": "tsc --noEmit && vite build --mode v2 --outDir dist-v2 && vite preview --outDir dist-v2 --host --port 4321 --strictPort",
+    "dev:v2": "vite --mode v2 --host --port 4321 --strictPort"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
