@@ -18,12 +18,15 @@ export interface DiaryEntry {
   /** YYYY-MM-DD, the day it shipped or happened. */
   readonly date: string
   readonly title: string
+  /** English (2.0, KO/EN); the Korean shows when there is none yet. */
+  readonly titleEn?: string
   /** The site itself, or a work id from src/data/projects.ts. */
   readonly tag: 'EUNGARAGE' | 'lunai' | 'liminal' | 'wormup' | 'lumiora' | 'rubato'
   readonly kind: DiaryKind
   /** Who on the crew writes it up (src/data/characters.ts). */
   readonly by: string
   readonly body: readonly string[]
+  readonly bodyEn?: readonly string[]
   readonly image?: { readonly src: string; readonly w: number; readonly h: number; readonly alt: string }
   /** Where it stands now. */
   readonly status: '완료' | '진행 중'

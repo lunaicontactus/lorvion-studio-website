@@ -13,6 +13,7 @@ import { CREW_PROFILES } from '@/data/crewProfiles'
 import { DIARY, DIARY_KINDS } from '@/data/diary'
 import { ARCADE, playHref } from '@/data/arcade'
 import { PUBLIC_ARCHIVE } from '@/data/publicArchive'
+import { L, isEn } from '@/systems/i18n'
 
 /**
  * CREW (EUNGARAGE 2.0, PART 18): a badge per character that turns over — the
@@ -89,31 +90,60 @@ export function crewHtml(): string {
  * it opens without a script and reads as plain text; the script only adds
  * the page-turn and the kind filter.
  */
+export const DIARY_KIND_EN: Readonly<Record<string, string>> = {
+  '개발 진행': 'Progress', '캐릭터 제작': 'Characters', '게임 세계관': 'World', '업데이트': 'Update',
+  '버그 수정': 'Bug fix', '제작 비하인드': 'Behind the scenes', '공지사항': 'Notice',
+}
+
 export function diaryHtml(): string {
   const tagLabel = (t: string): string => (t === 'EUNGARAGE' ? 'EUNGARAGE' : PROJECTS.find((p) => p.id === t)?.title ?? t)
-  const who = (id: string): string => CHARACTERS.find((c) => c.id === id)?.nameKo ?? ''
-  const filters = ['전체', ...DIARY_KINDS.filter((k) => DIARY.some((e) => e.kind === k))]
-    .map((k, i) => `<button type="button" class="diary-filter" data-diary-filter="${i === 0 ? '' : esc(k)}" aria-pressed="${i === 0}">${esc(k)}</button>`).join('')
-  const entries = DIARY.map((e, i) => `
-      <li class="diary-entry" id="${e.id}" data-kind="${esc(e.kind)}">
+  const who = (id: string): string => { const c = CHARACTERS.find((x) => x.id === id); return c ? L(c.nameKo, c.name) : '' }
+  const kindLabel = (k: string): string => L(k, DIARY_KIND_EN[k] ?? k)
+  const list = [...DIARY].sort((x, y) => y.date.localeCompare(x.date))
+  const filters = ['', ...DIARY_KINDS.filter((k) => DIARY.some((e) => e.kind === k))]
+    .map((k, i) => `<button type="button" class="diary-filter" data-diary-filter="${esc(k)}" aria-pressed="${i === 0}">${i === 0 ? L('전체', 'All') : esc(kindLabel(k))}</button>`).join('')
+  const tags = ['EUNGARAGE', ...PROJECTS.map((p) => p.id)].filter((t) => DIARY.some((e) => e.tag === t))
+    .map((t) => `<button type="button" class="dy-folder" data-diary-tag="${esc(t)}" aria-pressed="false"><span aria-hidden="true">📁</span> ${esc(tagLabel(t))} <small>${DIARY.filter((e) => e.tag === t).length}</small></button>`).join('')
+  const entries = list.map((e, i) => {
+    const newer = list[i - 1]
+    const older = list[i + 1]
+    const title = isEn && e.titleEn ? e.titleEn : e.title
+    const body = isEn && e.bodyEn ? e.bodyEn : e.body
+    return `
+      <li class="diary-entry" id="${e.id}" data-kind="${esc(e.kind)}" data-tag="${esc(e.tag)}" data-date="${e.date}">
         <details class="diary-note"${i === 0 ? ' open' : ''}>
           <summary>
             <time datetime="${e.date}">${e.date.replace(/-/g, '.')}</time>
-            <span class="diary-note__title">${esc(e.title)}</span>
-            <span class="diary-note__tags"><span class="diary-tag">${esc(tagLabel(e.tag))}</span><span class="diary-kind">${esc(e.kind)}</span><span class="diary-status" data-status="${e.status === '완료' ? 'done' : 'doing'}">${esc(e.status)}</span></span>
+            <span class="diary-note__title">${esc(title)}</span>
+            <span class="diary-note__tags"><span class="diary-tag">${esc(tagLabel(e.tag))}</span><span class="diary-kind">${esc(kindLabel(e.kind))}</span><span class="diary-status" data-status="${e.status === '완료' ? 'done' : 'doing'}">${e.status === '완료' ? L('완료', 'Done') : L('진행 중', 'In progress')}</span></span>
           </summary>
           <div class="diary-note__page">
-            ${e.body.map((b) => `<p>${esc(b)}</p>`).join('')}
+            ${body.map((b) => `<p>${esc(b)}</p>`).join('')}
             ${e.image ? `<img src="${e.image.src}" alt="${esc(e.image.alt)}" width="${e.image.w}" height="${e.image.h}" loading="lazy" decoding="async">` : ''}
             ${e.link ? `<p class="link-list"><a href="${e.link.href}">${esc(e.link.label)} <span aria-hidden="true">→</span></a></p>` : ''}
             <p class="diary-note__by">— ${esc(who(e.by))}</p>
+            <nav class="dy-pager" aria-label="${L('다른 글', 'Other entries')}">
+              ${older ? `<a href="#${older.id}" data-dy-go="${older.id}">← ${L('이전 글', 'Older')}</a>` : '<span></span>'}
+              ${newer ? `<a href="#${newer.id}" data-dy-go="${newer.id}">${L('다음 글', 'Newer')} →</a>` : '<span></span>'}
+            </nav>
           </div>
         </details>
-      </li>`).join('')
+      </li>`
+  }).join('')
   return `
-    <div class="diary-filters" role="group" aria-label="일지 종류">${filters}</div>
-    <ol class="diary-list" reversed>${entries}
-    </ol>`
+    <div class="dy">
+      <aside class="dy-side">
+        <section class="dy-box" aria-label="${L('달력', 'Calendar')}"><div class="dy-cal" data-dy-cal></div></section>
+        <section class="dy-box"><h2 class="dy-h">${L('게임별', 'By game')}</h2><div class="dy-folders">${tags}</div></section>
+        <section class="dy-box"><h2 class="dy-h">${L('종류', 'Kind')}</h2><div class="diary-filters" role="group" aria-label="${L('일지 종류', 'Entry kind')}">${filters}</div></section>
+      </aside>
+      <div class="dy-main">
+        <p class="dy-line" data-dy-line aria-live="polite"></p>
+        <ol class="diary-list" reversed>${entries}
+        </ol>
+        <p class="dy-empty" data-dy-empty hidden>${L('이 조건에 맞는 글이 없어요.', 'No entries match.')}</p>
+      </div>
+    </div>`
 }
 
 /**
