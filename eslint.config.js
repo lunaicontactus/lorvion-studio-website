@@ -26,6 +26,7 @@ export default tseslint.config(
       'e2e/**/*.ts',
       'scripts/**/*.mjs',
       'supabase/test/**/*.mjs',
+      'supabase/local/**/*.mjs',
     ],
     // These run in Node but pass callbacks into a page, so both sets apply.
     languageOptions: { globals: { ...globals.node, ...globals.browser } },

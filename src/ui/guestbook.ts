@@ -1,66 +1,203 @@
 /**
- * GUESTBOOK (EUNGARAGE 2.0, PART 13): leave a note, read the approved ones.
+ * GUESTBOOK (EUNGARAGE 2.0, PART 13): a mailbox, a letter, a stamp.
+ *
+ * Press the mailbox and a sheet of letter paper unfolds: nickname, a short
+ * message, a sticker. Sending stamps it and posts it. Success is only said
+ * after the server has said it — a note held for review says "관리자 확인
+ * 뒤에 보여요", a refused one says why (friendly()).
+ *
+ * This browser's own notes (guestbook_mine, by its random id) are listed
+ * with their state, and each can be asked to be taken down. Every public
+ * note has a report button. Admin replies are Momo's speech bubble.
  *
  * Everything a visitor writes is shown back through `esc` — never as HTML.
- * Success is only said after the server has said it: a note held for review
- * says so ("승인 대기 중"), and a refused one says why. With no server
- * configured the form is shown but switched off, with the reason.
+ * With no server configured the page says so and shows no notes at all.
  */
 import { esc } from '@/render/pages'
+import { L } from '@/systems/i18n'
+import { motion } from '@/systems/motion'
 import { backend, clientId, friendly, rpc, STICKERS, type GuestbookEntry, type Sticker } from '@/systems/backend'
 
 const PAGE = 10
 const MAX = 200
+const MOMO = '/assets/images/crew-mochi/momo/momo_portrait.webp'
+const MOMO_WAVE = '/assets/images/crew-mochi/momo/wave/front/momo_wave_front_01.webp'
 
+interface MineEntry {
+  readonly id: number
+  readonly nickname: string
+  readonly message: string
+  readonly sticker: Sticker
+  readonly status: 'pending' | 'approved' | 'hidden'
+  readonly reply: string | null
+  readonly delete_requested: boolean
+  readonly created_at: string
+}
+
+const STICKER_EN: Readonly<Record<Sticker, string>> = { heart: 'heart', star: 'star', moon: 'moon', ribbon: 'ribbon', flower: 'flower', paw: 'paw' }
 const glyph = (s: Sticker): string => STICKERS.find((x) => x.id === s)?.glyph ?? '♥'
+const label = (s: Sticker): string => L(STICKERS.find((x) => x.id === s)?.label ?? '', STICKER_EN[s] ?? '')
 const when = (iso: string): string => {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? '' : `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
 }
+const REASONS: readonly (readonly [string, string])[] = [
+  ['광고 · 스팸', 'Ads / spam'],
+  ['욕설 · 괴롭힘', 'Abuse / harassment'],
+  ['개인정보가 들어 있어요', 'Contains personal information'],
+  ['기타', 'Other'],
+]
 
-export function entryHtml(e: GuestbookEntry): string {
+/** Momo's speech bubble: the operator's reply under a note. */
+function replyHtml(reply: string): string {
+  return `<div class="gb-reply">
+          <img class="gb-reply__face" src="${MOMO}" alt="" width="48" height="48" loading="lazy" decoding="async">
+          <p class="gb-reply__bubble"><span class="gb-reply__who"><b>${L('모모', 'Momo')}</b> <small>${L('운영자 답글', 'Reply from the studio')}</small></span>${esc(reply)}</p>
+        </div>`
+}
+
+export function entryHtml(e: GuestbookEntry, own = false): string {
   return `
-      <li class="gb-note" data-entry="${e.id}" data-sticker="${esc(e.sticker)}">
-        <span class="gb-note__sticker" aria-label="${esc(STICKERS.find((x) => x.id === e.sticker)?.label ?? '')} 스티커">${glyph(e.sticker)}</span>
-        <p class="gb-note__head"><b>${esc(e.nickname)}</b> <time datetime="${esc(e.created_at)}">${when(e.created_at)}</time></p>
+      <li class="gb-note${own ? ' is-mine' : ''}" data-entry="${e.id}" data-sticker="${esc(e.sticker)}">
+        <span class="gb-note__tape" aria-hidden="true"></span>
+        <span class="gb-note__sticker" role="img" aria-label="${esc(label(e.sticker))} ${L('스티커', 'sticker')}">${glyph(e.sticker)}</span>
+        <p class="gb-note__head"><b>${esc(e.nickname)}</b> <time datetime="${esc(e.created_at)}">${when(e.created_at)}</time>${own ? ` <span class="gb-badge gb-badge--mine">${L('내 편지', 'Mine')}</span>` : ''}</p>
         <p class="gb-note__msg">${esc(e.message)}</p>
-        ${e.reply ? `<div class="gb-reply"><img src="/assets/images/crew-mochi/momo/momo_portrait.webp" alt="" width="40" height="40" loading="lazy"><p><b>운영자 답글</b> ${esc(e.reply)}</p></div>` : ''}
-        <button type="button" class="gb-note__report" data-report="${e.id}">신고</button>
+        ${e.reply ? replyHtml(e.reply) : ''}
+        <div class="gb-note__tools">
+          ${own
+            ? `<button type="button" class="gb-chip" data-delete-req="${e.id}">${L('지워 주세요', 'Take it down')}</button>`
+            : `<button type="button" class="gb-chip gb-note__report" data-report="${e.id}">${L('신고', 'Report')}</button>`}
+        </div>
       </li>`
+}
+
+export function mineHtml(m: MineEntry): string {
+  const state = m.delete_requested
+    ? `<span class="gb-badge gb-badge--gone">${L('삭제 요청됨 · 곧 지워져요', 'Removal requested')}</span>`
+    : m.status === 'pending'
+      ? `<span class="gb-badge gb-badge--wait">${L('관리자 확인 뒤에 보여요', 'Shown after the studio checks it')}</span>`
+      : m.status === 'approved'
+        ? `<span class="gb-badge gb-badge--ok">${L('공개됨', 'Public')}</span>`
+        : `<span class="gb-badge gb-badge--hidden">${L('비공개', 'Not shown')}</span>`
+  return `<li class="gb-mine__item" data-mine="${m.id}">
+      <span class="gb-mine__sticker" aria-hidden="true">${glyph(m.sticker)}</span>
+      <div class="gb-mine__text">
+        <p><b>${esc(m.nickname)}</b> <time datetime="${esc(m.created_at)}">${when(m.created_at)}</time> ${state}</p>
+        <p class="gb-mine__msg">${esc(m.message)}</p>
+        ${m.reply && m.status === 'approved' ? replyHtml(m.reply) : ''}
+      </div>
+      ${m.delete_requested ? '' : `<button type="button" class="gb-chip" data-delete-req="${m.id}">${L('지워 주세요', 'Take it down')}</button>`}
+    </li>`
+}
+
+function mailboxSvg(): string {
+  return `<svg class="gb-mailbox__art" viewBox="0 0 160 170" aria-hidden="true" focusable="false">
+      <rect x="72" y="104" width="16" height="62" rx="4" fill="#d9a3bd"/>
+      <path d="M22 58a38 38 0 0 1 76 0v52H22z" fill="#ff9ccc" stroke="#c45a8d" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M60 20h40a38 38 0 0 1 38 38v52H98V58a38 38 0 0 0-38-38z" fill="#ffc2de" stroke="#c45a8d" stroke-width="4" stroke-linejoin="round"/>
+      <rect class="gb-mailbox__slot" x="36" y="66" width="48" height="8" rx="4" fill="#7a2f57"/>
+      <g class="gb-mailbox__flag"><rect x="136" y="44" width="6" height="40" rx="3" fill="#c45a8d"/><path d="M142 44h18v14h-18z" fill="#ff5c8a"/></g>
+      <path d="M48 82l12 8 12-8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="60" y="106" text-anchor="middle" font-size="10" font-weight="800" fill="#7a2f57" letter-spacing="1">POST</text>
+    </svg>`
 }
 
 export function mountGuestbook(): (() => void) | undefined {
   const host = document.querySelector<HTMLElement>('[data-guestbook]')
   if (!host) return undefined
   const on = backend.configured
+  const me = clientId()
   host.innerHTML = `
-    <form class="gb-form" data-gb-form novalidate>
-      ${on ? '' : '<p class="gb-offline" role="note"><b>방명록 준비 중</b> 방명록 서버를 연결하는 중이에요. 연결되면 여기서 바로 글을 남길 수 있어요.</p>'}
-      <fieldset ${on ? '' : 'disabled'}>
-        <legend class="visually-hidden">방명록 쓰기</legend>
-        <label class="gb-field">닉네임 <input name="nickname" maxlength="20" required autocomplete="nickname" placeholder="예: 별별"></label>
-        <label class="gb-field">메시지 <textarea name="message" maxlength="${MAX}" required rows="3" placeholder="차고에 남길 한마디 (200자까지)"></textarea></label>
-        <p class="gb-count" aria-live="polite"><span data-gb-count>0</span> / ${MAX}</p>
-        <div class="gb-stickers" role="radiogroup" aria-label="스티커 고르기">
-          ${STICKERS.map((s, i) => `<label class="gb-sticker"><input type="radio" name="sticker" value="${s.id}"${i === 0 ? ' checked' : ''}><span aria-hidden="true">${s.glyph}</span><span class="visually-hidden">${s.label}</span></label>`).join('')}
+    <section class="gb-desk" aria-labelledby="gb-desk-h">
+      <h2 id="gb-desk-h" class="visually-hidden">${L('편지 쓰기', 'Write a letter')}</h2>
+      ${on ? '' : `<p class="gb-offline" role="note"><b>${L('방명록 서버 연결 전이에요', 'The guestbook server is not connected yet')}</b> ${L('지금은 편지를 받을 수 없고, 보여 줄 편지도 없어요. 연결되면 여기서 바로 남길 수 있어요.', 'Letters cannot be sent or shown until it is. Once it is connected you can leave one right here.')}</p>`}
+      <div class="gb-post">
+        <button type="button" class="gb-mailbox" data-gb-open aria-expanded="false" aria-controls="gb-letter">
+          ${mailboxSvg()}
+          <span class="gb-mailbox__label">${L('우편함을 눌러 편지 쓰기', 'Press the mailbox to write')}</span>
+        </button>
+        <img class="gb-post__momo" src="${MOMO_WAVE}" alt="" width="117" height="105" decoding="async">
+      </div>
+      <form id="gb-letter" class="gb-letter" data-gb-form novalidate hidden>
+        <div class="gb-letter__paper">
+          <span class="gb-letter__postage" data-gb-postage aria-hidden="true">${glyph('heart')}</span>
+          <span class="gb-stamp" aria-hidden="true"><b>EUNGARAGE</b><i>♡</i><small>${when(new Date().toISOString())}</small></span>
+          <p class="gb-letter__to">To. EUNGARAGE</p>
+          <fieldset ${on ? '' : 'disabled'}>
+            <legend class="visually-hidden">${L('방명록 쓰기', 'Sign the guestbook')}</legend>
+            <label class="gb-field">${L('닉네임', 'Nickname')} <input name="nickname" maxlength="20" required autocomplete="nickname" placeholder="${L('예: 별별', 'e.g. Starry')}"></label>
+            <label class="gb-field">${L('메시지', 'Message')} <textarea name="message" maxlength="${MAX}" required rows="4" placeholder="${L('차고에 남길 한마디 (200자까지)', 'A few words for the garage (up to 200)')}"></textarea></label>
+            <p class="gb-count" aria-live="polite"><span data-gb-count>0</span> / ${MAX}</p>
+            <div class="gb-stickers" role="radiogroup" aria-label="${L('스티커 고르기', 'Pick a sticker')}">
+              ${STICKERS.map((s, i) => `<label class="gb-sticker"><input type="radio" name="sticker" value="${s.id}"${i === 0 ? ' checked' : ''}><span aria-hidden="true">${s.glyph}</span><span class="visually-hidden">${label(s.id)}</span></label>`).join('')}
+            </div>
+            <p class="gb-letter__note">${L('링크 · 메일 주소 · 전화번호는 남길 수 없어요. 남긴 편지는 관리자가 확인한 뒤에 보여요.', 'No links, e-mail addresses or phone numbers. Letters are shown after the studio checks them.')}</p>
+            <div class="gb-letter__actions">
+              <button type="submit" class="gb-submit">${L('우표 찍어 보내기', 'Stamp and send')} <span aria-hidden="true">✉</span></button>
+              <button type="button" class="gb-chip" data-gb-close>${L('접어 두기', 'Fold it away')}</button>
+            </div>
+          </fieldset>
         </div>
-        <button type="submit" class="gb-submit">편지 넣기 <span aria-hidden="true">✉</span></button>
-        <p class="gb-status" data-gb-status role="status"></p>
-      </fieldset>
-    </form>
-    <h2 class="gb-h">남겨진 편지</h2>
+      </form>
+      <p class="gb-status" data-gb-status role="status" aria-live="polite"></p>
+    </section>
+    <section class="gb-mine" data-gb-mine hidden aria-labelledby="gb-mine-h">
+      <h2 id="gb-mine-h" class="gb-h">${L('내가 보낸 편지', 'Letters from this browser')}</h2>
+      <p class="gb-mine__about">${L('이 브라우저에서 보낸 편지만 보여요. 다른 사람은 볼 수 없어요.', 'Only letters sent from this browser. Nobody else sees this list.')}</p>
+      <ol class="gb-mine__list" data-gb-mine-list></ol>
+    </section>
+    <h2 class="gb-h">${L('남겨진 편지', 'Letters on the board')}</h2>
     <ol class="gb-list" data-gb-list></ol>
-    <p class="gb-more-wrap"><button type="button" class="gb-more" data-gb-more hidden>더 보기</button></p>
-    <p class="gb-empty" data-gb-empty hidden>${on ? '아직 공개된 편지가 없어요. 첫 편지를 남겨 주세요!' : '서버가 연결되면 편지가 여기에 보여요.'}</p>`
+    <p class="gb-more-wrap"><button type="button" class="gb-more" data-gb-more hidden>${L('더 보기', 'More')}</button></p>
+    <p class="gb-empty" data-gb-empty hidden>${on ? L('아직 공개된 편지가 없어요. 첫 편지를 남겨 주세요!', 'No letters on the board yet. Be the first!') : L('서버가 연결되면 편지가 여기에 보여요.', 'Letters appear here once the server is connected.')}</p>`
 
   const form = host.querySelector<HTMLFormElement>('[data-gb-form]')!
+  const box = host.querySelector<HTMLButtonElement>('[data-gb-open]')!
   const list = host.querySelector<HTMLElement>('[data-gb-list]')!
   const more = host.querySelector<HTMLButtonElement>('[data-gb-more]')!
   const empty = host.querySelector<HTMLElement>('[data-gb-empty]')!
   const status = host.querySelector<HTMLElement>('[data-gb-status]')!
   const count = host.querySelector<HTMLElement>('[data-gb-count]')!
+  const postage = host.querySelector<HTMLElement>('[data-gb-postage]')!
+  const mineSec = host.querySelector<HTMLElement>('[data-gb-mine]')!
+  const mineList = host.querySelector<HTMLElement>('[data-gb-mine-list]')!
   let oldest: number | null = null
   let busy = false
+  let mineIds = new Set<number>()
+  const timers: number[] = []
+  const later = (fn: () => void, ms: number): void => { timers.push(window.setTimeout(fn, motion.reduced ? 0 : ms)) }
+
+  const say = (msg: string, kind: 'ok' | 'wait' | 'error' | '' = ''): void => {
+    status.textContent = msg
+    status.dataset['kind'] = kind
+  }
+
+  const open = (): void => {
+    form.hidden = false
+    box.setAttribute('aria-expanded', 'true')
+    form.classList.remove('is-sent', 'is-stamped')
+    form.classList.add('is-open')
+    host.querySelector<HTMLInputElement>('input[name="nickname"]')?.focus({ preventScroll: false })
+  }
+  const close = (): void => {
+    form.classList.remove('is-open')
+    form.hidden = true
+    box.setAttribute('aria-expanded', 'false')
+    box.focus()
+  }
+
+  const loadMine = async (): Promise<void> => {
+    if (!on) return
+    try {
+      const rows = await rpc<MineEntry[]>('guestbook_mine', { p_client: me })
+      mineIds = new Set(rows.filter((r) => !r.delete_requested).map((r) => r.id))
+      mineList.innerHTML = rows.map(mineHtml).join('')
+      mineSec.hidden = rows.length === 0
+    } catch {
+      mineSec.hidden = true
+    }
+  }
 
   const load = async (): Promise<void> => {
     if (!on) {
@@ -69,7 +206,7 @@ export function mountGuestbook(): (() => void) | undefined {
     }
     try {
       const rows = await rpc<GuestbookEntry[]>('guestbook_list', { p_before: oldest, p_limit: PAGE })
-      list.insertAdjacentHTML('beforeend', rows.map(entryHtml).join(''))
+      list.insertAdjacentHTML('beforeend', rows.map((r) => entryHtml(r, mineIds.has(r.id))).join(''))
       if (rows.length) oldest = rows[rows.length - 1]!.id
       more.hidden = rows.length < PAGE
       empty.hidden = list.children.length > 0
@@ -78,9 +215,17 @@ export function mountGuestbook(): (() => void) | undefined {
       empty.textContent = friendly(e)
     }
   }
+  const reload = async (): Promise<void> => {
+    await loadMine()
+    list.innerHTML = ''
+    oldest = null
+    await load()
+  }
 
-  const onInput = (): void => {
+  const onInput = (ev: Event): void => {
     count.textContent = String((form.elements.namedItem('message') as HTMLTextAreaElement).value.length)
+    const t = ev.target as HTMLInputElement
+    if (t.name === 'sticker') postage.textContent = glyph(t.value as Sticker)
   }
   const onSubmit = async (ev: SubmitEvent): Promise<void> => {
     ev.preventDefault()
@@ -90,57 +235,137 @@ export function mountGuestbook(): (() => void) | undefined {
     const message = String(f.get('message') ?? '').trim()
     const sticker = String(f.get('sticker') ?? 'heart')
     if (!nickname || !message) {
-      status.textContent = '닉네임과 메시지를 적어 주세요.'
+      say(L('닉네임과 메시지를 적어 주세요.', 'Please write a nickname and a message.'), 'error')
       return
     }
     busy = true
     form.classList.add('is-sending')
-    status.textContent = '보내는 중…'
+    form.classList.remove('is-shake')
+    say(L('보내는 중…', 'Sending…'))
     try {
-      const rows = await rpc<{ id: number; status: string }[]>('guestbook_submit', { p_nickname: nickname, p_message: message, p_sticker: sticker, p_client: clientId() })
+      const rows = await rpc<{ id: number; status: string }[]>('guestbook_submit', { p_nickname: nickname, p_message: message, p_sticker: sticker, p_client: me })
       const st = rows[0]?.status
-      form.classList.add('is-posted')
-      setTimeout(() => form.classList.remove('is-posted'), 900)
-      status.textContent = st === 'approved' ? '편지가 붙었어요! 고마워요 ♡' : '편지를 받았어요! 운영자가 확인한 뒤에 공개돼요. (승인 대기 중)'
-      form.reset()
-      onInput()
-      if (st === 'approved') {
-        list.innerHTML = ''
-        oldest = null
-        await load()
-      }
+      // The server has it: stamp, fold, post.
+      form.classList.add('is-stamped')
+      later(() => {
+        form.classList.add('is-sent')
+        box.classList.add('has-mail')
+      }, 750)
+      later(() => {
+        form.reset()
+        postage.textContent = glyph('heart')
+        count.textContent = '0'
+        form.classList.remove('is-open', 'is-stamped', 'is-sent')
+        form.hidden = true
+        box.setAttribute('aria-expanded', 'false')
+      }, 1600)
+      later(() => box.classList.remove('has-mail'), 3200)
+      say(st === 'approved'
+        ? L('편지가 붙었어요! 고마워요 ♡', 'Your letter is on the board! Thank you ♡')
+        : L('편지를 받았어요! 관리자 확인 뒤에 보여요.', 'Got your letter! It is shown after the studio checks it.'), st === 'approved' ? 'ok' : 'wait')
+      await reload()
     } catch (e) {
-      status.textContent = friendly(e)
+      form.classList.add('is-shake')
+      say(friendly(e), 'error')
     } finally {
       busy = false
       form.classList.remove('is-sending')
     }
   }
+
+  const reportForm = (id: string): string => `<form class="gb-report" data-report-form="${id}">
+      <fieldset><legend>${L('어떤 점이 문제인가요?', 'What is wrong with it?')}</legend>
+      ${REASONS.map(([ko, en], i) => `<label><input type="radio" name="reason" value="${esc(ko)}"${i === 0 ? ' checked' : ''}> ${L(ko, en)}</label>`).join('')}
+      </fieldset>
+      <div class="gb-report__actions"><button type="submit" class="gb-chip gb-chip--strong">${L('신고 보내기', 'Send report')}</button><button type="button" class="gb-chip" data-report-cancel>${L('취소', 'Cancel')}</button></div>
+    </form>`
+
   const onClick = async (ev: MouseEvent): Promise<void> => {
     const t = ev.target as HTMLElement
+    if (t.closest('[data-gb-open]')) {
+      if (form.hidden) open()
+      else close()
+      return
+    }
+    if (t.closest('[data-gb-close]')) {
+      close()
+      return
+    }
     if (t.closest('[data-gb-more]')) {
       await load()
       return
     }
+    if (!on) return
     const rep = t.closest<HTMLButtonElement>('[data-report]')
-    if (!rep || !on) return
-    const reason = window.prompt('신고 사유를 적어 주세요 (선택)', '') ?? null
-    if (reason === null) return
-    try {
-      await rpc('guestbook_report', { p_id: Number(rep.dataset['report']), p_reason: reason, p_client: clientId() })
-      rep.textContent = '신고됨'
-      rep.disabled = true
-    } catch (e) {
-      rep.textContent = friendly(e)
+    if (rep) {
+      const tools = rep.parentElement!
+      if (!tools.querySelector('[data-report-form]')) tools.insertAdjacentHTML('beforeend', reportForm(rep.dataset['report']!))
+      rep.hidden = true
+      tools.querySelector<HTMLInputElement>('input[name="reason"]')?.focus()
+      return
+    }
+    const cancel = t.closest('[data-report-cancel]')
+    if (cancel) {
+      const tools = cancel.closest('.gb-note__tools')!
+      tools.querySelector('[data-report-form]')?.remove()
+      const b = tools.querySelector<HTMLButtonElement>('[data-report]')
+      if (b) { b.hidden = false; b.focus() }
+      return
+    }
+    const del = t.closest<HTMLButtonElement>('[data-delete-req]')
+    if (del && !del.disabled) {
+      // Two presses: the first asks, the second sends.
+      if (del.dataset['armed'] !== '1') {
+        del.dataset['armed'] = '1'
+        del.textContent = L('정말 지울까요? 한 번 더 눌러 주세요', 'Sure? Press again to ask')
+        del.classList.add('gb-chip--strong')
+        return
+      }
+      del.disabled = true
+      try {
+        const ok = await rpc<boolean>('guestbook_delete_request', { p_id: Number(del.dataset['deleteReq']), p_client: me })
+        say(ok ? L('삭제를 요청했어요. 게시판에서 바로 내렸고, 관리자가 곧 지워요.', 'Removal requested. It is off the board now and the studio will delete it.')
+          : L('이 브라우저에서 쓴 편지가 아니에요.', 'That letter was not written from this browser.'), ok ? 'ok' : 'error')
+        await reload()
+      } catch (e) {
+        del.disabled = false
+        say(friendly(e), 'error')
+      }
     }
   }
+
+  const onReport = async (ev: SubmitEvent): Promise<void> => {
+    const f = (ev.target as HTMLElement).closest<HTMLFormElement>('[data-report-form]')
+    if (!f) return
+    ev.preventDefault()
+    const id = Number(f.dataset['reportForm'])
+    const reason = String(new FormData(f).get('reason') ?? '')
+    const tools = f.parentElement!
+    try {
+      await rpc('guestbook_report', { p_id: id, p_reason: reason, p_client: me })
+      tools.innerHTML = `<span class="gb-badge gb-badge--hidden" role="status">${L('신고했어요. 관리자가 살펴볼게요.', 'Reported. The studio will take a look.')}</span>`
+    } catch (e) {
+      tools.innerHTML = `<span class="gb-badge gb-badge--gone" role="status">${esc(friendly(e))}</span>`
+    }
+  }
+  const submit = (ev: SubmitEvent): void => {
+    if ((ev.target as HTMLElement).closest('[data-report-form]')) void onReport(ev)
+    else if (ev.target === form) void onSubmit(ev)
+  }
+  const onKey = (ev: KeyboardEvent): void => {
+    if (ev.key === 'Escape' && !form.hidden && form.contains(document.activeElement)) close()
+  }
+
   form.addEventListener('input', onInput)
-  form.addEventListener('submit', onSubmit)
+  host.addEventListener('submit', submit)
   host.addEventListener('click', onClick)
-  void load()
+  host.addEventListener('keydown', onKey)
+  void loadMine().then(load)
   return () => {
+    for (const id of timers) clearTimeout(id)
     form.removeEventListener('input', onInput)
-    form.removeEventListener('submit', onSubmit)
+    host.removeEventListener('submit', submit)
     host.removeEventListener('click', onClick)
+    host.removeEventListener('keydown', onKey)
   }
 }

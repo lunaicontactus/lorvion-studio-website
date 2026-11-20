@@ -11,13 +11,23 @@
  * needs it says so plainly (disabled, "준비 중") — no stand-in numbers, no
  * pretend saves.
  */
+import { L } from '@/systems/i18n'
+
 const URL_ = (import.meta.env['VITE_SUPABASE_URL'] as string | undefined)?.replace(/\/$/, '') ?? ''
 const KEY = (import.meta.env['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? ''
+/**
+ * The local stand-in (supabase/local/server.mjs) behind the dev server's
+ * /__supabase proxy — counts ONLY in `vite --mode v2` dev; any build folds
+ * this to false and still needs an https project.
+ */
+const LOCAL = import.meta.env.DEV && import.meta.env.MODE === 'v2' && URL_ === '/__supabase'
 
 export const backend = {
   get configured(): boolean {
-    return URL_.startsWith('https://') && KEY.length > 20
+    return (URL_.startsWith('https://') || LOCAL) && KEY.length > 20
   },
+  /** True when "the server" is the local stand-in, for a dev-only hint. */
+  local: LOCAL,
 }
 
 export class BackendError extends Error {
@@ -32,14 +42,21 @@ export class BackendError extends Error {
 
 /** What the visitor should read when a call fails, by Postgres error code. */
 export function friendly(e: unknown): string {
-  if (!(e instanceof BackendError)) return '서버에 닿지 않았어요. 잠시 뒤에 다시 해 주세요.'
+  if (!(e instanceof BackendError) || e.code === 'offline') return L('서버에 닿지 않았어요. 잠시 뒤에 다시 해 주세요.', 'Could not reach the server. Please try again in a moment.')
   switch (e.code) {
-    case '53400': return '조금 쉬었다가 다시 해 주세요. (짧은 시간에 너무 많이 보냈어요)'
-    case '23505': return '이미 남긴 글이에요.'
-    case '22023': return e.message.includes('link') ? '링크는 남길 수 없어요.' : '입력한 내용을 다시 확인해 주세요.'
-    case 'P0002': return '찾을 수 없어요.'
-    case '42501': return '권한이 없어요.'
-    default: return '문제가 생겼어요. 잠시 뒤에 다시 해 주세요.'
+    case '53400': return L('조금 쉬었다가 다시 해 주세요. (짧은 시간에 너무 많이 보냈어요)', 'Please take a short break and try again. (Too many in a short time.)')
+    case '23505': return e.message.includes('close') ? L('다른 별과 너무 가까워요.', 'Too close to another star.') : L('이미 남긴 글이에요.', 'This was already sent.')
+    case '22023':
+      if (e.message.includes('link')) return L('링크는 남길 수 없어요.', 'Links are not allowed.')
+      if (e.message.includes('contact')) return L('메일 주소나 전화번호는 남길 수 없어요.', 'E-mail addresses and phone numbers are not allowed.')
+      if (e.message.includes('spam')) return L('광고처럼 보여서 받을 수 없어요.', 'This looks like spam, so it was not sent.')
+      return L('입력한 내용을 다시 확인해 주세요.', 'Please check what you entered.')
+    case '23514': return L('입력한 내용을 다시 확인해 주세요.', 'Please check what you entered.')
+    case 'P0002': return L('찾을 수 없어요.', 'Not found.')
+    case '42501': return L('권한이 없어요.', 'Not allowed.')
+    case 'PGRST301': return L('로그인이 끝났어요. 다시 로그인해 주세요.', 'Your sign-in has ended. Please sign in again.')
+    case '0A000': return L('아직 열리지 않은 기능이에요.', 'This is not open yet.')
+    default: return L('문제가 생겼어요. 잠시 뒤에 다시 해 주세요.', 'Something went wrong. Please try again in a moment.')
   }
 }
 
@@ -56,7 +73,8 @@ export async function rpc<T>(name: string, args: Record<string, unknown> = {}, t
     body: JSON.stringify(args),
   })
   const text = await res.text()
-  const body: unknown = text ? JSON.parse(text) : null
+  let body: unknown = null
+  try { body = text ? JSON.parse(text) : null } catch { if (res.ok) throw new BackendError('not JSON', 'offline', res.status) }
   if (!res.ok) {
     const b = (body ?? {}) as { message?: string; code?: string }
     throw new BackendError(b.message ?? res.statusText, b.code ?? String(res.status), res.status)
@@ -73,6 +91,9 @@ export const auth = {
       body: JSON.stringify({ email, create_user: false }),
     })
     if (!res.ok) throw new BackendError('could not send the code', String(res.status), res.status)
+  },
+  async signOut(token: string): Promise<void> {
+    await fetch(`${URL_}/auth/v1/logout`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token}` } }).catch(() => undefined)
   },
   async verify(email: string, token: string): Promise<string> {
     const res = await fetch(`${URL_}/auth/v1/verify`, {
@@ -131,6 +152,8 @@ export interface SkyStar {
   readonly name: string
   readonly message: string | null
   readonly color: 'gold' | 'pink' | 'mint' | 'sky' | 'lavender' | 'white'
+  /** Added by the 20261120 migration; older rows are 'star'. */
+  readonly shape?: 'star' | 'heart' | 'moon' | 'ribbon' | 'sparkle' | 'flower'
   readonly grade: 1 | 2 | 3
   readonly x: number
   readonly y: number

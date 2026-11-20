@@ -178,5 +178,25 @@ export default defineConfig({
     rollupOptions: { input: htmlEntries },
     reportCompressedSize: true,
   },
-  server: { port: 5173 },
+  server: {
+    port: 5173,
+    // The local Supabase stand-in (supabase/local/server.mjs, `npm run db:local`)
+    // on the dev server's own origin: .env.v2 points the site at /__supabase,
+    // so a phone on the same Wi-Fi reaches it through the dev server too.
+    // Production builds never use this (src/systems/backend.ts).
+    proxy: {
+      '/__supabase': {
+        target: process.env['EG_LOCAL_SUPABASE'] ?? 'http://127.0.0.1:54330',
+        xfwd: true,
+        rewrite: (p) => p.replace(/^\/__supabase/, ''),
+        configure: (proxy) => {
+          proxy.on('error', (_err, _req, res) => {
+            if (!('writeHead' in res) || res.headersSent) return
+            res.writeHead(503, { 'content-type': 'application/json' })
+            res.end(JSON.stringify({ code: 'offline', message: 'the local Supabase stand-in is not running (npm run db:local)' }))
+          })
+        },
+      },
+    },
+  },
 })

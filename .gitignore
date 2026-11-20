@@ -21,3 +21,6 @@ test-results/
 assets/models/dokkaebi/source/*.glb
 assets/models/dokkaebi/source/*_base_color.png
 scripts/_*.mjs
+
+# The local Supabase stand-in (npm run db:local): its database, admin list and codes.
+supabase/.local/
