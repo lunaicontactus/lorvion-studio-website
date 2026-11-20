@@ -35,7 +35,7 @@ import { clock } from '@/systems/clock'
 import { VISITOR_MOODS, chatterFor } from '@/data/chatter'
 import { bubbleMs, type DialogueDirector } from '@/systems/dialogue'
 import { depthOf } from '@/data/occlusion'
-import { HIT_BOX, allFrames, durationOf, idleFrames, metricsFor, mochiCrew, sinkFor, spritesFor } from '@/data/sprites'
+import { HIT_BOX, allFrames, catPose, durationOf, idleFrames, metricsFor, mochiCrew, sinkFor, spritesFor, type CatPose } from '@/data/sprites'
 import { SpriteAnimator, preloadFrames } from '@/systems/spriteAnimator'
 import type { Crowd, CrowdMember } from '@/systems/crowd'
 import type { CharacterConfig, ChatterMood, SpriteAction, SpriteDirection } from '@/types/character'
@@ -472,6 +472,22 @@ export function mountNpc(
   /** What is showing, so a still room can put it back after looking up. */
   let showing: SpriteAction = 'idle'
   /** One place decides what is on screen: an action and a direction. */
+  /** When it sat down: 임레븐 settles from sitting to a loaf to asleep. */
+  let sitSince = 0
+  /** 임레븐's own cat poses (src/data/sprites.ts catPose); false when there are none. */
+  const playCat = (which: CatPose): boolean => {
+    const anim = catPose(id, which)
+    if (!anim || !animator) return false
+    showing = 'sit'
+    animator.play(`cat:${which}`, anim)
+    return true
+  }
+  const sitLikeACat = (): boolean => {
+    if (id !== 'reven' || motion.reduced) return false
+    const t = performance.now() - sitSince
+    if (t < 4000) return false
+    return playCat(t < 14_000 ? 'loaf' : 'sleep')
+  }
   const pose = (action: SpriteAction, next: SpriteDirection = direction): void => {
     showing = action
     // Front and back are two drawings with nothing between them, so swapping
@@ -638,6 +654,7 @@ export function mountNpc(
   })
 
   const go = (next: NpcState, ms = 0): void => {
+    if (next === 'SIT' && state !== 'SIT') sitSince = performance.now()
     state = next
     wait = ms
     el.dataset['state'] = next
@@ -866,6 +883,11 @@ export function mountNpc(
         : seated
           ? [['tilt', 4], ['sway', 3]]
           : [['tilt', 3], ['sway', 3], ['hop', 1], ['glance', 3]]
+    // 임레븐 standing about: now and then, a long cat stretch.
+    if (id === 'reven' && state === 'IDLE' && !motion.reduced && rng() < 0.35 && playCat('stretch')) {
+      go('REACT', 1300)
+      return
+    }
     const kind = pick(kinds)
     if (kind === 'turn') {
       // Over the shoulder and back to it. Long enough to be read as a face
@@ -1139,7 +1161,7 @@ export function mountNpc(
         return
 
       case 'SIT':
-        pose('sit', sitAt?.facing ?? 'front')
+        if (!sitLikeACat()) pose('sit', sitAt?.facing ?? 'front')
         if (wait <= 0) {
           say('sit', 0.3)
           unbook()

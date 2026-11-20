@@ -10,7 +10,7 @@
  */
 import type { CharacterConfig } from '@/types/character'
 
-export type CrewAct = 'talk' | 'pet' | 'lift'
+export type CrewAct = 'talk' | 'pet' | 'lift' | 'heart'
 
 export interface CrewMenuOptions {
   /** Do it; false when the character cannot right now (it is away, the room is paused). */
@@ -41,6 +41,7 @@ export function openCrewMenu(character: CharacterConfig, anchor: HTMLElement, o:
       <button type="button" data-act="talk"><span aria-hidden="true">💬</span>말 걸기</button>
       <button type="button" data-act="pet"><span aria-hidden="true">♡</span>쓰다듬기</button>
       <button type="button" data-act="lift"><span aria-hidden="true">⇡</span>들어 올리기</button>
+      <button type="button" data-act="heart"><span aria-hidden="true">💗</span>하트 보내기</button>
       <a href="${o.badgeHref}" data-act="badge"><span aria-hidden="true">🪪</span>사원증 보기</a>
     </div>`
   document.body.append(menu)

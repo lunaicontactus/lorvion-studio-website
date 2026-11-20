@@ -238,6 +238,12 @@ const BROOM_HEIGHT = { landscape: 148, portrait: 136 }
 import { CHARACTERS } from '@/data/characters'
 import { closeCrewMenu, openCrewMenu } from '@/ui/crewMenu'
 import { mountCarry } from '@/scenes/carry'
+import type { StickerId } from '@/systems/stickers'
+
+/** Which sticker talking to (or, for the cat, petting) each of the crew gives. */
+const CREW_STICKER: Readonly<Record<string, StickerId>> = {
+  momo: 'momo-pin', nunu: 'nunu-goggles', ruki: 'ruki-note', poko: 'poko-ribbon', yomi: 'yomi-cassette', reven: 'reven-paw',
+}
 import { spritesFor } from '@/data/sprites'
 import type { WorldLayout, WorldObject } from '@/types/world'
 
@@ -937,7 +943,15 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
               // EUNGARAGE 2.0: a small offer beside it — talk, pet, pick up,
               // or see its badge. The reaction above has already happened.
               openCrewMenu(touched, anchor, {
-                act: (kind) => (kind === 'lift' ? carry.start(touched.id) : crew[i]?.act(kind) ?? false),
+                act: (kind) => {
+                  const done = kind === 'lift' ? carry.start(touched.id) : crew[i]?.act(kind) ?? false
+                  // The sticker book (src/systems/stickers.ts): each crew member's own sticker.
+                  if (done && kind !== 'lift') {
+                    const sticker = CREW_STICKER[touched.id]
+                    if (sticker && (touched.id !== 'reven' || kind === 'pet')) void import('@/systems/stickers').then((m) => m.stickers.award(sticker))
+                  }
+                  return done
+                },
                 badgeHref: `/crew.html#${touched.id}`,
               })
             },

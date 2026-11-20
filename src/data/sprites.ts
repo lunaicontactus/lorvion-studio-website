@@ -312,3 +312,24 @@ export const HIT_BOX = { body: 0.7, height: 0.9 }
 export function idleFrames(set: SpriteSet): readonly string[] {
   return [...new Set(Object.values(set.idle).flatMap((a) => a.frames))]
 }
+
+/**
+ * 임레븐's own cat poses (from its turnaround sheet, scripts/mochi_frames.py):
+ * a loaf, a curled-up sleep, a stretch. Only REVEN has them; the room plays
+ * them in place of a plain sit (src/scenes/npc.ts), so it rests like a cat.
+ */
+export type CatPose = 'loaf' | 'sleep' | 'stretch'
+const CAT_FRAMES: Readonly<Record<CatPose, { readonly n: number; readonly fps: number; readonly loop: boolean }>> = {
+  loaf: { n: 4, fps: 1.6, loop: true },
+  sleep: { n: 4, fps: 0.9, loop: true },
+  stretch: { n: 6, fps: 5, loop: false },
+}
+export function catPose(id: string, pose: CatPose): SpriteAnimation | null {
+  if (id !== 'reven' || !useMochi) return null
+  const f = CAT_FRAMES[pose]
+  return {
+    frames: Array.from({ length: f.n }, (_, i) => `${ROOT_MOCHI}/reven/${pose}/front/reven_${pose}_front_${String(i + 1).padStart(2, '0')}.webp`),
+    fps: f.fps,
+    loop: f.loop,
+  }
+}
