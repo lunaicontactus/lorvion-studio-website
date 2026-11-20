@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const BASE = process.argv[2] ?? 'http://localhost:4333'
 const OUT = process.argv[3] ?? join(homedir(), 'Developer/eungarage-qa/backend')
-const CODE_FILE = join(here, '../.local/last-code.txt')
+const CODE_FILE = join(process.env.EG_LOCAL_DIR ?? join(here, '../.local'), 'last-code.txt')
 const API = `${BASE}/__supabase`
 const KEY = 'local-anon-key-eungarage-not-a-secret'
 const ADMIN = 'admin@eungarage.local'
