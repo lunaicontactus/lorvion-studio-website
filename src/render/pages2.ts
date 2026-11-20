@@ -13,6 +13,7 @@ import { CREW_PROFILES } from '@/data/crewProfiles'
 import { DIARY, DIARY_KINDS } from '@/data/diary'
 import { ARCADE, playHref } from '@/data/arcade'
 import { PUBLIC_ARCHIVE } from '@/data/publicArchive'
+import { L, isEn } from '@/systems/i18n'
 
 /**
  * CREW (EUNGARAGE 2.0, PART 18): a badge per character that turns over — the
@@ -41,11 +42,11 @@ export function crewHtml(): string {
           </section>
           <section class="badge__side badge__back" aria-label="${esc(c.nameKo)} 사원증 뒷면">
             <dl>
-              <dt>성격</dt><dd>${esc(p.personality)}</dd>
-              <dt>좋아하는 것</dt><dd>${p.likes.map(esc).join(' · ')}</dd>
-              <dt>작업 습관</dt><dd>${p.habits.map(esc).join(' · ')}</dd>
+              <dt>${L('성격', 'Personality')}</dt><dd>${esc(L(p.personality, p.personalityEn))}</dd>
+              <dt>${L('좋아하는 것', 'Likes')}</dt><dd>${(isEn ? p.likesEn : p.likes).map(esc).join(' · ')}</dd>
+              <dt>${L('작업 습관', 'Habits')}</dt><dd>${(isEn ? p.habitsEn : p.habits).map(esc).join(' · ')}</dd>
               <dt>대표 소품</dt><dd>${esc(c.prop ?? '')}</dd>
-              <dt>자주 있는 곳</dt><dd>${esc(p.spot)}</dd>
+              <dt>${L('자주 있는 곳', 'Usually found')}</dt><dd>${esc(L(p.spot, p.spotEn))}</dd>
             </dl>
             <p class="badge__more"><a href="#${c.id}">${esc(c.nameKo)} 자세히 <span aria-hidden="true">↓</span></a></p>
           </section>
@@ -63,14 +64,14 @@ export function crewHtml(): string {
         <div>
           <p class="eyebrow">${esc(c.staff ?? '')} · ${esc(c.roleKo ?? '')}</p>
           <h2 id="crew-${c.id}-h">${esc(c.nameKo)} <span lang="en">${esc(c.name)}</span></h2>
-          <p>${esc(p.personality)}</p>
+          <p>${esc(L(p.personality, p.personalityEn))}</p>
           <p class="crew-detail__walk"><img src="/assets/images/crew-mochi/${c.id}/walk/front/${c.id}_walk_front_01.webp" data-crew-walk="${frames(c.id)}" alt="${esc(c.nameKo)}가 걷는 모습" width="117" height="105" loading="lazy" decoding="async"><span>차고에서 걷는 모습</span></p>
         </div>
       </div>
-      <h3>자주 하는 말</h3>
-      <ul class="crew-detail__lines">${p.lines.map((l) => `<li>“${esc(l)}”</li>`).join('')}</ul>
-      <h3>관련 콘텐츠</h3>
-      <p class="link-list">${p.related.map((r) => `<a href="${r.href}">${esc(r.label)} <span aria-hidden="true">→</span></a>`).join(' ')}</p>
+      <h3>${L('자주 하는 말', 'Things they say')}</h3>
+      <ul class="crew-detail__lines">${(isEn ? p.linesEn : p.lines).map((l) => `<li>“${esc(l)}”</li>`).join('')}</ul>
+      <h3>${L('관련 콘텐츠', 'Related')}</h3>
+      <p class="link-list">${p.related.map((r) => `<a href="${r.href}">${esc(L(r.label, r.labelEn))} <span aria-hidden="true">→</span></a>`).join(' ')}</p>
       <h3>캐릭터 시트</h3>
       <p class="crew-detail__note">표정 · 동작 · 색상 팔레트가 담긴 원본 디자인 시트입니다.${c.id === 'reven' ? ' 임레븐은 아직 단독 시트가 없어 크루 종합 시트의 일부를 실었습니다.' : ''}</p>
       <a class="crew-detail__sheet" href="${p.sheet.src}"><img src="${p.sheet.src}" alt="${esc(c.nameKo)} 캐릭터 시트: 앞 · 옆 · 뒤, 표정, 동작, 색상" width="${p.sheet.w}" height="${p.sheet.h}" loading="lazy" decoding="async"></a>

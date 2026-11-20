@@ -5,11 +5,13 @@
  */
 import { crewHtml } from '@/render/pages2'
 import { motion } from '@/systems/motion'
+import { isEn } from '@/systems/i18n'
 
 export function mountCrew(): (() => void) | undefined {
   const host = document.querySelector<HTMLElement>('[data-crew]')
   if (!host) return undefined
-  if (!host.hasAttribute('data-prerendered')) host.innerHTML = crewHtml()
+  // The build writes the Korean page; a visitor reading English gets it again in English.
+  if (!host.hasAttribute('data-prerendered') || isEn) host.innerHTML = crewHtml()
   host.classList.add('is-live')
 
   const onClick = (e: MouseEvent): void => {
