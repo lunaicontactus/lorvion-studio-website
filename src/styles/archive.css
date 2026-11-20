@@ -151,6 +151,11 @@ body.is-sky .site-nav{opacity:0;pointer-events:none;transition:opacity 500ms eas
 .archive__skyClose:hover,.archive__skyClose:focus-visible{background:rgba(24,26,52,.86);border-color:rgba(255,246,232,.6);transform:translateY(-1px)}
 .archive__skyClose:focus-visible{outline:2px solid #ffd27a;outline-offset:3px}
 .archive__skyX{font-size:15px;line-height:1}
+/* EUNGARAGE 2.0 preview: from the eyepiece on to the starlight server
+   (stars.html?from=archive opens there through the same round). */
+.archive__skyServer{display:none}
+html[data-minihompy="on"] .archive__skyServer{position:absolute;top:max(14px,env(safe-area-inset-top,0px));left:max(14px,env(safe-area-inset-left,0px));display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(255,246,250,.92);color:#4b3a3f;font:700 13px/1 var(--sans);text-decoration:none}
+html[data-minihompy="on"] .archive__skyServer:focus-visible{outline:2px solid #ffd27a;outline-offset:3px}
 
 /* ── The door back (WORLD 2.4) ─────────────────────────────────────────── */
 /* The felt door the visitor came through, from this side, in the corner
