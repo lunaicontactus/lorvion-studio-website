@@ -1,16 +1,73 @@
-/* ARCADE (EUNGARAGE 2.0, PART 14): each game a little arcade cabinet. */
-.cabinets{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
-.cabinet{display:grid;gap:8px;align-content:start;padding:14px 14px 16px;border-radius:22px 22px 14px 14px;background:#2a1f45;color:#fff9fc;
-  border:3px solid var(--accent);box-shadow:0 0 0 4px #17162f,0 8px 22px rgba(0,0,0,.3)}
-.cabinet__screen{position:relative;display:grid;place-items:center;aspect-ratio:4/3;border-radius:12px;background:radial-gradient(circle at 50% 40%,#3b2d66,#17162f 75%);border:3px solid #0d0c1d;overflow:hidden}
-.cabinet__screen img{width:46%;height:auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
-.cabinet__badge{position:absolute;left:8px;top:8px;padding:3px 8px;border-radius:999px;background:#ff91c8;color:#2a1030;font:800 11px/1.2 inherit}
-.cabinet__title{margin:4px 0 0;font-size:1.1rem;color:#fff9fc}
-.cabinet__hint{margin:0;font-size:.88rem;line-height:1.55;color:#ece4ff}
-.cabinet__meta,.cabinet__best{margin:0;font-size:.82rem;color:#d7c9ff}
-.cabinet__best b{color:#ffe08a}
-.cabinet__play{justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 22px;border-radius:999px;
-  background:#ffe08a;color:#2a1030;font:900 .95rem/1 inherit;letter-spacing:.08em;text-decoration:none;box-shadow:0 4px 0 #c99a1e}
-.cabinet__play:hover{background:#fff0b8}
-.cabinet__play:focus-visible{outline:3px solid #ff91c8;outline-offset:3px}
-.arcade-note{font-size:.85rem;opacity:.85}
+/* ARCADE (EUNGARAGE 2.0, PART 14): the crew's games as little cartridges on a
+   cream shelf over a pink check — the minihompy's pastel world (cream ≈50%,
+   light pink as the accent, mint / sky / lavender for the cards). Scoped to
+   this page; nothing here reaches the rest of the site.
+   Contrast: --ar-ink #4b3a3f on #fffdf8 11.5:1, --ar-soft #6f5b63 on #fffdf8 6.6:1,
+   --ar-link #a3305f on #fffdf8 6.6:1, the PLAY label #5a1235 on #ffb3d1 8.4:1. */
+.arcade-page{
+  --ar-cream:#fff8ee;--ar-ivory:#fffdf8;--ar-line:#efd9cc;--ar-stitch:#f2b9cc;--ar-pink:#ffd6e4;
+  --ar-ink:#4b3a3f;--ar-soft:#6f5b63;--ar-link:#a3305f;
+  --ar-round:"SF Pro Rounded",ui-rounded,"Hiragino Maru Gothic ProN","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+}
+/* The page keeps the site's evening behind the nav; the arcade itself is a
+   cream sheet over a pink check laid on top of it. body.* so these win over
+   the shared info-page rules whatever order the sheets arrive in. */
+body.arcade-page .subpage .container{
+  max-width:1180px;padding:26px clamp(14px,3vw,34px) 30px;border-radius:32px;box-sizing:border-box;
+  background:
+    linear-gradient(90deg,rgba(255,182,207,.26) 50%,transparent 50%) 0 0/36px 36px,
+    linear-gradient(rgba(255,182,207,.26) 50%,transparent 50%) 0 0/36px 36px,
+    var(--ar-cream);
+  color:var(--ar-ink);font-family:var(--ar-round);box-shadow:0 0 0 3px #f2b9cc,0 20px 50px rgba(0,0,0,.28)}
+body.arcade-page .subpage .eyebrow,body.arcade-page .subpage-head .eyebrow{color:var(--ar-link)}
+body.arcade-page .subpage h1{color:var(--ar-ink);margin:10px 0 10px}
+body.arcade-page .subpage .intro{color:var(--ar-soft)}
+body.arcade-page .info-back a{color:var(--ar-link)}
+.arcade-head{position:relative;display:inline-block;padding:18px 26px 22px;border-radius:28px;background:var(--ar-ivory);
+  box-shadow:0 0 0 2px var(--ar-line),0 10px 26px rgba(150,90,80,.10);outline:2px dashed var(--ar-stitch);outline-offset:-9px}
+.arcade-head::after{content:"★";position:absolute;right:-12px;top:-14px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
+  background:#fff1b8;color:#d39b00;font-size:22px;box-shadow:0 0 0 2px #f3d27a;transform:rotate(12deg)}
+
+.arcade-shelf{margin:0 0 30px}
+.arcade-shelf__h{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:6px 16px;border-radius:999px;background:var(--ar-pink);
+  color:#9b2a55;font-size:1rem;font-weight:900}
+.arcade-shelf__h small{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:999px;background:#fff;color:#9b2a55;font-size:.8rem}
+.carts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px}
+
+/* One cartridge: a rounded shell in the crew member's colour, a cream label
+   with their picture, a ribbon, a sticker, and a pink PLAY button. */
+.cart{position:relative;display:grid;gap:8px;align-content:start;padding:14px 14px 16px;border-radius:26px 26px 18px 18px;
+  background:color-mix(in srgb,var(--accent) 55%,#fff);color:var(--ar-ink);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 60%,#a07a86),0 6px 0 color-mix(in srgb,var(--accent) 50%,#a07a86),0 14px 26px rgba(150,90,80,.14)}
+.cart::before{content:"";position:absolute;left:50%;top:6px;width:44%;height:6px;translate:-50% 0;border-radius:6px;
+  background:repeating-linear-gradient(90deg,rgba(75,58,63,.18) 0 6px,transparent 6px 10px)}
+.cart__label{position:relative;display:grid;place-items:center;aspect-ratio:4/3;margin-top:8px;border-radius:18px;background:var(--ar-ivory);
+  outline:2px dashed var(--ar-stitch);outline-offset:-7px;overflow:hidden}
+.cart__label img{width:52%;height:auto;filter:drop-shadow(0 4px 6px rgba(120,70,80,.18))}
+.cart__badge{position:absolute;left:10px;top:10px;padding:3px 10px;border-radius:999px;background:var(--ar-pink);color:#9b2a55;font:900 .72rem/1.3 var(--ar-round)}
+.cart__sticker{position:absolute;right:10px;top:8px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+  background:#fff1b8;color:#c07f00;font-size:18px;box-shadow:0 0 0 2px #f3d27a;transform:rotate(-10deg)}
+.cart__ribbon{position:absolute;left:0;right:0;bottom:12px;height:10px;background:color-mix(in srgb,var(--accent) 70%,#fff);opacity:.8}
+.cart__ribbon::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:18px;translate:-50% -50%;border-radius:6px;
+  background:radial-gradient(circle at 25% 50%,#ff9cc4 0 6px,transparent 7px),radial-gradient(circle at 75% 50%,#ff9cc4 0 6px,transparent 7px),radial-gradient(circle,#e8679c 0 4px,transparent 5px)}
+.cart__title{margin:4px 2px 0;font-size:1.08rem;font-weight:900;color:var(--ar-ink);word-break:keep-all}
+.cart__tags{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.cart__tags span{padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.75);color:var(--ar-soft);font-size:.76rem;font-weight:800}
+.cart__hint{margin:0;font-size:.88rem;line-height:1.55;color:var(--ar-ink);word-break:keep-all}
+.cart__best{margin:0;font-size:.82rem;color:var(--ar-soft)}
+.cart__best b{color:#9b2a55}
+.cart__play{justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 22px;border-radius:999px;
+  background:#ffb3d1;color:#5a1235;font:900 .95rem/1 var(--ar-round);letter-spacing:.08em;text-decoration:none;box-shadow:0 4px 0 #d77ea3}
+.cart__play:hover{background:#ffc7dd}
+.cart__play:active{transform:translateY(3px);box-shadow:0 1px 0 #d77ea3}
+.cart__play:focus-visible{outline:3px solid #a3305f;outline-offset:3px}
+@media (hover:hover){.cart{transition:transform .18s ease}.cart:hover{transform:translateY(-3px) rotate(-.4deg)}}
+@media (prefers-reduced-motion:reduce){.cart,.cart:hover,.cart__play:active{transition:none;transform:none}}
+.arcade-note{font-size:.85rem;color:var(--ar-soft)}
+@media (max-width:560px){
+  body.arcade-page .subpage .container{border-radius:24px;margin:0 8px;width:auto}
+  .carts{grid-template-columns:1fr;gap:18px}
+  .cart__label{aspect-ratio:16/8}
+  .cart__label img{width:auto;height:132px}
+  .arcade-head{display:block;padding:16px 18px 18px}
+}

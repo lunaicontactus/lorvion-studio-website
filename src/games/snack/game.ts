@@ -33,6 +33,7 @@ export const SNACK_GAME: GameDef = {
     { keys: '1 2 3 4', touch: '누르기', does: '골라서 건네기' },
     { keys: '틀리면', touch: '틀리면', does: `${WRONG_MS / 1000}초 손해` },
   ],
+  who: 'ruki',
   seconds: ROUND,
   mount: (host) => new SnackGame(host),
 }

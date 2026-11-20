@@ -1,6 +1,7 @@
 /**
  * 별똥별 받기 on the pixel screen (EUNGARAGE 2.0, PART 14.2). The rules are
- * ./round.ts; this draws them and turns keys, pads and pointers into them.
+ * ./round.ts, the listing ./def.ts (this file is fetched when the game is
+ * opened); this draws them and turns keys, pads and pointers into them.
  * The catcher is MOMO from the room's own frames (spritesFor), pixelised the
  * way the other games do it, so the arcade and the garage are one crew.
  */
@@ -10,11 +11,11 @@ import { pixelize, mirrored, fromRows, type PixelSprite } from '@/games/pixel/sp
 import { drawText, textWidth } from '@/games/pixel/font'
 import { spritesFor } from '@/data/sprites'
 import { seededRandom } from '@/scenes/npc'
+import { L } from '@/systems/i18n'
 import { FIELD, StarfallRound, starsFor } from '@/games/starfall/round'
-import type { GameDef, GameHost, GameInstance } from '@/games/types'
+import type { GameHost, GameInstance } from '@/games/types'
 import type { GameInputEvent } from '@/games/input'
 
-const ROUND = 60
 
 /** The pink wish-star, made on first draw (no canvas before there is a page). */
 let wishSprite: PixelSprite | null = null
@@ -28,18 +29,7 @@ const WISH = (): PixelSprite => (wishSprite ??= fromRows([
   '#.......#',
 ], { '#': PAL.pink, '+': PAL.white }))
 
-export const STARFALL_GAME: GameDef = {
-  id: 'starfall',
-  title: '별똥별 받기',
-  hint: '하늘에서 별이 떨어져요! 모모를 움직여 받아요. 분홍 소원별은 50점.',
-  controls: [
-    { keys: '← →', touch: '◀ ▶ 또는 화면 끌기', does: '움직이기' },
-  ],
-  seconds: ROUND,
-  holdKeys: [],
-  controlKeys: { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' },
-  mount: (host) => new StarfallGame(host),
-}
+export const create = (host: GameHost): GameInstance => new StarfallGame(host)
 
 interface Burst { x: number; y: number; t: number; text: string; wish: boolean }
 
@@ -66,10 +56,10 @@ class StarfallGame implements GameInstance {
     this.#pad.className = 'pixel-game__pad pixel-game__pad--controls'
     this.#pad.innerHTML = host.touch
       ? `<span class="pixel-pad__dir">
-           <button type="button" class="pixel-pad__btn" data-control="left" aria-label="왼쪽">◀</button>
-           <button type="button" class="pixel-pad__btn" data-control="right" aria-label="오른쪽">▶</button>
+           <button type="button" class="pixel-pad__btn" data-control="left" aria-label="${L('왼쪽', 'Left')}">◀</button>
+           <button type="button" class="pixel-pad__btn" data-control="right" aria-label="${L('오른쪽', 'Right')}">▶</button>
          </span>`
-      : '<span><kbd>←</kbd><kbd>→</kbd> 움직이기 · 마우스로 끌어도 돼요</span>'
+      : `<span><kbd>←</kbd><kbd>→</kbd> ${L('움직이기 · 마우스로 끌어도 돼요', 'move · or drag with the mouse')}</span>`
     host.root.append(this.#pad)
     void this.#load()
     this.#draw()
@@ -145,7 +135,7 @@ class StarfallGame implements GameInstance {
     this.#host.end({
       score: r.score,
       reason: 'time',
-      detail: `별 ${r.caught}개 · 소원별 ${r.wishes}개`,
+      detail: L(`별 ${r.caught}개 · 소원별 ${r.wishes}개`, `${r.caught} stars · ${r.wishes} wish-stars`),
       stars: starsFor(r.score),
       success: true,
     })

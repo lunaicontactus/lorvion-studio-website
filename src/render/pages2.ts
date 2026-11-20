@@ -159,31 +159,48 @@ export function diaryHtml(source: readonly (typeof DIARY)[number][] = DIARY): st
 }
 
 /**
- * ARCADE (EUNGARAGE 2.0, PART 14): every mini-game, each a cabinet card —
- * who it stars, how long a round is, the hint, and a PLAY button that goes
- * straight in. The best score is this browser's own (filled in by the page
- * script from local storage; there is no online ranking).
+ * ARCADE (EUNGARAGE 2.0, PART 14): every mini-game, each a little game
+ * cartridge — cream label, the crew member who stars in it, a sticker, how
+ * long a round is, the hint, and a PLAY button that goes straight in. The
+ * arcade's own games first, then the three that live in the playground's
+ * buildings. The best score is this browser's own (filled in by the page
+ * script from local storage; there is no online ranking). In the visitor's
+ * language: the build writes Korean and the page script redraws in English.
  */
 export function arcadeHtml(): string {
-  const cards = ARCADE.map((g) => {
+  const sticker = ['★', '♡', '✿', '♪', '☁', '✦', '★']
+  const card = (g: (typeof ARCADE)[number], i: number): string => {
     const c = CHARACTERS.find((x) => x.id === g.who)
+    const name = c ? L(c.nameKo, c.name.charAt(0) + c.name.slice(1).toLowerCase()) : ''
     return `
-      <li class="cabinet" data-arcade-game="${g.id}" style="--accent:${c?.accent ?? '#ff91c8'}">
-        <div class="cabinet__screen">
+      <li class="cart" data-arcade-game="${g.id}" style="--accent:${c?.accent ?? '#ff91c8'}">
+        <div class="cart__label">
+          <span class="cart__sticker" aria-hidden="true">${sticker[i % sticker.length]}</span>
+          <span class="cart__badge">${g.where === 'arcade' ? L('아케이드', 'Arcade') : L('놀이터', 'Playground')}</span>
           <img src="/assets/images/crew-mochi/${g.who}/${g.who}_portrait.webp" alt="" width="120" height="120" loading="lazy" decoding="async">
-          <span class="cabinet__badge">${g.where === 'arcade' ? 'NEW · 아케이드' : '놀이터'}</span>
+          <span class="cart__ribbon" aria-hidden="true"></span>
         </div>
-        <h2 class="cabinet__title">${esc(g.title)}</h2>
-        <p class="cabinet__hint">${esc(g.hint)}</p>
-        <p class="cabinet__meta">${g.seconds}초 · ${esc(c?.nameKo ?? '')}${g.secret ? ' · <span title="별을 모으면 비밀문이 열려요">★ 비밀문 별</span>' : ''}</p>
-        <p class="cabinet__best" data-arcade-best>최고 점수 <b>—</b></p>
-        <a class="cabinet__play" href="${playHref(g.id)}">PLAY <span aria-hidden="true">▶</span></a>
+        <h3 class="cart__title">${esc(g.title)}</h3>
+        <p class="cart__tags"><span>#${esc(g.tag)}</span><span>${L(`${g.seconds}초`, `${g.seconds} s`)}</span><span>${esc(name)}</span>${g.secret ? `<span title="${L('별을 모으면 비밀문이 열려요', 'Stars here open the secret door')}">${L('★ 비밀문 별', '★ Secret door')}</span>` : ''}</p>
+        <p class="cart__hint">${esc(g.hint)}</p>
+        <p class="cart__best" data-arcade-best>${L('최고 점수', 'Best score')} <b>—</b></p>
+        <a class="cart__play" href="${playHref(g.id)}" aria-label="${esc(L(`${g.title} 플레이`, `Play ${g.title}`))}">PLAY <span aria-hidden="true">▶</span></a>
       </li>`
-  }).join('')
+  }
+  const arcade = ARCADE.filter((g) => g.where === 'arcade')
+  const yard = ARCADE.filter((g) => g.where === 'playground')
   return `
-    <ul class="cabinets">${cards}
-    </ul>
-    <p class="arcade-note">점수는 이 브라우저에만 저장돼요. 온라인 랭킹은 아직 없어요.</p>`
+    <section class="arcade-shelf" aria-labelledby="arcade-h-arcade">
+      <h2 class="arcade-shelf__h" id="arcade-h-arcade">${L('크루의 아케이드 게임', 'The crew’s arcade games')} <small>${arcade.length}</small></h2>
+      <ul class="carts">${arcade.map(card).join('')}
+      </ul>
+    </section>
+    <section class="arcade-shelf" aria-labelledby="arcade-h-yard">
+      <h2 class="arcade-shelf__h" id="arcade-h-yard">${L('차고 뒤 놀이터', 'The playground out back')} <small>${yard.length}</small></h2>
+      <ul class="carts">${yard.map((g, i) => card(g, i + 3)).join('')}
+      </ul>
+    </section>
+    <p class="arcade-note">${L('점수는 이 브라우저에만 저장돼요. 온라인 랭킹은 아직 없어요.', 'Scores are kept in this browser only. There is no online ranking yet.')}</p>`
 }
 
 /**

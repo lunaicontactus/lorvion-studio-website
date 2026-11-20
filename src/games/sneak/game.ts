@@ -39,6 +39,7 @@ export const SNEAK_GAME: GameDef = {
     { keys: 'Space 누르고 있기', touch: '화면 누르고 있기', does: '몰래 먹기 (점수)' },
     { keys: 'Space 떼기', touch: '손 떼기', does: '일하는 척 (안전)' },
   ],
+  who: 'yomi',
   seconds: ROUND,
   holdKeys: [' ', 'Spacebar', 'ArrowDown', 's', 'S'],
   mount: (host) => new SneakGame(host),

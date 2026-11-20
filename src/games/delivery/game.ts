@@ -32,6 +32,7 @@ export const DELIVERY_GAME: GameDef = {
     { keys: '← →', touch: '◀ ▶', does: '걷기' },
     { keys: 'Space / ↑', touch: 'JUMP', does: '점프' },
   ],
+  who: 'momo',
   seconds: ROUND,
   holdKeys: [],
   controlKeys: {

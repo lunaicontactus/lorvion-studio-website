@@ -100,5 +100,16 @@ export interface GameDef {
   readonly holdKeys?: readonly string[]
   /** Keys that are named controls (WORLD 2.1): `{ ArrowLeft: 'left', ' ': 'jump' }`. */
   readonly controlKeys?: Readonly<Record<string, string>>
+  /**
+   * Whose game it is (a crew id: momo, nunu, ruki, poko, yomi, reven), for
+   * the ready screen's picture (EUNGARAGE 2.0).
+   */
+  readonly who?: string
+  /**
+   * The shell's look. Left out, the pixel world of the playground games;
+   * 'v2', the arcade's cream-and-pastel cartridge (EUNGARAGE 2.0), whose
+   * stylesheet is fetched with the first game that asks for it.
+   */
+  readonly skin?: 'v2'
   mount(host: GameHost): GameInstance
 }

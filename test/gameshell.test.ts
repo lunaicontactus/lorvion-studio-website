@@ -64,6 +64,17 @@ describe('the state table', () => {
     expect(m.state).toBe('PAUSED')
   })
 
+  it('starts over from a pause through the countdown, never through a result (처음부터)', () => {
+    const m = new GameStateMachine()
+    m.to('READY')
+    m.to('COUNTDOWN')
+    m.to('PLAYING')
+    m.to('PAUSED')
+    expect(m.to('COUNTDOWN')).toBe(true)
+    expect(m.to('RESULT')).toBe(false)
+    expect(m.state).toBe('COUNTDOWN')
+  })
+
   it('lets a countdown be lost the way a round can', () => {
     const m = new GameStateMachine()
     m.to('READY')
