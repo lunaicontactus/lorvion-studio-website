@@ -10,3 +10,4 @@
 .setting__opts input:checked+span{background:#ff91c8;border-color:#ff91c8;color:#2a1030}
 .setting__opts input:focus-visible+span{outline:3px solid #7a1f57;outline-offset:2px}
 .settings__status{min-height:1.4em;font-weight:700}
+.setting__danger{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:#fbe3e3;color:#9b2a2a;font:800 .86rem inherit;cursor:pointer}
