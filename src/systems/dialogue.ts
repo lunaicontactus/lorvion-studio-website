@@ -157,6 +157,8 @@ export class DialogueDirector {
   readonly #rank = new Map<string, number>()
   readonly #pairs = new Map<string, number>()
   readonly #log: string[] = []
+  /** Until when each one's own last line is up, so a conversation does not talk over it. */
+  readonly #saying = new Map<string, number>()
   #clock = 0
   #next = NOT_BEFORE
   #paused = false
@@ -198,7 +200,10 @@ export class DialogueDirector {
       this.#memory.decks.set(key, deck)
     }
     const line = pool[deck.draw(random)]
-    return line ? this.#say(line) : null
+    if (!line) return null
+    const text = this.#say(line)
+    this.#saying.set(id, this.#clock + bubbleMs(text, this.#lang))
+    return text
   }
 
   #say(line: Line): string {
@@ -265,6 +270,8 @@ export class DialogueDirector {
       const who = [...new Set(talk.lines.map((s) => s.who))]
       const them = who.map((id) => this.#members.get(id))
       if (them.some((m) => !m || m.away || !m.openTo)) continue
+      // Not over the top of something one of them is still saying.
+      if (who.some((id) => (this.#saying.get(id) ?? -Infinity) > this.#clock)) continue
       const a = them[0]!
       const b = them[1]
       if (b) {

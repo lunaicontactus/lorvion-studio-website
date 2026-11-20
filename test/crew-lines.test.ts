@@ -362,6 +362,17 @@ describe('DialogueDirector', () => {
     expect(r.shown.length).toBe(shownBefore)
   })
 
+  it('does not start one over the top of a line somebody in it is still saying', () => {
+    const r = room({ ids: ['momo', 'nunu'] })
+    r.run(23_000)
+    // NUNU has just said something of its own, as the room is due a conversation.
+    const said = r.director.line('nunu', 'idle')!
+    const until = r.now + bubbleMs(said, 'ko')
+    for (let t = 0; t < 20_000 && !r.director.running; t += 50) r.run(50)
+    expect(r.director.running).not.toBeNull()
+    expect(r.now).toBeGreaterThanOrEqual(until)
+  })
+
   it('ends one when somebody in it leaves the room', () => {
     const r = room()
     for (let t = 0; t < 10 * 60_000 && !r.director.running; t += 50) r.run(50)
