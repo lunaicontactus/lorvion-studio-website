@@ -21,7 +21,7 @@
  * it is there without scripts too, and is only wired up here. Pictures open on request, one at a time, in a viewer
  * that keeps the keyboard where it was.
  */
-import { getProject, localize, workPicture } from '@/data/projects'
+import { STATE_LABEL, getProject, localize, workPicture } from '@/data/projects'
 import { developmentOf } from '@/data/publicArchive'
 import { workBodyHtml, workHeroHtml, worksIndexHtml } from '@/render/pages'
 import type { ProjectConfig } from '@/types/project'
@@ -177,4 +177,41 @@ export function mountWorks(root: ParentNode = document): void {
   if (main && project) renderWork(main, project)
   // The page has arrived: the paper settles (src/styles/works.css).
   if (records || main) requestAnimationFrame(() => document.body.classList.add('is-arrived'))
+  if (records || main) applyOverrides(root)
+}
+
+/**
+ * Game info the studio changed on the admin page (2.0): a work's line, its
+ * release state, its status note and its play/official link, over the
+ * built-in record. Nothing changes when there is no server.
+ */
+function applyOverrides(root: ParentNode): void {
+  void import('@/systems/backend').then(async ({ backend }) => {
+    if (!backend.configured) return
+    const c = await import('@/systems/content')
+    const rows = await c.fetchGameOverrides()
+    for (const o of rows) {
+      const tagline = c.pick(o.tagline_ko ?? '', o.tagline_en) || null
+      const note = c.pick(o.status_note_ko ?? '', o.status_note_en) || null
+      for (const card of root.querySelectorAll<HTMLElement>(`[data-record="${o.project_id}"]`)) {
+        if (tagline) card.querySelector('.record__line')!.textContent = tagline
+        const st = card.querySelector<HTMLElement>('.record__status')
+        if (st && o.release_state) { st.dataset['state'] = o.release_state; st.textContent = STATE_LABEL[o.release_state] ?? st.textContent }
+        const links = card.parentElement?.querySelector<HTMLElement>('.record__links')
+        if (links && o.link_href && /^(https:\/\/|\/)/.test(o.link_href)) {
+          const a = document.createElement('a')
+          a.className = 'record__link'
+          a.href = o.link_href
+          a.textContent = `${o.link_label ?? 'PLAY'} ↗`
+          links.replaceChildren(a)
+        }
+      }
+      const main = root.querySelector<HTMLElement>(`[data-works-detail="${o.project_id}"]`)
+      if (main) {
+        if (tagline) { const l = main.querySelector('.work-hero__ko'); if (l) l.textContent = tagline }
+        if (o.release_state) for (const st of main.querySelectorAll<HTMLElement>('.record__status')) { st.dataset['state'] = o.release_state; st.textContent = STATE_LABEL[o.release_state] ?? st.textContent }
+        if (note) { const n = main.querySelector('.work-hero__note'); if (n) n.textContent = note }
+      }
+    }
+  }).catch(() => { /* the works as built */ })
 }
