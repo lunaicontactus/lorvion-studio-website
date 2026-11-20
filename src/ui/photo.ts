@@ -135,7 +135,16 @@ export function mountPhoto(): (() => void) | undefined {
   // Pictures the studio added on the admin page, when the server is on.
   let gone = false
   void import('@/systems/content').then(async (m) => {
-    const extra = await m.fetchPhotos()
+    const posts = await m.fetchPhotos()
+    const extra: Photo[] = posts.filter((p) => p.image).map((p) => ({
+      id: `post-${p.id}`,
+      album: (ALBUMS.some((a) => a.id === p.tag) ? p.tag : 'garage') as PhotoAlbum,
+      title: p.title, titleEn: p.title_en ?? p.title,
+      ...(p.body ? { note: p.body } : {}),
+      date: p.post_date.replace(/-/g, '.'),
+      thumb: p.image!, full: p.image!, w: 1200, h: 900,
+      ...(p.link ? { href: p.link } : {}),
+    }))
     if (gone || !extra.length) return
     photos = [...photos, ...extra]
     paintTabs()

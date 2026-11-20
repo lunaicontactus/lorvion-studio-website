@@ -1,0 +1,162 @@
+# EUNGARAGE 2.0 — 서버 (Supabase) 준비와 연결
+
+방명록 · 방문자 수 · 별빛 서버 · 관리자 페이지 · 관리자가 올리는 공지/소식/일기/사진 ·
+오늘 상태 · 게임 정보 · 캐릭터 대사는 **사이트 전용 새 Supabase 프로젝트** 하나를 씁니다
+(LUNAI 프로젝트와 완전히 분리, 2026-11-19 결정).
+
+지금(2026-11-20)은 실제 프로젝트가 **없습니다**. 그 전까지 모든 기능은 이 컴퓨터 안의
+**로컬 대역(stand-in)** 으로 완성 · 검증되어 있습니다. 실제 프로젝트를 만들고 연결하는
+일은 아래 「주인이 해야 하는 일」에만 있고, 그 전에는 배포된 사이트가 계속
+「준비 중 / 연결 전」이라고 정직하게 말합니다 (가짜 숫자 · 가짜 저장 없음).
+
+---
+
+## 1. 무엇이 어디에 있나
+
+| 파일 | 하는 일 |
+|---|---|
+| `supabase/migrations/20261119000001_eungarage_2_0.sql` | 방명록 · 방문 · 별 · 관리자 · 감사 기록 (이미 적용된 첫 마이그레이션, 고치지 않음) |
+| `supabase/migrations/20261120000001_eungarage_2_0_admin_content.sql` | 글(공지 · 소식 · 일기 · 사진), 오늘 상태, 게임 정보, 캐릭터 대사, 신고 검토, 작성자 삭제 요청, 스팸 검사, 별 모양 · 출처 · 위치 · 발급 기록 |
+| `supabase/test/run.mjs` | 내장 Postgres 17에서 두 마이그레이션 전체 시험 (`npm run db:test`, 34개) |
+| `supabase/local/server.mjs` | 로컬 대역 서버 (`npm run db:local`) |
+| `supabase/local/pg.mjs` | Supabase 흉내(역할 · `auth.uid()` · 기본 권한)와 마이그레이션 적용 — 시험과 대역이 같이 씀 |
+| `supabase/local/admins.example.json` | 로컬 로그인 계정 목록의 견본 (처음 실행 때 `supabase/.local/admins.json` 으로 복사) |
+| `supabase/local/qa-browser.mjs` | 헤드리스 브라우저 종단 시험 (방명록 쓰기 → 승인 → 답글 → 신고 → 삭제 요청 → 삭제, 비관리자 거절) |
+| `src/systems/backend.ts` | 브라우저 쪽 RPC · 인증 호출 |
+| `src/systems/content.ts` | 다른 페이지가 쓸 지연 로딩 fetcher (`fetchNotices()` 등). 서버가 없거나 실패하면 `[]`/`null` |
+
+### 접근 방식 (보안)
+
+- 모든 테이블은 RLS 켜짐 + 정책 없음 → 브라우저는 테이블을 **직접 읽거나 쓸 수 없음**.
+- 사이트는 `SECURITY DEFINER` RPC 함수만 부름. anon(방문자)이 부를 수 있는 함수는 정확히
+  15개이고, 시험이 카탈로그 전체를 훑어 이 목록 밖의 함수가 열려 있으면 실패합니다.
+- 관리자 함수(`admin_*`)는 모두 첫 줄에서 `require_admin()` → `public.admins` 에 있는
+  `auth.uid()` 만 통과. anon과 **로그인했지만 관리자가 아닌 사용자** 둘 다 모든 관리자 함수에서
+  거절되는 것을 시험이 실제 호출로 확인합니다. `/admin.html` 주소를 숨기는 것은 보안이 아닙니다.
+- 관리자의 모든 변경은 `audit_log` 에 남습니다 (별은 지운 뒤에도 발급 기록이 남음).
+- 저장은 평문만. 화면이 출력할 때 escape 합니다 (XSS 시험 포함).
+- 방문자 식별은 브라우저가 만든 무작위 id + 비밀 salt 해시만. IP · 쿠키 · 이름 저장 없음.
+  (전달 주소 `x-forwarded-for` 는 속도 제한 해시에만 쓰고 저장하지 않음)
+- 방문자가 쓰는 모든 동작에 속도 제한: 편지 3통/10분 (주소별 · 브라우저별 각각), 전체 120통/시간,
+  신고 10건/시간, 삭제 요청 10건/시간, 새 방문 200명/시간/주소.
+- 스팸 검사: 링크 · 맨 도메인 · 메일 주소 · 전화번호 거절, 같은 글자 20번 이상 거절,
+  관리자가 정하는 금지 낱말, 같은 문장을 여러 브라우저가 한 시간에 3번째로 올리면 거절.
+- **결제 없음.** 별의 `source` 는 `'admin' | 'support'` 이지만 `support` 는
+  `support_verify()` 가 항상 false 를 돌려주는 **스텁**이라 서버가 거절합니다(`0A000`).
+  후원 정책 · 사업자 · 결제사가 승인되기 전에는 열지 않습니다.
+
+---
+
+## 2. 로컬에서 쓰기 (지금 바로, 주인 작업 없음)
+
+```bash
+npm run db:local            # 첫 실행: supabase/.local/ 에 DB 생성 + 마이그레이션 적용
+npm run db:local -- --reset # 빈 DB 로 다시 시작
+npm run dev:v2              # 다른 터미널: v2 개발 서버 (같은 Wi-Fi 의 폰에서도 열림)
+```
+
+- 대역 서버: `http://127.0.0.1:54330` (Postgres 는 54331). 바꾸려면
+  `EG_LOCAL_HTTP_PORT`, `EG_LOCAL_PG_PORT`, 데이터 위치는 `EG_LOCAL_DIR`.
+- 사이트는 `.env.v2` 의 `VITE_SUPABASE_URL=/__supabase` 로 **개발 서버 자기 주소**를 통해
+  대역에 닿습니다 (`vite.config.ts` 의 proxy). 그래서 폰으로 개발 서버를 열어도 그대로 동작.
+  대역이 꺼져 있으면 proxy 가 `503 {code:'offline'}` 을 돌려주고 화면은 「서버에 닿지 않았어요」.
+- 이 로컬 모드는 **`vite --mode v2` 개발 서버에서만** "서버 연결됨"으로 칩니다.
+  어떤 빌드(`npm run build`, `preview:v2` 포함)도 이 분기를 상수 false 로 접어 버리고,
+  실제 https Supabase 주소가 있어야만 연결됨으로 봅니다.
+- 관리자 로그인: `/admin.html` 에서 `admin@eungarage.local` → 「코드 받기」.
+  메일은 보내지 않고, 6자리 코드는 `npm run db:local` 터미널에 찍히고
+  `supabase/.local/last-code.txt` 에도 써집니다. 코드는 10분, 5번 틀리면 폐기, 같은 주소는 30초에 한 번.
+- 로그인 계정 목록: `supabase/.local/admins.json` (gitignore). `"admin": true` 인 계정만
+  `public.admins` 에 들어갑니다. `visitor@eungarage.local` 은 **관리자가 아닌 로그인 사용자**로,
+  거절되는지 확인하는 데 씁니다. 목록에 없는 주소는 코드를 받지 못합니다(응답은 같게 해서 누가 등록됐는지 드러내지 않음).
+- 시험:
+  ```bash
+  npm run db:test                                   # SQL 34개 (임시 DB, 54329)
+  npx vite --mode v2 --port 4333 --strictPort &     # + npm run db:local -- --reset
+  node supabase/local/qa-browser.mjs                # 헤드리스 종단 시험, 결과는 ~/Developer/eungarage-qa/backend
+  ```
+
+대역은 Supabase 가 아닙니다: JWT 대신 불투명 토큰, 테이블 REST · Storage · 실제 메일 없음,
+`/rest/v1/rpc/*` 와 `/auth/v1/{otp,verify,logout,user}` 만. 오류 모양(`{code, message}`)과
+결과 모양(집합 → 배열, 스칼라 → 값, void → null)은 PostgREST 와 같게 맞췄습니다.
+
+---
+
+## 3. 주인이 해야 하는 일 (실제 서버 연결)
+
+아래는 Supabase 계정 · 이메일 · 저장소 설정 권한이 필요해서 **사람이** 해야 합니다.
+순서대로 하면 됩니다. 비용: 무료 요금제로 충분 (결제 수단 등록 불필요).
+
+1. **새 프로젝트 만들기** — supabase.com → New project. 이름 예: `eungarage-site`.
+   지역은 Seoul(ap-northeast-2). **LUNAI 프로젝트에 넣지 말 것.**
+   DB 비밀번호는 비밀번호 관리자에 보관 (사이트 · 저장소 어디에도 넣지 않음).
+2. **마이그레이션 적용** — 대시보드 SQL Editor 에서 두 파일을 **이름 순서대로** 각각 통째로 실행:
+   1. `supabase/migrations/20261119000001_eungarage_2_0.sql`
+   2. `supabase/migrations/20261120000001_eungarage_2_0_admin_content.sql`
+   (Supabase CLI 를 쓴다면 `supabase link` 뒤 `supabase db push` 도 같은 결과.)
+   적용 확인: SQL Editor 에서 `select public.visit_counts();` → `(0,0)`.
+3. **salt 확인** — 첫 마이그레이션이 무작위 32바이트 salt 를 스스로 만듭니다. 할 일 없음.
+   새로 만들고 싶을 때만 (예: 유출 의심):
+   `update public.site_settings set value = encode(gen_random_bytes(32), 'hex'), updated_at = now() where key = 'hash_salt';`
+   — 바꾸면 오늘 방문자 중복 판정과 방문자의 「내가 보낸 편지」 연결이 끊깁니다. 값은 어디에도 복사하지 말 것.
+4. **로그인 설정** — Authentication →
+   - Providers → Email: 켜기. **Sign-ups 끄기** ("Allow new users to sign up" off). 관리자만 쓰니까.
+   - Email Templates → **Magic Link** 템플릿 본문에 `{{ .Token }}` 을 넣기
+     (예: `관리자 로그인 코드: {{ .Token }}`). 관리자 페이지는 링크가 아니라 6자리 코드를 입력합니다.
+   - (선택) 기본 메일 발송은 시간당 몇 통 제한이 있음. 관리자 로그인 용도로는 충분.
+5. **관리자 계정 만들기** — Authentication → Users → Add user → 관리자 이메일 (Auto Confirm).
+   만든 사용자의 UUID 를 복사해 SQL Editor 에서:
+   `insert into public.admins (user_id, note) values ('<그 UUID>', '운영자');`
+6. **사이트에 주소와 anon 키 넣기** — Project Settings → API 에서 Project URL 과 **anon public** 키.
+   (**service_role 키는 절대 사이트 · 저장소 · Actions 에 넣지 않음.**)
+   GitHub 저장소 → Settings → Secrets and variables → Actions → **Variables** 에
+   `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` 등록.
+   그리고 `.github/workflows/deploy-pages.yml` 의 `npx vite build` 단계에 env 로 넘겨야 합니다
+   (현재 워크플로는 넘기지 않음 — 리드가 배포 승인 때 함께 바꿀 일):
+   ```yaml
+   - run: npx vite build
+     env:
+       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+       VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+   ```
+   주의: 그러면 CI 의 e2e 빌드도 "서버 연결됨"이 됩니다. `e2e/preview-v2.spec.ts` 의
+   「준비 중」 확인은 서버 없는 빌드를 전제로 하므로, 그 단계는 env 없이 빌드하거나 시험을 나눠야 합니다.
+7. **배포 뒤 실제 확인** (사람이 브라우저로):
+   방명록 쓰기 → 「관리자 확인 뒤에 보여요」 → `/admin.html` 코드 로그인 → 승인 → 공개 확인 →
+   답글이 모모 말풍선 → 신고 → 삭제 요청 → 관리자 삭제. 방문자 수가 숫자로 뜨는지.
+   다른 기기(폰)에서 같은 별이 같은 자리에 보이는지.
+
+### 하지 않는 것 (승인 전)
+
+- 후원 · 결제 연결, `support_verify()` 실구현.
+- Storage 업로드 (사진은 지금 사이트에 이미 있는 `/assets/...` 경로나 https 주소만).
+- service_role 키 사용, 서버 쪽 Edge Function.
+
+---
+
+## 4. RPC 목록
+
+방문자(anon, authenticated 공통):
+`guestbook_list`, `guestbook_submit`, `guestbook_report`, `guestbook_mine`, `guestbook_delete_request`,
+`visit_counts`, `visit_hit`, `stars_list`, `star_find`, `star_report`,
+`posts_list(p_kind)` (kind: notice · update · diary · photo, 공개된 것만), `status_current`,
+`game_overrides_list`, `character_lines_list`, `clean_text`.
+
+관리자(authenticated + `admins`):
+`is_admin`, `admin_guestbook`, `admin_guestbook_set`, `admin_guestbook_reply`, `admin_guestbook_delete`,
+`admin_reports`, `admin_report_resolve` (dismiss · hide · delete), `admin_setting` (guestbook_moderation · spam_words),
+`admin_settings`, `admin_visits`, `admin_star_issue`, `admin_star_update`, `admin_star_style`, `admin_star_move`,
+`admin_star_delete`, `admin_stars`, `admin_star_history`, `admin_audit`,
+`admin_posts`, `admin_post_save`, `admin_post_status`, `admin_post_delete`,
+`admin_status_set`, `admin_status_history`, `admin_status_visibility`,
+`admin_game_overrides`, `admin_game_override_save`, `admin_game_override_publish`, `admin_game_override_delete`,
+`admin_character_lines`, `admin_character_line_save`, `admin_character_line_status`, `admin_character_line_delete`.
+
+### 다른 페이지에서 쓰기 (`src/systems/content.ts`)
+
+```ts
+const { fetchNotices, fetchStatus, pick } = await import('@/systems/content')
+const notices = await fetchNotices()      // [] 이면 페이지의 정적 데이터 그대로
+const status = await fetchStatus()        // null 이면 src/data/status.ts
+```
+전부 throw 하지 않고, 공개된 행만, 평문입니다 (출력할 때 `esc`).

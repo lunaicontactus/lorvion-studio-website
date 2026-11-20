@@ -17,7 +17,9 @@
     "brand": "python3 scripts/brand.py",
     "brand:scan": "node scripts/brand-scan.mjs dist",
     "preview:v2": "tsc --noEmit && vite build --mode v2 --outDir dist-v2 && vite preview --outDir dist-v2 --host --port 4321 --strictPort",
-    "dev:v2": "vite --mode v2 --host --port 4321 --strictPort"
+    "dev:v2": "vite --mode v2 --host --port 4321 --strictPort",
+    "db:local": "node supabase/local/server.mjs",
+    "db:test": "npm --prefix supabase test"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",

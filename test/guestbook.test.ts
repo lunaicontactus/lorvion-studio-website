@@ -34,3 +34,39 @@ describe('the admin page output', () => {
     expect(st).not.toMatch(/<img onerror|<svg>/)
   })
 })
+
+describe('the guestbook, 2.0 additions', () => {
+  it('escapes this browser\'s own letters and shows their state in words', async () => {
+    const { mineHtml } = await import('@/ui/guestbook')
+    const base = { id: 3, nickname: '<b>n</b>', message: '<img src=x onerror=1>', sticker: 'star' as const, reply: null, delete_requested: false, created_at: '2026-11-20T00:00:00Z' }
+    const pending = mineHtml({ ...base, status: 'pending' })
+    expect(pending).not.toMatch(/<img src=x|<b>n/)
+    expect(pending).toMatch(/관리자 확인 뒤에 보여요/)
+    expect(pending).toMatch(/data-delete-req="3"/)
+    const gone = mineHtml({ ...base, status: 'approved', delete_requested: true })
+    expect(gone).toMatch(/삭제 요청됨/)
+    expect(gone).not.toMatch(/data-delete-req/)
+  })
+  it('shows the studio reply as Momo\'s bubble, and a delete button instead of report on one\'s own note', () => {
+    const html = entryHtml({ id: 9, sticker: 'heart', nickname: 'a', message: 'b', reply: '<i>hi</i>', reply_at: null, created_at: '2026-11-19T01:02:03Z' }, true)
+    expect(html).toMatch(/momo_portrait\.webp/)
+    expect(html).toMatch(/gb-reply__bubble/)
+    expect(html).not.toMatch(/<i>hi/)
+    expect(html).toMatch(/data-delete-req="9"/)
+    expect(html).not.toMatch(/data-report=/)
+  })
+})
+
+describe('content fetchers for other pages', () => {
+  it('return nothing (never throw) when no server is configured', async () => {
+    const c = await import('@/systems/content')
+    await expect(c.fetchNotices()).resolves.toEqual([])
+    await expect(c.fetchUpdates()).resolves.toEqual([])
+    await expect(c.fetchDiaryPosts()).resolves.toEqual([])
+    await expect(c.fetchPhotos()).resolves.toEqual([])
+    await expect(c.fetchGameOverrides()).resolves.toEqual([])
+    await expect(c.fetchCharacterLines()).resolves.toEqual([])
+    await expect(c.fetchStatus()).resolves.toBeNull()
+    expect(c.pick('한국어', null)).toBe('한국어')
+  })
+})
