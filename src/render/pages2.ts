@@ -22,6 +22,16 @@ import { L, isEn } from '@/systems/i18n'
  * The badge turns with a real button (aria-pressed), so keyboard and screen
  * readers get both sides; without scripts both sides simply show.
  */
+/** The colour and the prop in English (characters.ts keeps the Korean). */
+const CREW_EN: Readonly<Record<string, { colour: string; prop: string }>> = {
+  momo: { colour: 'Pink', prop: 'Pink laptop' },
+  nunu: { colour: 'Yellow', prop: 'Pink game controller' },
+  ruki: { colour: 'Mint', prop: 'Purple star notebook' },
+  poko: { colour: 'Black', prop: 'Purple story notebook' },
+  yomi: { colour: 'Sky blue', prop: 'Pink cassette player' },
+  reven: { colour: 'Cream · lavender', prop: 'Yarn ball' },
+}
+
 export function crewHtml(): string {
   const frames = (id: string): string => Array.from({ length: 8 }, (_, i) =>
     `/assets/images/crew-mochi/${id}/walk/front/${id}_walk_front_${String(i + 1).padStart(2, '0')}.webp`).join(' ')
@@ -31,24 +41,24 @@ export function crewHtml(): string {
     return `
       <li class="badge" id="badge-${c.id}" style="--accent:${c.accent};--body:${p.colourHex}">
         <div class="badge__card" data-badge>
-          <section class="badge__side badge__front" aria-label="${esc(c.nameKo)} 사원증 앞면">
+          <section class="badge__side badge__front" aria-label="${esc(L(`${c.nameKo} 사원증 앞면`, `${c.name} staff card, front`))}">
             <p class="badge__studio">EUNGARAGE · STAFF</p>
-            <img class="badge__pic" src="/assets/images/crew-mochi/${c.id}/${c.id}_portrait.webp" alt="${esc(c.nameKo)}" width="200" height="200" loading="lazy" decoding="async">
+            <img class="badge__pic" src="/assets/images/crew-mochi/${c.id}/${c.id}_portrait.webp" alt="${esc(L(c.nameKo, c.name))}" width="200" height="200" loading="lazy" decoding="async">
             <h2 class="badge__name">${esc(c.nameKo)} <span lang="en">${esc(c.name)}</span></h2>
             <p class="badge__staff">${esc(c.staff ?? '')}</p>
-            <p class="badge__role">${esc(c.roleKo ?? '')}</p>
-            <p class="badge__colour"><span class="badge__swatch" aria-hidden="true"></span>${esc(c.colour ?? '')}</p>
-            <p class="badge__line">“${esc(c.line ?? '')}”</p>
+            <p class="badge__role">${esc((isEn ? c.role : c.roleKo) ?? '')}</p>
+            <p class="badge__colour"><span class="badge__swatch" aria-hidden="true"></span>${esc(isEn ? CREW_EN[c.id]?.colour ?? '' : c.colour ?? '')}</p>
+            <p class="badge__line">“${esc((isEn ? c.lineEn : c.line) ?? '')}”</p>
           </section>
-          <section class="badge__side badge__back" aria-label="${esc(c.nameKo)} 사원증 뒷면">
+          <section class="badge__side badge__back" aria-label="${esc(L(`${c.nameKo} 사원증 뒷면`, `${c.name} staff card, back`))}">
             <dl>
               <dt>${L('성격', 'Personality')}</dt><dd>${esc(L(p.personality, p.personalityEn))}</dd>
               <dt>${L('좋아하는 것', 'Likes')}</dt><dd>${(isEn ? p.likesEn : p.likes).map(esc).join(' · ')}</dd>
               <dt>${L('작업 습관', 'Habits')}</dt><dd>${(isEn ? p.habitsEn : p.habits).map(esc).join(' · ')}</dd>
-              <dt>대표 소품</dt><dd>${esc(c.prop ?? '')}</dd>
+              <dt>${L('대표 소품', 'Signature prop')}</dt><dd>${esc(isEn ? CREW_EN[c.id]?.prop ?? '' : c.prop ?? '')}</dd>
               <dt>${L('자주 있는 곳', 'Usually found')}</dt><dd>${esc(L(p.spot, p.spotEn))}</dd>
             </dl>
-            <p class="badge__more"><a href="#${c.id}">${esc(c.nameKo)} 자세히 <span aria-hidden="true">↓</span></a></p>
+            <p class="badge__more"><a href="#${c.id}">${esc(L(`${c.nameKo} 자세히`, `More on ${c.name}`))} <span aria-hidden="true">↓</span></a></p>
           </section>
         </div>
         <button type="button" class="badge__flip" data-badge-flip aria-pressed="false" aria-controls="badge-${c.id}">${L('사원증 뒤집기', 'Turn the card over')}</button>
@@ -60,12 +70,12 @@ export function crewHtml(): string {
     return `
     <section class="crew-detail" id="${c.id}" aria-labelledby="crew-${c.id}-h" style="--accent:${c.accent}">
       <div class="crew-detail__head">
-        <img class="crew-detail__pic" src="/assets/images/crew-mochi/${c.id}/${c.id}_portrait.webp" alt="${esc(c.nameKo)}, ${esc(c.prop ?? '')}을 든 모습" width="320" height="320" loading="lazy" decoding="async">
+        <img class="crew-detail__pic" src="/assets/images/crew-mochi/${c.id}/${c.id}_portrait.webp" alt="${esc(L(`${c.nameKo}, ${c.prop ?? ''}을 든 모습`, `${c.name} with the ${CREW_EN[c.id]?.prop.toLowerCase() ?? ''}`))}" width="320" height="320" loading="lazy" decoding="async">
         <div>
-          <p class="eyebrow">${esc(c.staff ?? '')} · ${esc(c.roleKo ?? '')}</p>
+          <p class="eyebrow">${esc(c.staff ?? '')} · ${esc((isEn ? c.role : c.roleKo) ?? '')}</p>
           <h2 id="crew-${c.id}-h">${esc(c.nameKo)} <span lang="en">${esc(c.name)}</span></h2>
           <p>${esc(L(p.personality, p.personalityEn))}</p>
-          <p class="crew-detail__walk"><img src="/assets/images/crew-mochi/${c.id}/walk/front/${c.id}_walk_front_01.webp" data-crew-walk="${frames(c.id)}" alt="${esc(c.nameKo)}가 걷는 모습" width="117" height="105" loading="lazy" decoding="async"><span>차고에서 걷는 모습</span></p>
+          <p class="crew-detail__walk"><img src="/assets/images/crew-mochi/${c.id}/walk/front/${c.id}_walk_front_01.webp" data-crew-walk="${frames(c.id)}" alt="${esc(L(`${c.nameKo}가 걷는 모습`, `${c.name} walking`))}" width="117" height="105" loading="lazy" decoding="async"><span>${L('차고에서 걷는 모습', 'Walking in the garage')}</span></p>
         </div>
       </div>
       <h3>${L('자주 하는 말', 'Things they say')}</h3>
@@ -76,7 +86,7 @@ export function crewHtml(): string {
       <p class="crew-detail__note">${c.id === 'reven'
         ? L('정면 · 옆 · 뒤와 앉기 · 걷기 · 식빵 · 기지개 · 두드리기 · 잠자기가 담긴 임레븐의 정본 시트입니다.', "Reven's own sheet: front, sides and back, and sitting, walking, the loaf, a stretch, the paw-tap and a nap.")
         : L('표정 · 동작 · 색상 팔레트가 담긴 원본 디자인 시트입니다.', 'The original design sheet: expressions, moves and colour palette.')}</p>
-      <a class="crew-detail__sheet" href="${p.sheet.src}"><img src="${p.sheet.src}" alt="${esc(c.nameKo)} 캐릭터 시트: 앞 · 옆 · 뒤, 표정, 동작, 색상" width="${p.sheet.w}" height="${p.sheet.h}" loading="lazy" decoding="async"></a>
+      <a class="crew-detail__sheet" href="${p.sheet.src}"><img src="${p.sheet.src}" alt="${esc(L(`${c.nameKo} 캐릭터 시트: 앞 · 옆 · 뒤, 표정, 동작, 색상`, `${c.name} character sheet: front, side, back, expressions, moves, colours`))}" width="${p.sheet.w}" height="${p.sheet.h}" loading="lazy" decoding="async"></a>
     </section>`
   }).join('')
   return `
