@@ -16,6 +16,7 @@
  * one-word change here plus the interaction it names.
  */
 import type { WorldLayout } from '@/types/world'
+import { L } from '@/systems/i18n'
 
 const ART = '/assets/images/garage'
 
@@ -76,7 +77,7 @@ export const DESKTOP_WORLD: WorldLayout = {
     // the shelf. Painted as a cabinet, and it stays one until the three games
     // each have a star; then it is a door (src/systems/secret.ts). Nothing
     // new is drawn — the plate's own pixels move.
-    { id: 'secret-door', label: '비밀문', zone: 'shelf', kind: 'door', enabled: true, action: { kind: 'panel', panelId: 'archive' }, rect: { x: 246, y: 628, w: 168, h: 214 }, outline: 'rect' },
+    { id: 'secret-door', label: L('비밀문', 'Secret door'), zone: 'shelf', kind: 'door', enabled: true, action: { kind: 'panel', panelId: 'archive' }, rect: { x: 246, y: 628, w: 168, h: 214 }, outline: 'rect' },
   ],
 }
 
@@ -129,7 +130,7 @@ export const MOBILE_WORLD: WorldLayout = {
     // clear the television stand and the mat. 150 wide is 53px at 390.
     { id: 'parcel', label: 'Parcel', zone: 'centreFloor', kind: 'storage', enabled: true, action: { kind: 'panel', panelId: 'parcel' }, rect: { x: 655, y: 2436, w: 150, h: 124 }, art: `${ART}/prop_parcel_closed.webp`, artOpen: `${ART}/prop_parcel_open.webp` },
     // The bookcase's lower cabinet, as above.
-    { id: 'secret-door', label: '비밀문', zone: 'shelf', kind: 'door', enabled: true, action: { kind: 'panel', panelId: 'archive' }, rect: { x: 142, y: 474, w: 148, h: 118 }, outline: 'rect' },
+    { id: 'secret-door', label: L('비밀문', 'Secret door'), zone: 'shelf', kind: 'door', enabled: true, action: { kind: 'panel', panelId: 'archive' }, rect: { x: 142, y: 474, w: 148, h: 118 }, outline: 'rect' },
   ],
 }
 
@@ -154,16 +155,16 @@ export const DECOR: Readonly<Record<'landscape' | 'portrait', readonly { readonl
  * that already know them. One line per thing, naming what it opens.
  */
 export const CAPTIONS: Readonly<Record<string, string>> = {
-  pc: 'PC · 작품 라이브러리',
-  workbench: '작업대 · 만드는 중',
-  tv: 'TV · 채널 돌리기',
-  radio: '라디오 · 소리',
-  fridge: '냉장고 · 오늘의 냉장고',
-  cabinet: '캐비닛 · 기록',
-  shelf: '진열장 · 작업 기록',
-  'outside-door': '바깥문',
-  'secret-door': '비밀문',
-  parcel: '택배 · 열어 보기',
+  pc: L('PC · 작품 라이브러리', 'PC · the works library'),
+  workbench: L('작업대 · 만드는 중', 'Workbench · in the making'),
+  tv: L('TV · 채널 돌리기', 'TV · flip the channels'),
+  radio: L('라디오 · 소리', 'Radio · sound'),
+  fridge: L('냉장고 · 오늘의 냉장고', 'Fridge · today’s fridge'),
+  cabinet: L('캐비닛 · 기록', 'Cabinet · records'),
+  shelf: L('진열장 · 작업 기록', 'Display shelf · work records'),
+  'outside-door': L('바깥문', 'Outside door'),
+  'secret-door': L('비밀문', 'Secret door'),
+  parcel: L('택배 · 열어 보기', 'Parcel · open it'),
   'poster-lunai': 'LUNAI',
   'poster-liminal': 'LIMINAL',
   'poster-wormup': 'WORM UP!',

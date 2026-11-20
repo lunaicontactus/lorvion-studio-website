@@ -19,6 +19,7 @@ export interface Photo {
   readonly title: string
   readonly titleEn: string
   readonly note?: string
+  readonly noteEn?: string
   readonly date?: string
   readonly thumb: string
   readonly full: string
@@ -36,8 +37,8 @@ export const ALBUMS: readonly { readonly id: PhotoAlbum; readonly ko: string; re
   { id: 'concept', ko: '콘셉트 아트', en: 'Concept art', glyph: '🎨' },
 ]
 
-const SHOTS: readonly Photo[] = PROJECTS.flatMap((p) => p.gallery.map((g) => ({
-  id: `shot-${p.id}-${g.name}`, album: 'games' as const, title: `${p.title} · ${g.caption}`, titleEn: p.title,
+const SHOTS: readonly Photo[] = PROJECTS.flatMap((p) => p.gallery.map((g, i) => ({
+  id: `shot-${p.id}-${g.name}`, album: 'games' as const, title: `${p.title} · ${g.caption}`, titleEn: `${p.title} · ${p.en.gallery[i] ?? g.caption}`,
   thumb: workPicture(p.id, g.name, 'thumb'), full: workPicture(p.id, g.name, 'full'), w: g.w, h: g.h, href: `/works/${p.id}.html`,
 })))
 
@@ -48,7 +49,7 @@ const CREW: readonly Photo[] = [
     id: `crew-sheet-${c.id}`, album: 'crew' as const, title: `${c.nameKo} 캐릭터 시트`, titleEn: `${c.name} character sheet`, date: '2026.11.19',
     thumb: `${M}/${c.id}/${c.id}_sheet.webp`, full: `${M}/${c.id}/${c.id}_sheet.webp`, w: 1536, h: 1024, href: `/crew.html#${c.id}`,
   })),
-  { id: 'crew-sheet-reven', album: 'crew', title: '임레븐 (임시 그림)', titleEn: 'Reven (placeholder art)', note: '정본 원화는 새로 그리는 중이에요.', date: '2026.11.19',
+  { id: 'crew-sheet-reven', album: 'crew', title: '임레븐 (임시 그림)', titleEn: 'Reven (placeholder art)', note: '정본 원화는 새로 그리는 중이에요.', noteEn: 'The final art is being drawn now.', date: '2026.11.19',
     thumb: `${M}/reven/reven_sheet.webp`, full: `${M}/reven/reven_sheet.webp`, w: 514, h: 512, href: '/crew.html#reven' },
 ]
 
@@ -62,7 +63,7 @@ const GARAGE: readonly Photo[] = [
 ]
 
 const fromArchive = (album: PhotoAlbum, e: ArchivePicture): Photo => ({
-  id: e.id, album, title: e.title, titleEn: e.title, ...(e.note ? { note: e.note } : {}), ...(e.date ? { date: e.date } : {}),
+  id: e.id, album, title: e.title, titleEn: e.titleEn ?? e.title, ...(e.note ? { note: e.note } : {}), ...(e.noteEn ? { noteEn: e.noteEn } : {}), ...(e.date ? { date: e.date } : {}),
   thumb: e.thumb, full: e.full, w: e.w, h: e.h, ...(e.projectId ? { href: `/works/${e.projectId}.html` } : {}),
 })
 const pictures = PUBLIC_ARCHIVE.filter((e): e is ArchivePicture => e.kind === 'picture')

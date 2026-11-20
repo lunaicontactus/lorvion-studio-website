@@ -12,6 +12,7 @@
  * radio is the site's mute switch.
  */
 import type { DiscoveryEntry } from '@/systems/discovery'
+import { L } from '@/systems/i18n'
 
 export type StationId = 'garage' | 'night' | 'news' | 'static'
 
@@ -39,12 +40,12 @@ export const STATIONS: readonly Station[] = [
 type Item = Omit<DiscoveryEntry, 'category' | 'cooldown' | 'oncePerSession' | 'asset'>
 
 const SEGMENTS: readonly Item[] = [
-  { id: 'radio-letter', title: '사연', description: "RUKI 님이 보낸 사연입니다. '제 렌치를 찾습니다. 지금 손에 들고 있습니다.'", weight: 3, rarity: 'common' },
-  { id: 'radio-request', title: '신청곡', description: '오늘 신청곡은 없습니다. 다들 자고 있습니다.', weight: 2, rarity: 'common' },
-  { id: 'radio-traffic', title: '교통', description: '골목 셔터 앞, 택배 상자로 약간의 정체가 있습니다.', weight: 2, rarity: 'common' },
-  { id: 'radio-weather', title: '날씨', description: '창밖은 맑음. 달이 밝아서 NUNU가 커튼을 쳤습니다.', weight: 2, rarity: 'common' },
-  { id: 'radio-ad', title: '광고', description: '안경닦이 열두 장 한 세트. POKO 부장님도 쓰는 그 제품.', weight: 2, rarity: 'common' },
-  { id: 'radio-outside', title: '속보', description: '차고 밖 오솔길에서 작은 불빛이 움직였다는 소식입니다.', weight: 1, rarity: 'rare' },
+  { id: 'radio-letter', title: L('사연', 'A letter'), description: L("RUKI 님이 보낸 사연입니다. '제 렌치를 찾습니다. 지금 손에 들고 있습니다.'", 'A letter from RUKI. “I am looking for my wrench. I am holding it right now.”'), weight: 3, rarity: 'common' },
+  { id: 'radio-request', title: L('신청곡', 'Requests'), description: L('오늘 신청곡은 없습니다. 다들 자고 있습니다.', 'No requests tonight. Everyone is asleep.'), weight: 2, rarity: 'common' },
+  { id: 'radio-traffic', title: L('교통', 'Traffic'), description: L('골목 셔터 앞, 택배 상자로 약간의 정체가 있습니다.', 'Some congestion in front of the shutter in the alley, due to parcel boxes.'), weight: 2, rarity: 'common' },
+  { id: 'radio-weather', title: L('날씨', 'Weather'), description: L('창밖은 맑음. 달이 밝아서 NUNU가 커튼을 쳤습니다.', 'Clear outside the window. The moon is so bright that NUNU drew the curtains.'), weight: 2, rarity: 'common' },
+  { id: 'radio-ad', title: L('광고', 'Advert'), description: L('안경닦이 열두 장 한 세트. POKO 부장님도 쓰는 그 제품.', 'Lens cloths, a set of twelve. The very ones Manager POKO uses.'), weight: 2, rarity: 'common' },
+  { id: 'radio-outside', title: L('속보', 'Breaking news'), description: L('차고 밖 오솔길에서 작은 불빛이 움직였다는 소식입니다.', 'Word is that a small light was seen moving on the path outside the garage.'), weight: 1, rarity: 'rare' },
 ]
 
 export const RADIO_ENTRIES: readonly DiscoveryEntry[] = SEGMENTS.map((n) => ({

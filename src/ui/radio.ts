@@ -4,13 +4,15 @@
  * nothing is fetched or heard until the visitor presses play.
  */
 import { radioHtml } from '@/render/pages2'
+import { L, isEn } from '@/systems/i18n'
 
 const fmt = (s: number): string => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00')
 
 export function mountRadio(): (() => void) | undefined {
   const host = document.querySelector<HTMLElement>('[data-radio]')
   if (!host) return undefined
-  if (!host.hasAttribute('data-prerendered')) host.innerHTML = radioHtml()
+  // The build writes Korean; English is built again here.
+  if (!host.hasAttribute('data-prerendered') || isEn) host.innerHTML = radioHtml()
   const items = [...host.querySelectorAll<HTMLButtonElement>('[data-track]')]
   if (!items.length) return undefined
   const audio = new Audio()
@@ -41,13 +43,13 @@ export function mountRadio(): (() => void) | undefined {
     try {
       await audio.play()
     } catch {
-      now.textContent = '재생할 수 없어요. 다시 눌러 주세요.'
+      now.textContent = L('재생할 수 없어요. 다시 눌러 주세요.', 'Could not play. Please press again.')
     }
   }
   const sync = (): void => {
     const on = !audio.paused
     play.textContent = on ? '⏸' : '▶'
-    play.setAttribute('aria-label', on ? '일시정지' : '재생')
+    play.setAttribute('aria-label', on ? L('일시정지', 'Pause') : L('재생', 'Play'))
     play.setAttribute('aria-pressed', String(on))
     deck.classList.toggle('is-playing', on)
   }
@@ -68,7 +70,7 @@ export function mountRadio(): (() => void) | undefined {
       audio.muted = !audio.muted
       mute.textContent = audio.muted ? '🔇' : '🔈'
       mute.setAttribute('aria-pressed', String(audio.muted))
-      mute.setAttribute('aria-label', audio.muted ? '음소거 해제' : '음소거')
+      mute.setAttribute('aria-label', audio.muted ? L('음소거 해제', 'Unmute') : L('음소거', 'Mute'))
     }
   }
   const onSeek = (): void => {
@@ -86,7 +88,7 @@ export function mountRadio(): (() => void) | undefined {
   audio.addEventListener('loadedmetadata', tick)
   audio.addEventListener('ended', onEnded)
   select(0)
-  now.textContent = '재생 버튼을 눌러 주세요'
+  now.textContent = L('재생 버튼을 눌러 주세요', 'Press play')
   return () => {
     audio.pause()
     audio.src = ''

@@ -149,7 +149,6 @@ const DEVELOPMENT: readonly ArchivePicture[] = [
     const size = WIP_SIZE[e.id]
     return e.asset && size
       ? [{ kind: 'picture' as const, id: e.id, category: 'development' as const, title: e.title, note: e.description,
-          ...(e.titleEn ? { titleEn: e.titleEn } : {}), ...(e.descriptionEn ? { noteEn: e.descriptionEn } : {}),
           date: e.date, source: e.commit, thumb: wipThumb(e.asset), full: e.asset, w: size[0], h: size[1] }]
       : []
   }),

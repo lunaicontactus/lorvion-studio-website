@@ -33,6 +33,7 @@ import { log } from '@/systems/log'
 import { save } from '@/systems/storage'
 import { loadImage } from '@/systems/assets'
 import type { WorldObject } from '@/types/world'
+import { L } from '@/systems/i18n'
 
 /** What each thing sounds like when it answers a touch. */
 const REACT_SFX: Readonly<Record<string, { readonly name: string; readonly volume: number }>> = {
@@ -142,7 +143,7 @@ export function mountWorld(): () => void {
   const wait = (ms: number): Promise<void> => new Promise((resolve) => later(resolve, ms))
   const games = new GameRunner(gameRoot, {
     // Leaving a game goes back to wherever it was entered from.
-    exitLabel: () => (outside ? '놀이터로' : '차고로'),
+    exitLabel: () => (outside ? L('놀이터로', 'To the playground') : L('차고로', 'To the garage')),
     leave: (close) => wipe.cover('', 420).then(() => {
       close()
       return wait(motion.reduced ? 0 : 160)

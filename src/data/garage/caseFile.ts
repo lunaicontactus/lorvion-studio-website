@@ -10,6 +10,7 @@
  * page. The secret door stays the secret storage's (DECISIONS #4).
  */
 import { workPicture, workHref } from '@/data/projects'
+import { L } from '@/systems/i18n'
 
 export interface CaseFile {
   readonly work: string
@@ -23,10 +24,10 @@ export interface CaseFile {
 
 export const LIMINAL_CASE_FILE: CaseFile = {
   work: 'liminal',
-  office: '경계관리국 · 사건 기록',
-  title: '두 개의 이름표',
-  line: '공영 장례가 끝났다고 기록됐다. 그런데 유골함에는 다른 이름표가 붙어 있다.',
+  office: L('경계관리국 · 사건 기록', 'Boundary Bureau · case record'),
+  title: L('두 개의 이름표', 'Two Name Tags'),
+  line: L('공영 장례가 끝났다고 기록됐다. 그런데 유골함에는 다른 이름표가 붙어 있다.', 'The public funeral was recorded as done. But the urn bears a different name tag.'),
   picture: workPicture('liminal', 'bureau', 'thumb'),
-  caption: '경계관리국 앞',
+  caption: L('경계관리국 앞', 'In front of the Boundary Bureau'),
   href: workHref('liminal'),
 }

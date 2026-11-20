@@ -15,7 +15,8 @@
  * discovery pools — never from strings typed into a component.
  */
 import { mochiCrew } from '@/data/sprites'
-import { PROJECTS, STATE_LABEL, coverOf, workHref } from '@/data/projects'
+import { PROJECTS, STATE_LABEL, coverOf, localize, workHref } from '@/data/projects'
+import { L, isEn } from '@/systems/i18n'
 import { artworkFor, fullSrc, orientationOf, wallSrc } from '@/data/artwork'
 import { contactRows } from '@/data/site'
 import { ROOM_ART } from '@/data/world'
@@ -186,7 +187,7 @@ export class Panels {
         <div class="panel__inner">
           <h2 class="panel__title" id="panelTitle" data-panel-title></h2>
           <div class="panel__body" data-panel-body></div>
-          <button class="panel__close" type="button" data-panel-close aria-label="닫기">✕</button>
+          <button class="panel__close" type="button" data-panel-close aria-label="${L('닫기', 'Close')}">✕</button>
         </div>
       </div>`
     this.#shell = root.querySelector('[data-panel]')!
@@ -583,7 +584,7 @@ export class Panels {
       say.textContent = line
       say.classList.add('is-in')
     }
-    view.querySelector('[data-desk-item="trash"]')?.addEventListener('click', () => speak('그건 진짜 버린 거야.'))
+    view.querySelector('[data-desk-item="trash"]')?.addEventListener('click', () => speak(L('그건 진짜 버린 거야.', 'That one really is thrown away.')))
     // Out of the room through the monitor: the screen folds to a line, then
     // the page. A modified click is the visitor's own (a new tab).
     const leave = (a: HTMLAnchorElement, e: MouseEvent, before?: () => void): void => {
@@ -629,7 +630,8 @@ export class Panels {
   }
 
   /** One work, still inside the monitor. Leaving the room is a deliberate act. */
-  #pcDetail(view: HTMLElement, project: ProjectConfig): void {
+  #pcDetail(view: HTMLElement, raw: ProjectConfig): void {
+    const project = localize(raw)
     this.#host.onWorldChange?.(project.world)
     if (!save.data.visitedProjects.includes(project.id)) {
       save.update((d) => {
@@ -651,13 +653,13 @@ export class Panels {
           <div class="crtgame__text">
             <h3 class="crtgame__name">${project.title}</h3>
             <p class="crtgame__tag">${project.tagline}</p>
-            <p class="crtgame__tag crtgame__tag--ko">${project.taglineKo}</p>
+            ${isEn ? '' : `<p class="crtgame__tag crtgame__tag--ko">${project.taglineKo}</p>`}
             <dl class="crtgame__facts">
               <div><dt>TYPE</dt><dd>${project.kind}</dd></div>
               <div><dt>GENRE</dt><dd>${project.genre}</dd></div>
               <div><dt>STATUS</dt><dd>${STATE_LABEL[project.releaseState]}</dd></div>
             </dl>
-            <div class="crtgame__links">${links}<a class="crtgame__full" href="${workHref(project.id)}" data-crt-open>작업대 열어 보기 <span aria-hidden="true">↗</span></a></div>
+            <div class="crtgame__links">${links}<a class="crtgame__full" href="${workHref(project.id)}" data-crt-open>${L('작업대 열어 보기', 'Open its workbench')} <span aria-hidden="true">↗</span></a></div>
           </div>
         </div>
       </div>`
@@ -714,8 +716,8 @@ export class Panels {
            <p class="tvset__ch" data-tv-ch aria-live="polite"></p>
            <div class="tvset__view" data-tv-view></div>`, 'data-tv-screen')}
         ${Panels.#region(parts['knobs']!, 'tvset__knobs', `
-           <button class="tvset__knob" type="button" data-tv-prev aria-label="이전 채널"><span aria-hidden="true">‹</span></button>
-           <button class="tvset__knob" type="button" data-tv-next aria-label="다음 채널"><span aria-hidden="true">›</span></button>`)}
+           <button class="tvset__knob" type="button" data-tv-prev aria-label="${L('이전 채널', 'Previous channel')}"><span aria-hidden="true">‹</span></button>
+           <button class="tvset__knob" type="button" data-tv-next aria-label="${L('다음 채널', 'Next channel')}"><span aria-hidden="true">›</span></button>`)}
         ${Panels.#region(parts['bezel']!, 'tvset__dial', CHANNELS.map((c, i) =>
           `<button class="tvset__num" type="button" data-tv-go="${i}" aria-label="${c.number} ${c.name}">${c.number.slice(2)}</button>`).join(''))}`,
       ),
@@ -769,7 +771,7 @@ export class Panels {
           ? `<div class="tvcontact"><p class="tvrow__brand">EUNGARAGE</p>${rows.map((r) => `<div class="tvrow">
                <span class="tvrow__label">${r.label}</span>
                <a class="tvrow__value" href="${r.href}">${r.value}</a>
-               <button class="tvrow__copy" type="button" data-copy="${r.value}" aria-label="${r.label} 복사">COPY</button>
+               <button class="tvrow__copy" type="button" data-copy="${r.value}" aria-label="${L(`${r.label} 복사`, `Copy ${r.label}`)}">COPY</button>
              </div>`).join('')}<a class="tvrow__more" href="./studio.html">STUDIO <span aria-hidden="true">↗</span></a></div>`
           : '<p class="tvrow__none">NO SIGNAL</p>'
         for (const btn of view.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
@@ -821,8 +823,9 @@ export class Panels {
    * visitor does, with the dots.
    */
   #tvProgramme(view: HTMLElement, prog: { readonly work: string; readonly frames: readonly TvFrame[] }): void {
-    const p = PROJECTS.find((x) => x.id === prog.work)
-    if (!p) return
+    const found = PROJECTS.find((x) => x.id === prog.work)
+    if (!found) return
+    const p = localize(found)
     const frames = prog.frames.filter((f) => f.src)
     view.innerHTML = `<div class="tvwork" data-tv-work="${p.id}" style="--accent:${p.accent}">
         <div class="tvwork__frames" data-tv-frames></div>
@@ -831,8 +834,8 @@ export class Panels {
           <span class="tvwork__meta">${esc(p.genre)} · ${STATE_LABEL[p.releaseState]}</span>
           <a class="tvwork__go" href="${workHref(p.id)}" data-tv-view-project>VIEW PROJECT <span aria-hidden="true">›</span></a>
         </div>
-        ${frames.length > 1 ? `<div class="tvwork__dots" role="group" aria-label="장면">${frames.map((f, i) =>
-          `<button class="tvwork__dot" type="button" data-tv-frame="${i}" aria-label="${esc(f.caption || `장면 ${i + 1}`)}"></button>`).join('')}</div>` : ''}
+        ${frames.length > 1 ? `<div class="tvwork__dots" role="group" aria-label="${L('장면', 'Scenes')}">${frames.map((f, i) =>
+          `<button class="tvwork__dot" type="button" data-tv-frame="${i}" aria-label="${esc(f.caption || L(`장면 ${i + 1}`, `Scene ${i + 1}`))}"></button>`).join('')}</div>` : ''}
       </div>`
     const host = view.querySelector<HTMLElement>('[data-tv-frames]')!
     let at = -1
@@ -890,13 +893,13 @@ export class Panels {
         ${Panels.#region(parts['dial']!, 'radio__dial', `
            <span class="radio__needle" data-radio-needle aria-hidden="true"></span>
            <span class="radio__glow" aria-hidden="true"></span>`)}
-        <div class="radio__stations" role="radiogroup" aria-label="방송국" style="left:${(parts['grille']!.x + 0.05) * 100}%;width:${(parts['grille']!.w - 0.1) * 100}%;bottom:${(1 - (parts['dial']!.y - 0.075)) * 100}%">
+        <div class="radio__stations" role="radiogroup" aria-label="${L('방송국', 'Stations')}" style="left:${(parts['grille']!.x + 0.05) * 100}%;width:${(parts['grille']!.w - 0.1) * 100}%;bottom:${(1 - (parts['dial']!.y - 0.075)) * 100}%">
           ${STATIONS.map((st, i) => `<button class="radio__st" type="button" role="radio" aria-checked="false" data-station="${i}"><b>${st.freq}</b><span>${st.name}</span></button>`).join('')}
         </div>
         ${Panels.#region(parts['left']!, 'radio__knob radio__knob--power', `
-           <button class="radio__power" type="button" data-radio-power aria-pressed="false" aria-label="소리 켜기"><span class="radio__mark" aria-hidden="true"></span></button>`)}
+           <button class="radio__power" type="button" data-radio-power aria-pressed="false" aria-label="${L('소리 켜기', 'Turn sound on')}"><span class="radio__mark" aria-hidden="true"></span></button>`)}
         ${Panels.#region(parts['right']!, 'radio__knob radio__knob--tune', `
-           <button class="radio__next" type="button" data-radio-next aria-label="다음 방송국"><span class="radio__mark" aria-hidden="true"></span></button>`)}
+           <button class="radio__next" type="button" data-radio-next aria-label="${L('다음 방송국', 'Next station')}"><span class="radio__mark" aria-hidden="true"></span></button>`)}
         <p class="radio__talk" data-radio-talk></p>`,
       ),
       { id: 'radio', def },
@@ -916,7 +919,7 @@ export class Panels {
     const paint = (): void => {
       const on = audio.radioOn
       power.setAttribute('aria-pressed', String(on))
-      power.setAttribute('aria-label', on ? '라디오 끄기' : '라디오 켜기')
+      power.setAttribute('aria-label', on ? L('라디오 끄기', 'Turn the radio off') : L('라디오 켜기', 'Turn the radio on'))
       radio.dataset['on'] = String(on)
       const st = STATIONS[this.#station]
       radio.dataset['station'] = st?.id ?? ''
@@ -997,7 +1000,7 @@ export class Panels {
          </li>`
     this.#show(
       'fridge',
-      '오늘의 냉장고',
+      L('오늘의 냉장고', 'Today’s fridge'),
       Panels.#furniture('fridge', def, `
         ${Panels.#region(def.surface, 'prop__surface fridge fridge__inside', `
            <div class="fridge__light" aria-hidden="true"></div>
@@ -1043,13 +1046,13 @@ export class Panels {
       save.update((d) => { d.easterEggs.push(`news:${news.id}`) })
       this.#show(
         'parcel',
-        '택배',
+        L('택배', 'Parcel'),
         `<div class="prop prop--parcel delivery" data-prop="parcel" data-delivery="news:${esc(news.id)}">
            <div class="delivery__out delivery__out--news">
              <span class="delivery__date">${esc(news.date)}</span>
              <b class="delivery__name">${esc(news.title)}</b>
              <span class="delivery__note">${esc(news.body)}</span>
-             ${news.href ? `<a class="delivery__go" href="${news.href}">보러 가기 <span aria-hidden="true">›</span></a>` : ''}
+             ${news.href ? `<a class="delivery__go" href="${news.href}">${L('보러 가기', 'Go and see')} <span aria-hidden="true">›</span></a>` : ''}
            </div>
            <span class="delivery__tail" aria-hidden="true"></span>
          </div>`,
@@ -1060,7 +1063,7 @@ export class Panels {
     const got = this.#draw('parcel')
     this.#show(
       'parcel',
-      '택배',
+      L('택배', 'Parcel'),
       `<div class="prop prop--parcel delivery" data-prop="parcel" data-delivery="${got?.id ?? ''}">
          ${got ? `<div class="delivery__out">
            ${got.asset ? `<img class="delivery__thing" src="${got.asset}" alt="" decoding="async">` : ''}
@@ -1093,14 +1096,14 @@ export class Panels {
     ).join('')
     this.#show(
       'cabinet',
-      '캐비닛',
+      L('캐비닛', 'Cabinet'),
       Panels.#furniture('cabinet', def, `
         ${Panels.#region(parts['doors']!, 'drawer drawer__folder', `
-           <p class="drawer__label">사건 파일 · LIMINAL</p>
+           <p class="drawer__label">${L('사건 파일 · LIMINAL', 'Case file · LIMINAL')}</p>
            <ul class="drawer__files"><li class="file file--case"><button class="file__tab file__tab--case" type="button" data-case-file>
              <span class="file__name">「${esc(LIMINAL_CASE_FILE.title)}」</span><span class="file__go" aria-hidden="true">›</span>
            </button></li></ul>
-           <p class="drawer__label">서류철 · 고객지원과 약관</p>
+           <p class="drawer__label">${L('서류철 · 고객지원과 약관', 'Folder · support and terms')}</p>
            <ul class="drawer__files">${files}</ul>`, 'data-drawer')}
         ${Panels.#slice(def, parts['drawer']!, 'drawer__pull', 'data-cabinet-drawer')}
         ${Panels.#region(def.surface, 'prop__surface drawer__lift', paper ? `
@@ -1144,7 +1147,7 @@ export class Panels {
     const items = CABINET_ITEMS
     this.#show(
       'shelf',
-      '작업 기록 진열장',
+      L('작업 기록 진열장', 'Work records display shelf'),
       Panels.#furniture('shelf', def, `
         <div class="cab" data-cabinet>
           ${items.map((i) => `<button class="cab__spot" type="button" data-cab="${i.id}" data-shelf="${i.shelf}"
@@ -1158,9 +1161,9 @@ export class Panels {
             <p class="cab__note" data-cab-note></p>
             <div class="cab__extra" data-cab-extra></div>
             <div class="cab__foot">
-              <button class="cab__step" type="button" data-cab-step="-1" aria-label="앞의 것">‹</button>
+              <button class="cab__step" type="button" data-cab-step="-1" aria-label="${L('앞의 것', 'Previous')}">‹</button>
               <span class="cab__count" data-cab-count></span>
-              <button class="cab__step" type="button" data-cab-step="1" aria-label="다음 것">›</button>
+              <button class="cab__step" type="button" data-cab-step="1" aria-label="${L('다음 것', 'Next')}">›</button>
               <button class="cab__go" type="button" data-cab-go hidden></button>
             </div>
           </div>
@@ -1180,14 +1183,14 @@ export class Panels {
         b.setAttribute('aria-pressed', String(n === at))
       })
       const project = item.projectId ? PROJECTS.find((p) => p.id === item.projectId) : undefined
-      card.querySelector('[data-cab-project]')!.textContent = project ? project.title : 'EUNGARAGE · 작업 기록'
+      card.querySelector('[data-cab-project]')!.textContent = project ? project.title : L('EUNGARAGE · 작업 기록', 'EUNGARAGE · work records')
       card.querySelector('[data-cab-title]')!.textContent = item.title
       card.querySelector('[data-cab-note]')!.textContent = item.note
       card.querySelector('[data-cab-extra]')!.innerHTML = Panels.#cabinetExtra(item)
       card.querySelector('[data-cab-count]')!.textContent = `${at + 1} / ${items.length}`
       // Where the thing leads: the work's own page on the PC, or the bench.
       go.hidden = !project && item.id !== 'drawer-tools'
-      go.textContent = project ? 'PC에서 자세히 보기 ›' : '작업대 보기 ›'
+      go.textContent = project ? L('PC에서 자세히 보기 ›', 'More on the PC ›') : L('작업대 보기 ›', 'See the workbench ›')
       go.dataset['to'] = project ? project.id : 'workbench'
       card.hidden = false
     }
@@ -1235,7 +1238,7 @@ export class Panels {
     const newest = [...WORKBENCH_ENTRIES].sort((a, b) => b.date.localeCompare(a.date))
     if (item.id === 'drawer-tools') {
       const w = newest[0]
-      return w ? `<span class="cab__record">가장 최근 기록 · ${w.date} · ${esc(w.title)} <code>${w.commit}</code></span>` : ''
+      return w ? `<span class="cab__record">${L('가장 최근 기록', 'Latest record')} · ${w.date} · ${esc(w.title)} <code>${w.commit}</code></span>` : ''
     }
     if (item.id === 'drawer-records') {
       return `<span class="cab__photos">${newest.filter((w) => w.asset).slice(0, 3).map((w) => `
@@ -1253,7 +1256,7 @@ export class Panels {
     const parts = def.parts!
     this.#show(
       'bench',
-      '작업대 · WIP',
+      L('작업대 · WIP', 'Workbench · WIP'),
       Panels.#furniture('workbench', def, `
         <div class="bench2" data-bench data-piece="${piece?.id ?? ''}">
           ${piece ? Panels.#region(parts['board']!, 'bench2__photo', `
@@ -1266,13 +1269,13 @@ export class Panels {
              <code class="bench2__commit">${piece.commit}</code>`) : ''}
           ${Panels.#region(parts['matLeft']!, 'bench bench--mat', `
              <button class="bench__car" type="button" data-bench-car aria-pressed="false"
-                     aria-label="조립 중인 장난감 자동차. 누르면 뚜껑을 닫습니다">
+                     aria-label="${L('조립 중인 장난감 자동차. 누르면 뚜껑을 닫습니다', 'A toy car being put together. Press to close its lid')}">
                <img data-state="open" src="${ART}/prop_toycar_open.webp" alt="" decoding="async">
                <img data-state="closed" src="${ART}/prop_toycar_closed.webp" alt="" decoding="async">
              </button>`, 'data-bench-props')}
           ${Panels.#region(parts['matRight']!, 'bench bench--tray', `
              <img class="bench__tray" src="${ART}/prop_parts_tray.webp" alt="" decoding="async">
-             <p class="bench__note" data-bench-note>태엽 자동차. 뚜껑 열고 기어 맞추는 중.</p>`)}
+             <p class="bench__note" data-bench-note>${L('태엽 자동차. 뚜껑 열고 기어 맞추는 중.', 'A wind-up car. Lid open, gears being fitted.')}</p>`)}
         </div>`,
       ),
       { id: 'workbench', def },
@@ -1283,7 +1286,7 @@ export class Panels {
       const done = !car.classList.contains('is-done')
       car.classList.toggle('is-done', done)
       car.setAttribute('aria-pressed', String(done))
-      if (note) note.textContent = done ? '닫았다. 남은 부품은 못 본 걸로.' : '태엽 자동차. 뚜껑 열고 기어 맞추는 중.'
+      if (note) note.textContent = done ? L('닫았다. 남은 부품은 못 본 걸로.', 'Closed. The spare parts? Never saw them.') : L('태엽 자동차. 뚜껑 열고 기어 맞추는 중.', 'A wind-up car. Lid open, gears being fitted.')
     })
   }
 
@@ -1304,11 +1307,11 @@ export class Panels {
     const parts = def.parts!
     this.#show(
       'door',
-      '바깥문',
+      L('바깥문', 'Outside door'),
       Panels.#furniture('outside-door', def, `
         ${Panels.#region(def.surface, 'prop__surface dark', `
-           <p class="dark__line">${tried ? '밖에서 여전히 작은 불빛이 움직인다.' : '문틈으로 밤공기가 들어온다.'}</p>
-           <p class="dark__sub">차고 뒤 놀이터로</p>`, 'data-dark data-outside-door')}
+           <p class="dark__line">${tried ? L('밖에서 여전히 작은 불빛이 움직인다.', 'Outside, a small light is still moving.') : L('문틈으로 밤공기가 들어온다.', 'Night air comes in through the gap in the door.')}</p>
+           <p class="dark__sub">${L('차고 뒤 놀이터로', 'To the playground behind the garage')}</p>`, 'data-dark data-outside-door')}
         ${Panels.#slice(def, parts['leaf']!, 'door__leaf', 'data-door-leaf')}`,
       ),
       { id: 'outside-door', def },
@@ -1334,9 +1337,9 @@ export class Panels {
     if (!def) return
     // What each building is, in a line, while its sign lights up (WORLD 2.1).
     const LINES: Partial<Record<PlaceId, string>> = {
-      'poko-office': '포코가 뒤돌아 있는 동안, 요미는 몰래…',
-      'snack-stall': '누가 뭘 시켰는지, 30초 안에.',
-      'parcel-office': '모모가 택배를 들고 불 켜진 문까지.',
+      'poko-office': L('포코가 뒤돌아 있는 동안, 요미는 몰래…', 'While POKO has their back turned, YOMI sneaks…'),
+      'snack-stall': L('누가 뭘 시켰는지, 30초 안에.', 'Who ordered what — in 30 seconds.'),
+      'parcel-office': L('모모가 택배를 들고 불 켜진 문까지.', 'MOMO carries the parcels to the lit door.'),
     }
     this.#show(
       'place',
@@ -1345,7 +1348,7 @@ export class Panels {
         ${Panels.#region(def.surface, 'prop__surface place', `
            <p class="place__name">${esc(place.label)}</p>
            <p class="place__line">${esc(LINES[place.id] ?? '')}</p>
-           <button class="place__enter" type="button" data-place-enter>들어가기</button>`, `data-place-surface="${place.id}"`)}`,
+           <button class="place__enter" type="button" data-place-enter>${L('들어가기', 'Go in')}</button>`, `data-place-surface="${place.id}"`)}`,
         'prop--place'),
       { id: place.id, def },
     )
@@ -1365,7 +1368,7 @@ export class Panels {
       place.label,
       Panels.#furniture(place.id, def, `
         ${Panels.#region(def.surface, 'prop__surface sign', SIGNPOST_ARMS.map((a) =>
-          `<button class="sign__arm" type="button" data-sign-arm="${a.place}" aria-label="${esc(a.text)} 쪽"><span aria-hidden="true">${esc(a.text)} →</span></button>`).join(''), 'data-signpost')}`,
+          `<button class="sign__arm" type="button" data-sign-arm="${a.place}" aria-label="${esc(L(`${a.text} 쪽`, `Towards ${a.text}`))}"><span aria-hidden="true">${esc(a.text)} →</span></button>`).join(''), 'data-signpost')}`,
         'prop--place'),
       { id: place.id, def },
     )
@@ -1382,7 +1385,7 @@ export class Panels {
       place.label,
       Panels.#furniture(place.id, def, `
         ${Panels.#region(def.surface, 'prop__surface musicbox', `
-           <p class="musicbox__line">태엽은 감겨 있다. 아주 작게 돈다.</p>`, 'data-musicbox')}`,
+           <p class="musicbox__line">${L('태엽은 감겨 있다. 아주 작게 돈다.', 'It is wound up. It turns, very softly.')}</p>`, 'data-musicbox')}`,
         'prop--archive'),
       { id: place.id, def },
     )
@@ -1409,7 +1412,7 @@ export class Panels {
            <p class="memory__note memory__note--memo" data-memory="${memo.id}">${esc(memo.text)}
              <span class="memory__by">— ${MEMO_AUTHOR[memo.by]}</span>
              <span class="memory__when">${esc(memo.date)} · ${esc(memo.commit)}</span></p>` : `
-           <p class="memory__note">상자는 비어 있다.</p>`, 'data-memorybox')}`,
+           <p class="memory__note">${L('상자는 비어 있다.', 'The box is empty.')}</p>`, 'data-memorybox')}`,
         'prop--archive'),
       { id: place.id, def },
     )
@@ -1427,7 +1430,7 @@ export class Panels {
   openPolaroids(place: ArchivePlace, photos: readonly Polaroid[] = POLAROIDS): void {
     const n = photos.length
     const cards = photos.map((p, i) => {
-      const name = p.title ?? `사진 ${i + 1}`
+      const name = p.title ?? L(`사진 ${i + 1}`, `Photo ${i + 1}`)
       return `<button class="polaroid" type="button" data-polaroid="${i}" style="--i:${i}"
                 aria-label="${esc(name)}">
                 <span class="polaroid__photo"><img src="${esc(p.src)}" alt="" loading="lazy" decoding="async"></span>
@@ -1439,10 +1442,10 @@ export class Panels {
       place.label,
       `<div class="album" data-album data-count="${n}">
          <div class="album__table" data-album-table>
-           ${n ? cards : '<p class="album__empty" data-album-empty>기록이 아직 쌓이는 중입니다</p>'}
+           ${n ? cards : `<p class="album__empty" data-album-empty>${L('기록이 아직 쌓이는 중입니다', 'The record is still being kept')}</p>`}
          </div>
          <div class="album__view" data-album-view hidden>
-           <button class="album__nav album__nav--prev" type="button" data-album-prev aria-label="이전 사진"><span aria-hidden="true">‹</span></button>
+           <button class="album__nav album__nav--prev" type="button" data-album-prev aria-label="${L('이전 사진', 'Previous photo')}"><span aria-hidden="true">‹</span></button>
            <figure class="polaroid polaroid--big" data-album-card>
              <span class="polaroid__photo"><img data-album-img alt="" decoding="async"></span>
              <figcaption class="polaroid__cap">
@@ -1451,9 +1454,9 @@ export class Panels {
                <small class="album__date" data-album-date></small>
              </figcaption>
            </figure>
-           <button class="album__nav album__nav--next" type="button" data-album-next aria-label="다음 사진"><span aria-hidden="true">›</span></button>
+           <button class="album__nav album__nav--next" type="button" data-album-next aria-label="${L('다음 사진', 'Next photo')}"><span aria-hidden="true">›</span></button>
            <p class="album__count" data-album-count aria-live="polite"></p>
-           <button class="album__back" type="button" data-album-back>테이블로</button>
+           <button class="album__back" type="button" data-album-back>${L('테이블로', 'Back to the table')}</button>
          </div>
        </div>`,
     )
@@ -1471,7 +1474,7 @@ export class Panels {
       at = ((i % n) + n) % n
       const p = photos[at]!
       img.src = fullOf(p)
-      img.alt = p.title ?? `사진 ${at + 1}`
+      img.alt = p.title ?? L(`사진 ${at + 1}`, `Photo ${at + 1}`)
       title.textContent = p.title ?? ''
       title.hidden = !p.title
       note.textContent = p.note ?? ''
@@ -1541,7 +1544,8 @@ export class Panels {
   }
 
   // ── A piece off the wall: the picture comes forward, and it is the whole thing
-  openPoster(project: ProjectConfig): void {
+  openPoster(raw: ProjectConfig): void {
+    const project = localize(raw)
     this.#touch(`poster-${project.id}`)
     const piece = artworkFor(project.id)
     const shot = piece
@@ -1558,7 +1562,7 @@ export class Panels {
            <figcaption class="view__cap">
              <b>${project.title}</b>
              <span>${project.taglineKo}</span>
-             <button class="wall__go" type="button" data-poster-go>PC에서 자세히 보기 <span aria-hidden="true">›</span></button>
+             <button class="wall__go" type="button" data-poster-go>${L('PC에서 자세히 보기', 'More on the PC')} <span aria-hidden="true">›</span></button>
            </figcaption>
          </figure>
        </div>`,
