@@ -246,6 +246,7 @@ const CREW_STICKER: Readonly<Record<string, StickerId>> = {
 }
 import { spritesFor } from '@/data/sprites'
 import type { WorldLayout, WorldObject } from '@/types/world'
+import { L } from '@/systems/i18n'
 
 export interface GarageHandle {
   /** Everybody in the room. */
@@ -1468,7 +1469,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
     }
     const hint = document.createElement('p')
     hint.className = 'garage__hint'
-    hint.textContent = '반짝이는 물건을 눌러보세요.'
+    hint.textContent = L('반짝이는 물건을 눌러보세요.', 'Tap the things that sparkle.')
     scene.append(hint)
     requestAnimationFrame(() => hint.classList.add('is-in'))
     const beckoning = BECKON.map((id) => roomEl.querySelector<HTMLElement>(`[data-object="${id}"]`)).filter((el): el is HTMLElement => !!el)
@@ -1528,7 +1529,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
       el.dataset['secret'] = state.unlocked ? 'unlocked' : 'locked'
       el.dataset['stars'] = String(state.have)
       el.classList.toggle('is-unlocked', state.unlocked)
-      el.setAttribute('aria-label', state.unlocked ? '비밀문 · 열림' : `비밀문 · 별 ${state.have}/${state.need}`)
+      el.setAttribute('aria-label', state.unlocked ? L('비밀문 · 열림', 'Secret door · open') : L(`비밀문 · 별 ${state.have}/${state.need}`, `Secret door · stars ${state.have}/${state.need}`))
       // The sockets: as many lit as there are stars. A star that is new
       // since the room last looked comes on with a little light of its
       // own; the ones already there simply are.

@@ -6,7 +6,7 @@
  * errors for us, so the boundary is explicit.
  */
 import { flags } from '@/systems/flags'
-import { applyStaticI18n, lang, setLang } from '@/systems/i18n'
+import { L, applyStaticI18n, lang, setLang } from '@/systems/i18n'
 import { log } from '@/systems/log'
 import { clock } from '@/systems/clock'
 import { installVisibilityGate } from '@/systems/tick'
@@ -204,6 +204,6 @@ function useEntrance2(): void {
   const enter = document.querySelector<HTMLElement>('[data-alley-enter]')
   if (enter) enter.innerHTML = '<span aria-hidden="true">♡</span> OPEN THE GARAGE <span aria-hidden="true">♡</span>'
   const line = document.querySelector<HTMLElement>('[data-alley-tagline]')
-  if (line) line.innerHTML = '<span class="alley__tagline-en" lang="en">Little Garage, Big Worlds.</span>낮에는 평범한 차고, 밤에는 세계를 만드는 곳'
+  if (line) line.innerHTML = `<span class="alley__tagline-en" lang="en">Little Garage, Big Worlds.</span>${L('낮에는 평범한 차고, 밤에는 세계를 만드는 곳', 'A plain garage by day, a place where worlds are made by night')}`
 }
 

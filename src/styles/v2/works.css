@@ -69,3 +69,5 @@
 :root[data-v2] .work-next{border-top:2px dashed var(--v2-line)}
 :root[data-v2] .work-next a{color:var(--v2-plum);font-family:var(--v2-round);font-weight:900;letter-spacing:.02em}
 :root[data-v2] .work-next__home{padding:0 18px !important;border-radius:999px;background:var(--v2-pink)}
+/* English (KO/EN): the longer kinds sit in the pill with tighter tracking. */
+:root[data-v2][lang="en"] .record__kind{letter-spacing:.05em}

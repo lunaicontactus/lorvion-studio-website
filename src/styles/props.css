@@ -551,3 +551,8 @@
 .hub__head{margin:0 0 8px;font:700 .64rem/1 var(--mono);letter-spacing:.2em;opacity:.7}
 .view__none{display:grid;place-items:center;width:min(60vw,240px);aspect-ratio:2/3;background:repeating-linear-gradient(135deg,#e8dcc5 0 12px,#e0d2b8 12px 24px);font:700 1rem/1 var(--mono);letter-spacing:.16em;color:var(--accent,#8a6f52)}
 .prop--fridge .chill,.prop--fridge .fridge__say{transition:background .18s ease,opacity .2s ease}
+
+/* English (KO/EN): the bench card's words run longer; tighter tracking keeps the note in the card. */
+:root[lang="en"] .prop--workbench .bench2__kind{letter-spacing:.06em}
+:root[lang="en"] .prop--workbench .bench2__title{font-size:1.05em;line-height:1.2}
+:root[lang="en"] .prop--workbench .bench__note{line-height:1.25}

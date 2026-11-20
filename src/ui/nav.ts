@@ -5,6 +5,7 @@
  * locked body scroll in a way that survived the menu closing. Fixed here once,
  * for every page, since all six pages share this markup.
  */
+import { L } from '@/systems/i18n'
 const FOCUSABLE = 'a[href], button:not([disabled])'
 
 export function mountNav(root: ParentNode = document): () => void {
@@ -31,7 +32,7 @@ export function mountNav(root: ParentNode = document): () => void {
       toggle.classList.toggle('open', open)
       links.classList.toggle('open', open)
       toggle.setAttribute('aria-expanded', String(open))
-      toggle.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기')
+      toggle.setAttribute('aria-label', open ? L('메뉴 닫기', 'Close menu') : L('메뉴 열기', 'Open menu'))
       document.body.classList.toggle('is-nav-open', open)
       if (open) links.querySelector<HTMLElement>(FOCUSABLE)?.focus()
     }

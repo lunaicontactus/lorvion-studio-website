@@ -19,6 +19,7 @@ export interface Photo {
   readonly title: string
   readonly titleEn: string
   readonly note?: string
+  readonly noteEn?: string
   readonly date?: string
   readonly thumb: string
   readonly full: string
@@ -36,8 +37,8 @@ export const ALBUMS: readonly { readonly id: PhotoAlbum; readonly ko: string; re
   { id: 'concept', ko: '콘셉트 아트', en: 'Concept art', glyph: '🎨' },
 ]
 
-const SHOTS: readonly Photo[] = PROJECTS.flatMap((p) => p.gallery.map((g) => ({
-  id: `shot-${p.id}-${g.name}`, album: 'games' as const, title: `${p.title} · ${g.caption}`, titleEn: p.title,
+const SHOTS: readonly Photo[] = PROJECTS.flatMap((p) => p.gallery.map((g, i) => ({
+  id: `shot-${p.id}-${g.name}`, album: 'games' as const, title: `${p.title} · ${g.caption}`, titleEn: `${p.title} · ${p.en.gallery[i] ?? g.caption}`,
   thumb: workPicture(p.id, g.name, 'thumb'), full: workPicture(p.id, g.name, 'full'), w: g.w, h: g.h, href: `/works/${p.id}.html`,
 })))
 
@@ -62,7 +63,7 @@ const GARAGE: readonly Photo[] = [
 ]
 
 const fromArchive = (album: PhotoAlbum, e: ArchivePicture): Photo => ({
-  id: e.id, album, title: e.title, titleEn: e.title, ...(e.note ? { note: e.note } : {}), ...(e.date ? { date: e.date } : {}),
+  id: e.id, album, title: e.title, titleEn: e.titleEn ?? e.title, ...(e.note ? { note: e.note } : {}), ...(e.noteEn ? { noteEn: e.noteEn } : {}), ...(e.date ? { date: e.date } : {}),
   thumb: e.thumb, full: e.full, w: e.w, h: e.h, ...(e.projectId ? { href: `/works/${e.projectId}.html` } : {}),
 })
 const pictures = PUBLIC_ARCHIVE.filter((e): e is ArchivePicture => e.kind === 'picture')

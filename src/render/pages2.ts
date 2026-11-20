@@ -121,8 +121,8 @@ export function diaryHtml(): string {
           </summary>
           <div class="diary-note__page">
             ${body.map((b) => `<p>${esc(b)}</p>`).join('')}
-            ${e.image ? `<img src="${e.image.src}" alt="${esc(e.image.alt)}" width="${e.image.w}" height="${e.image.h}" loading="lazy" decoding="async">` : ''}
-            ${e.link ? `<p class="link-list"><a href="${e.link.href}">${esc(e.link.label)} <span aria-hidden="true">→</span></a></p>` : ''}
+            ${e.image ? `<img src="${e.image.src}" alt="${esc(isEn && e.image.altEn ? e.image.altEn : e.image.alt)}" width="${e.image.w}" height="${e.image.h}" loading="lazy" decoding="async">` : ''}
+            ${e.link ? `<p class="link-list"><a href="${e.link.href}">${esc(isEn && e.link.labelEn ? e.link.labelEn : e.link.label)} <span aria-hidden="true">→</span></a></p>` : ''}
             <p class="diary-note__by">— ${esc(who(e.by))}</p>
             <nav class="dy-pager" aria-label="${L('다른 글', 'Other entries')}">
               ${older ? `<a href="#${older.id}" data-dy-go="${older.id}">← ${L('이전 글', 'Older')}</a>` : '<span></span>'}
@@ -187,23 +187,23 @@ export function radioHtml(): string {
   const mmss = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
   return `
     <div class="cassette" data-cassette>
-      <img class="cassette__dj" src="/assets/images/crew-mochi/yomi/yomi_portrait.webp" alt="요미, 카세트 플레이어를 든 모습" width="140" height="140" loading="lazy" decoding="async">
+      <img class="cassette__dj" src="/assets/images/crew-mochi/yomi/yomi_portrait.webp" alt="${L('요미, 카세트 플레이어를 든 모습', 'YOMI, holding a cassette player')}" width="140" height="140" loading="lazy" decoding="async">
       <div class="cassette__body">
-        <p class="cassette__label">EUNGARAGE RADIO <span>· DJ 요미</span></p>
-        <p class="cassette__now" data-radio-now aria-live="polite">재생 버튼을 눌러 주세요</p>
+        <p class="cassette__label">EUNGARAGE RADIO <span>· DJ ${L('요미', 'YOMI')}</span></p>
+        <p class="cassette__now" data-radio-now aria-live="polite">${L('재생 버튼을 눌러 주세요', 'Press play')}</p>
         <div class="cassette__reels" aria-hidden="true"><i></i><i></i></div>
-        <div class="cassette__bar"><input type="range" min="0" max="1000" value="0" step="1" data-radio-seek aria-label="재생 위치"><span data-radio-time>0:00 / 0:00</span></div>
+        <div class="cassette__bar"><input type="range" min="0" max="1000" value="0" step="1" data-radio-seek aria-label="${L('재생 위치', 'Position')}"><span data-radio-time>0:00 / 0:00</span></div>
         <div class="cassette__keys">
-          <button type="button" data-radio="prev" aria-label="이전 곡">⏮</button>
-          <button type="button" data-radio="play" aria-label="재생" aria-pressed="false">▶</button>
-          <button type="button" data-radio="next" aria-label="다음 곡">⏭</button>
-          <button type="button" data-radio="mute" aria-label="음소거" aria-pressed="false">🔈</button>
-          <label class="cassette__vol"><span class="visually-hidden">볼륨</span><input type="range" min="0" max="100" value="60" data-radio-vol aria-label="볼륨"></label>
+          <button type="button" data-radio="prev" aria-label="${L('이전 곡', 'Previous song')}">⏮</button>
+          <button type="button" data-radio="play" aria-label="${L('재생', 'Play')}" aria-pressed="false">▶</button>
+          <button type="button" data-radio="next" aria-label="${L('다음 곡', 'Next song')}">⏭</button>
+          <button type="button" data-radio="mute" aria-label="${L('음소거', 'Mute')}" aria-pressed="false">🔈</button>
+          <label class="cassette__vol"><span class="visually-hidden">${L('볼륨', 'Volume')}</span><input type="range" min="0" max="100" value="60" data-radio-vol aria-label="${L('볼륨', 'Volume')}"></label>
         </div>
       </div>
     </div>
     <ol class="playlist" data-playlist>${tracks.map((t, i) => `
-      <li><button type="button" data-track="${i}" data-src="${t.src}"><b>${esc(t.title)}</b><span>${esc(t.note)}</span><time>${mmss(t.length)}</time></button></li>`).join('')}
+      <li><button type="button" data-track="${i}" data-src="${t.src}"><b>${esc(isEn ? t.titleEn : t.title)}</b><span>${esc(isEn ? t.noteEn : t.note)}</span><time>${mmss(t.length)}</time></button></li>`).join('')}
     </ol>
-    <p class="radio-note">임레븐의 목소리 코너는 아직 녹음이 없어 비어 있어요. 녹음이 생기면 여기에 열어 둘게요.</p>`
+    <p class="radio-note">${L('임레븐의 목소리 코너는 아직 녹음이 없어 비어 있어요. 녹음이 생기면 여기에 열어 둘게요.', 'REVEN’s voice corner is empty: there are no recordings yet. When there are, it will open here.')}</p>`
 }

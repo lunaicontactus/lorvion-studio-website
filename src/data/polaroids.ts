@@ -18,6 +18,7 @@
  * title means the photo alone, no date means no date line. An empty list is
  * fine too — the table says the record is still being kept, and that is all.
  */
+import { L } from '@/systems/i18n'
 export type PolaroidCategory = 'draft' | 'try' | 'working'
 
 export interface Polaroid {
@@ -45,15 +46,15 @@ const S = '/assets/images/archive/secret'
 /** From the crew's rebuild (assets/crew-reboot, its GENERATION_LOG and NECK_COMPRESSION). */
 const KEPT: readonly Polaroid[] = [
   { id: 'momo-redesign', src: `${S}/momo-redesign-thumb.webp`, category: 'draft', date: '2026.09.12',
-    title: '다시 그리다 그만둔 모모', note: '머리를 줄였더니 귀가 같이 작아지고 털이 매끈해졌다. 원래 그림을 지키기로 했다.' },
+    title: L('다시 그리다 그만둔 모모', 'MOMO, redrawn and then given up'), note: L('머리를 줄였더니 귀가 같이 작아지고 털이 매끈해졌다. 원래 그림을 지키기로 했다.', 'Shrinking the head shrank the ears with it and made the fur smooth. We decided to keep the original art.') },
   { id: 'momo-shortpile', src: `${S}/momo-shortpile-thumb.webp`, category: 'try', date: '2026.09.13',
-    title: '짧은 털 시험', note: '긴 털은 입체로 옮기면 조각조각 떠다녔다. 이 시험 뒤로 다섯 모두 짧고 촘촘한 털.' },
+    title: L('짧은 털 시험', 'A short-fur test'), note: L('긴 털은 입체로 옮기면 조각조각 떠다녔다. 이 시험 뒤로 다섯 모두 짧고 촘촘한 털.', 'Long fur came apart into floating pieces in 3D. After this test, all five got short, dense fur.') },
   { id: 'momo-ring-views', src: `${S}/momo-ring-views-thumb.webp`, category: 'working', date: '2026.09.13',
-    title: '턱 밑 링, 네 방향', note: '위가 그때, 아래가 링을 뗀 뒤.' },
+    title: L('턱 밑 링, 네 방향', 'The ring under the chin, four directions'), note: L('위가 그때, 아래가 링을 뗀 뒤.', 'Top is then; bottom is after the ring came off.') },
   { id: 'crew-scale-130', src: `${S}/crew-scale-130-thumb.webp`, category: 'working', date: '2026.09.13',
-    title: '차고 크기에서 목 숨기기', note: '차고에 서는 키에서는 목이 길어 보였다. 머리를 몸 쪽으로 내렸다.' },
+    title: L('차고 크기에서 목 숨기기', 'Hiding the neck at garage size'), note: L('차고에 서는 키에서는 목이 길어 보였다. 머리를 몸 쪽으로 내렸다.', 'At the height they stand in the garage, the neck looked long. We lowered the head onto the body.') },
   { id: 'room-before-after', src: `${S}/room-before-after-thumb.webp`, category: 'working', date: '2026.09.13',
-    title: '차고에 세워 본 전과 후', note: '위가 전, 아래가 후. 목을 숨기고 요미의 없던 꼬리를 지웠다.' },
+    title: L('차고에 세워 본 전과 후', 'Before and after, standing in the garage'), note: L('위가 전, 아래가 후. 목을 숨기고 요미의 없던 꼬리를 지웠다.', 'Top is before, bottom is after. The neck hidden, and YOMI’s tail that was never there erased.') },
 ]
 
 export const POLAROIDS: readonly Polaroid[] = [...ADDED, ...KEPT]

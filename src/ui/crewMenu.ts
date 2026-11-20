@@ -9,6 +9,7 @@
  * closing gives focus back to the character.
  */
 import type { CharacterConfig } from '@/types/character'
+import { L } from '@/systems/i18n'
 
 export type CrewAct = 'talk' | 'pet' | 'lift' | 'heart'
 
@@ -32,17 +33,17 @@ export function openCrewMenu(character: CharacterConfig, anchor: HTMLElement, o:
   const menu = document.createElement('div')
   menu.className = 'crew-menu'
   menu.setAttribute('role', 'group')
-  menu.setAttribute('aria-label', `${character.nameKo}와 놀기`)
+  menu.setAttribute('aria-label', L(`${character.nameKo}와 놀기`, `Play with ${character.name}`))
   menu.dataset['crewMenu'] = character.id
   menu.style.setProperty('--accent', character.accent)
   menu.innerHTML = `
-    <p class="crew-menu__name"><b>${character.nameKo}</b> <span>${character.roleKo ?? ''}</span></p>
+    <p class="crew-menu__name"><b>${L(character.nameKo, character.name)}</b> <span>${L(character.roleKo ?? '', character.role ?? '')}</span></p>
     <div class="crew-menu__row">
-      <button type="button" data-act="talk"><span aria-hidden="true">💬</span>말 걸기</button>
-      <button type="button" data-act="pet"><span aria-hidden="true">♡</span>쓰다듬기</button>
-      <button type="button" data-act="lift"><span aria-hidden="true">⇡</span>들어 올리기</button>
-      <button type="button" data-act="heart"><span aria-hidden="true">💗</span>하트 보내기</button>
-      <a href="${o.badgeHref}" data-act="badge"><span aria-hidden="true">🪪</span>사원증 보기</a>
+      <button type="button" data-act="talk"><span aria-hidden="true">💬</span>${L('말 걸기', 'Talk')}</button>
+      <button type="button" data-act="pet"><span aria-hidden="true">♡</span>${L('쓰다듬기', 'Pet')}</button>
+      <button type="button" data-act="lift"><span aria-hidden="true">⇡</span>${L('들어 올리기', 'Pick up')}</button>
+      <button type="button" data-act="heart"><span aria-hidden="true">💗</span>${L('하트 보내기', 'Send a heart')}</button>
+      <a href="${o.badgeHref}" data-act="badge"><span aria-hidden="true">🪪</span>${L('사원증 보기', 'Staff card')}</a>
     </div>`
   document.body.append(menu)
 
