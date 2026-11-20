@@ -226,9 +226,24 @@ export function mountMinihompy(o: MinihompyOptions): () => void {
   document.documentElement.classList.add('is-minihompy')
   const unfold = foldNav()
   const offToasts = mountStickerToasts()
-  // Today's stamp, and the shutter sticker for coming in.
-  stickers.stampToday()
-  stickers.award('shutter')
+  // Today's stamp, and the shutter sticker — once the visitor is actually in
+  // (the minihompy is built behind the entrance before the shutter opens).
+  const comeIn = (): void => {
+    stickers.stampToday()
+    stickers.award('shutter')
+  }
+  let inObs: MutationObserver | null = null
+  if (document.body.classList.contains('is-inside')) comeIn()
+  else {
+    inObs = new MutationObserver(() => {
+      if (!document.body.classList.contains('is-inside')) return
+      inObs?.disconnect()
+      inObs = null
+      comeIn()
+      repaintStickers()
+    })
+    inObs.observe(document.body, { attributes: true, attributeFilter: ['class'] })
+  }
   const book = root.querySelector<HTMLDialogElement>('[data-mh-book]')!
   const repaintStickers = (): void => {
     root.querySelector('[data-mh-book-grid]')!.innerHTML = stickerGrid()
@@ -347,6 +362,7 @@ export function mountMinihompy(o: MinihompyOptions): () => void {
 
   return () => {
     gone = true
+    inObs?.disconnect()
     offToasts()
     window.removeEventListener('eungarage:sticker', repaintStickers)
     root.removeEventListener('click', onClick)
