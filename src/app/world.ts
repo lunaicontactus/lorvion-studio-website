@@ -20,7 +20,8 @@ import { ARCHIVE_PROPS, type ArchivePlace } from '@/data/archive'
 import { SECRET_GAMES, acknowledge, secretState, starsAmong } from '@/systems/secret'
 import { allProgress } from '@/games/scores'
 import { GameRunner } from '@/games/runner'
-import { gameById } from '@/games/registry'
+import { ARCADE_GAMES, gameById, isArcadeGame } from '@/games/registry'
+import { L } from '@/systems/i18n'
 import { Panels } from '@/ui/panels'
 import { PixelWipe } from '@/ui/pixelWipe'
 import type { GameDef } from '@/games/types'
@@ -142,7 +143,9 @@ export function mountWorld(): () => void {
   const wait = (ms: number): Promise<void> => new Promise((resolve) => later(resolve, ms))
   const games = new GameRunner(gameRoot, {
     // Leaving a game goes back to wherever it was entered from.
-    exitLabel: () => (outside ? '놀이터로' : '차고로'),
+    exitLabel: () => (outside ? L('놀이터로', 'To the playground') : L('차고로', 'To the garage')),
+    // The arcade machine's menu is over the room: the room holds still under it.
+    onPickerChange: (open) => garage?.setPaused(open || outside || inArchive),
     leave: (close) => wipe.cover('', 420).then(() => {
       close()
       return wait(motion.reduced ? 0 : 160)
@@ -162,6 +165,11 @@ export function mountWorld(): () => void {
         audio.unloop('playground', motion.reduced ? 0 : 500)
         if (track) audio.playWorld(track, 0.24, motion.reduced ? 0 : 900, 'game')
         else audio.stopWorld(motion.reduced ? 0 : 400)
+      } else if (!outside) {
+        // An arcade game, played in the garage (EUNGARAGE 2.0): the room's
+        // own music again — a game with a song of its own stepped it out.
+        audio.stopWorld(motion.reduced ? 0 : 300)
+        if (!inArchive) audio.enterRoom(motion.reduced ? null : { music: 900, after: 200 })
       } else {
         audio.playWorld(PLAYGROUND_MUSIC, 0.3, motion.reduced ? 0 : 1200, 'playground')
         audio.loop('playground', LOOPS.playground, 0.3, motion.reduced ? 0 : 1600)
@@ -221,6 +229,15 @@ export function mountWorld(): () => void {
         break
       case 'shelf':
         panels.openShelf()
+        break
+      case 'arcade':
+        // The arcade machine (EUNGARAGE 2.0): its games as cartridges, over
+        // the room. The room lets go of the thing first, so the menu is the
+        // only thing open.
+        later(() => {
+          interaction.dismiss({ instant: true })
+          games.pick(ARCADE_GAMES)
+        }, motion.reduced ? 0 : 280)
         break
       case 'archive':
         // The door in the bookcase, open: the archive is on the other side
@@ -986,7 +1003,16 @@ export function mountWorld(): () => void {
         // on the PC, which holds the real works only.
         const play = new URLSearchParams(location.search).get('play')
         const def = play ? gameById(play) : undefined
-        if (def) {
+        if (wanted === 'arcade' && !def && !objectById('arcade')) setTimeout(() => games.pick(ARCADE_GAMES), 300)
+        if (def && isArcadeGame(def.id)) {
+          // The arcade's games are played in the garage (EUNGARAGE 2.0): no
+          // trip outside, and leaving one is the room again.
+          const open = (): void => {
+            if (inside && !crossing) games.open(def)
+            else setTimeout(open, 80)
+          }
+          setTimeout(open, 300)
+        } else if (def) {
           // The games live outside (WORLD 2.1): out first, without the
           // ceremony, then straight into the game.
           setTimeout(() => goOutside({ fromHistory: true, instant: true }), 200)

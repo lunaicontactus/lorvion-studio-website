@@ -10,6 +10,7 @@ import { pixelize, mirrored, fromRows, type PixelSprite } from '@/games/pixel/sp
 import { drawText, textWidth } from '@/games/pixel/font'
 import { spritesFor } from '@/data/sprites'
 import { seededRandom } from '@/scenes/npc'
+import { L } from '@/systems/i18n'
 import { FIELD, StarfallRound, starsFor } from '@/games/starfall/round'
 import type { GameDef, GameHost, GameInstance } from '@/games/types'
 import type { GameInputEvent } from '@/games/input'
@@ -30,11 +31,13 @@ const WISH = (): PixelSprite => (wishSprite ??= fromRows([
 
 export const STARFALL_GAME: GameDef = {
   id: 'starfall',
-  title: '별똥별 받기',
-  hint: '하늘에서 별이 떨어져요! 모모를 움직여 받아요. 분홍 소원별은 50점.',
+  title: L('별똥별 받기', 'Starfall Catch'),
+  hint: L('하늘에서 별이 떨어져요! 모모를 움직여 받아요. 분홍 소원별은 50점.', 'Stars are falling! Move Momo to catch them. A pink wish-star is 50 points.'),
   controls: [
-    { keys: '← →', touch: '◀ ▶ 또는 화면 끌기', does: '움직이기' },
+    { keys: L('← → / 마우스 끌기', '← → / drag'), touch: L('◀ ▶ 또는 화면 끌기', '◀ ▶ or drag'), does: L('움직이기', 'Move') },
   ],
+  who: 'momo',
+  skin: 'v2',
   seconds: ROUND,
   holdKeys: [],
   controlKeys: { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' },
@@ -66,10 +69,10 @@ class StarfallGame implements GameInstance {
     this.#pad.className = 'pixel-game__pad pixel-game__pad--controls'
     this.#pad.innerHTML = host.touch
       ? `<span class="pixel-pad__dir">
-           <button type="button" class="pixel-pad__btn" data-control="left" aria-label="왼쪽">◀</button>
-           <button type="button" class="pixel-pad__btn" data-control="right" aria-label="오른쪽">▶</button>
+           <button type="button" class="pixel-pad__btn" data-control="left" aria-label="${L('왼쪽', 'Left')}">◀</button>
+           <button type="button" class="pixel-pad__btn" data-control="right" aria-label="${L('오른쪽', 'Right')}">▶</button>
          </span>`
-      : '<span><kbd>←</kbd><kbd>→</kbd> 움직이기 · 마우스로 끌어도 돼요</span>'
+      : `<span><kbd>←</kbd><kbd>→</kbd> ${L('움직이기 · 마우스로 끌어도 돼요', 'move · or drag with the mouse')}</span>`
     host.root.append(this.#pad)
     void this.#load()
     this.#draw()
@@ -145,7 +148,7 @@ class StarfallGame implements GameInstance {
     this.#host.end({
       score: r.score,
       reason: 'time',
-      detail: `별 ${r.caught}개 · 소원별 ${r.wishes}개`,
+      detail: L(`별 ${r.caught}개 · 소원별 ${r.wishes}개`, `${r.caught} stars · ${r.wishes} wish-stars`),
       stars: starsFor(r.score),
       success: true,
     })

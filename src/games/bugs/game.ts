@@ -6,6 +6,7 @@
  * screen reader as it changes (bug, working code, NUNU's build badge, empty).
  */
 import { seededRandom } from '@/scenes/npc'
+import { L } from '@/systems/i18n'
 import { BugRound, CELLS, starsFor, type Kind } from '@/games/bugs/round'
 import type { GameDef, GameHost, GameInstance } from '@/games/types'
 import type { GameInputEvent } from '@/games/input'
@@ -17,15 +18,25 @@ const ICON: Readonly<Record<Kind, string>> = {
   code: `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="3" fill="#d9f7e9"/><path d="M12 12l-4 4 4 4M20 12l4 4-4 4" stroke="#1d5a40" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 11l-2 10" stroke="#1d5a40" stroke-width="2.2" stroke-linecap="round"/></svg>`,
   build: `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="#ffe99a" stroke="#c99a1e" stroke-width="2"/><path d="M10 16l4 4 8-9" stroke="#2f6b45" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
 }
-const LABEL: Readonly<Record<Kind | 'empty', string>> = { bug: '버그', code: '정상 코드', build: '누누의 빌드 성공 배지', empty: '빈 화면' }
+const LABEL: Readonly<Record<Kind | 'empty', string>> = {
+  bug: L('버그 — 잡으세요!', 'Bug — catch it!'),
+  code: L('정상 코드 — 누르지 마세요', 'Working code — leave it'),
+  build: L('누누의 빌드 성공 배지 — 누르지 마세요', 'Nunu’s build badge — leave it'),
+  empty: L('빈 화면', 'empty screen'),
+}
+/** The word under each thing on its screen, so it is never only a colour. */
+const TAG: Readonly<Record<Kind, string>> = { bug: L('잡아!', 'CATCH!'), code: 'OK', build: 'BUILD ✓' }
 
 export const BUGS_GAME: GameDef = {
   id: 'bugs',
-  title: '김로드의 버그 잡기',
-  hint: '화면에 나타난 버그를 눌러 잡아요. 초록 정상 코드와 노란 빌드 배지는 누르면 안 돼요!',
+  title: L('김로드의 버그 잡기', 'Kim Rod’s Bug Hunt'),
+  hint: L('화면에 나타난 버그를 눌러 잡아요. 초록 정상 코드와 노란 빌드 배지는 누르면 안 돼요!', 'Tap the bugs that pop up on the screens. Never tap the green working code or the yellow build badge!'),
   controls: [
-    { keys: '1–9 / Tab + Enter', touch: '화면 누르기', does: '버그 잡기' },
+    { keys: L('1–9 / 클릭', '1–9 / click'), touch: L('버그 누르기', 'Tap a bug'), does: L('🐞 빨간 버그만 잡기', 'Catch only the red 🐞 bugs') },
+    { keys: L('초록 코드 · 노란 배지', 'Green code · yellow badge'), touch: L('초록 코드 · 노란 배지', 'Green code · yellow badge'), does: L('누르면 감점!', 'Tapping them costs points!') },
   ],
+  who: 'nunu',
+  skin: 'v2',
   seconds: ROUND,
   holdKeys: [],
   controlKeys: Object.fromEntries(Array.from({ length: CELLS }, (_, i) => [String(i + 1), `c${i}`])),
@@ -38,6 +49,7 @@ class BugGame implements GameInstance {
   readonly #grid: HTMLElement
   readonly #cells: HTMLButtonElement[]
   readonly #toast: HTMLElement
+  readonly #legend: HTMLElement
   #running = false
   #ended = false
   #shown: (Kind | null)[] = Array.from({ length: CELLS }, () => null)
@@ -50,8 +62,14 @@ class BugGame implements GameInstance {
     this.#grid = document.createElement('div')
     this.#grid.className = 'bug-game__grid'
     this.#grid.innerHTML = Array.from({ length: CELLS }, (_, i) =>
-      `<button type="button" class="bug-cell" data-control="c${i}" data-cell="${i}" aria-label="${i + 1}번 화면: ${LABEL.empty}"><span class="bug-cell__no" aria-hidden="true">${i + 1}</span><span class="bug-cell__icon"></span></button>`).join('')
-    host.root.append(this.#grid)
+      `<button type="button" class="bug-cell" data-control="c${i}" data-cell="${i}" data-kind="empty" aria-label="${this.#where(i)}: ${LABEL.empty}"><span class="bug-cell__no" aria-hidden="true">${i + 1}</span><span class="bug-cell__icon"></span><span class="bug-cell__tag" aria-hidden="true"></span></button>`).join('')
+    // What to press and what not to, on screen the whole round, not only on
+    // the ready card: the one rule of the game.
+    const legend = document.createElement('p')
+    legend.className = 'bug-game__legend'
+    legend.innerHTML = `<span class="is-yes"><i>${ICON.bug}</i>${L('버그만 잡기!', 'Catch bugs only!')}</span><span class="is-no"><i>${ICON.code}</i><i>${ICON.build}</i>${L('정상 코드·빌드 배지는 그대로', 'Leave working code and badges')}</span>`
+    host.root.append(legend, this.#grid)
+    this.#legend = legend
     this.#cells = [...this.#grid.querySelectorAll<HTMLButtonElement>('.bug-cell')]
     this.#toast = document.createElement('p')
     this.#toast.className = 'bug-game__toast'
@@ -65,6 +83,7 @@ class BugGame implements GameInstance {
   destroy(): void {
     this.#running = false
     this.#grid.remove()
+    this.#legend.remove()
     this.#toast.remove()
   }
 
@@ -75,10 +94,10 @@ class BugGame implements GameInstance {
     const btn = this.#cells[cell]
     if (ev.kind === 'squash') {
       this.#host.sfx('eat_soft', 0.22)
-      this.#flash(btn, 'is-squashed', `+${ev.points}${ev.streak > 2 ? ` · ${ev.streak}연속` : ''}`)
+      this.#flash(btn, 'is-squashed', `+${ev.points}${ev.streak > 2 ? L(` · ${ev.streak}연속`, ` · ${ev.streak} in a row`) : ''}`)
     } else if (ev.kind === 'oops') {
       this.#host.sfx('game_fail', 0.16)
-      this.#flash(btn, 'is-oops', `${ev.points} · ${ev.what === 'build' ? '빌드 배지를 눌렀어!' : '정상 코드였어!'}`)
+      this.#flash(btn, 'is-oops', `${ev.points} · ${ev.what === 'build' ? L('빌드 배지는 누르면 안 돼!', 'Not the build badge!') : L('정상 코드였어! 버그만 잡아요', 'That was working code! Bugs only')}`)
     }
     this.#render()
   }
@@ -103,8 +122,13 @@ class BugGame implements GameInstance {
       const btn = this.#cells[i]!
       btn.dataset['kind'] = kind ?? 'empty'
       btn.querySelector('.bug-cell__icon')!.innerHTML = kind ? ICON[kind] : ''
-      btn.setAttribute('aria-label', `${i + 1}번 화면: ${LABEL[kind ?? 'empty']}`)
+      btn.querySelector('.bug-cell__tag')!.textContent = kind ? TAG[kind] : ''
+      btn.setAttribute('aria-label', `${this.#where(i)}: ${LABEL[kind ?? 'empty']}`)
     }
+  }
+
+  #where(i: number): string {
+    return L(`${i + 1}번 화면`, `Screen ${i + 1}`)
   }
 
   #flash(btn: HTMLButtonElement | undefined, cls: string, text: string): void {
@@ -123,7 +147,7 @@ class BugGame implements GameInstance {
     this.#host.end({
       score: r.score,
       reason: 'time',
-      detail: `버그 ${r.squashed}마리 · 실수 ${r.mistakes}번`,
+      detail: L(`버그 ${r.squashed}마리 · 실수 ${r.mistakes}번`, `${r.squashed} bugs · ${r.mistakes} mistakes`),
       stars: starsFor(r.score),
       success: true,
     })

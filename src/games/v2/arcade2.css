@@ -1,0 +1,290 @@
+/* ── The game shell, EUNGARAGE 2.0 ────────────────────────────────────────
+   Loaded with the first game opened (src/games/runner.ts), never with the
+   page: the site's main stylesheet has a budget (e2e/perf-k.spec.ts).
+
+   1. For every game: the start screen's pictures, the pause button, an
+      overlay that scrolls rather than clips on a small screen.
+   2. The arcade's cartridge look (data-skin="v2"): cream and pastel, a pink
+      check behind, rounded everything — the minihompy's world.
+   3. The crew's five games.
+
+   Contrast (v2): ink #4b3a3f on #fffdf8 11.5:1, soft #6f5b63 on #fffdf8 6.6:1,
+   #9b2a55 on #ffd6e4 6.4:1, #5a1235 on #ffb3d1 8.4:1. */
+
+/* 1 ── Every game ─────────────────────────────────────────────────────── */
+.game__bar{grid-template-columns:minmax(0,1fr) auto auto auto}
+.game__pause[hidden]{display:none}
+.game__pause{background:#4b5bb0;box-shadow:0 0 0 3px var(--ink),0 4px 0 3px #232b66}
+.game__overlay{display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain}
+.game__overlay>*{margin:auto}
+.game__intro{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.game__mark{width:52px;height:52px;border-radius:14px;flex:none}
+.game__who{width:84px;height:84px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+.game__name{flex-basis:100%;margin:0;font:700 1.15rem/1.3 var(--pixel-font);color:#ffd257;text-align:center}
+.game__howto{margin:0;font:700 .7rem/1 var(--pixel-font);letter-spacing:.16em;color:#94b9ea}
+.game__actions .game__btn{flex:1 1 auto}
+@media (max-width:560px),(max-height:560px){
+  .game__card{gap:10px;padding:14px 14px 16px}
+  .game__mark{width:40px;height:40px;border-radius:11px}
+  .game__who{width:60px;height:60px}
+  .game__name{font-size:1rem}
+  .game__hint{font-size:.84rem}
+  .game__bar{gap:8px;padding:6px 8px 6px 10px}
+  .game__hud{gap:10px}
+  .game__btn{min-width:96px}
+}
+@media (max-height:560px){.game__intro .game__name{flex-basis:auto}}
+
+/* 2 ── The arcade's cartridge (data-skin="v2") ───────────────────────── */
+.game-layer[data-skin="v2"]{
+  --v-cream:#fff8ee;--v-ivory:#fffdf8;--v-line:#efd9cc;--v-stitch:#f2b9cc;--v-pink:#ffd6e4;--v-pinkink:#9b2a55;
+  --v-ink:#4b3a3f;--v-soft:#6f5b63;--v-mint:#cdf2e3;--v-sky:#d8ecff;--v-lav:#e7ddff;--v-yellow:#fff1b8;
+  --v-round:"SF Pro Rounded",ui-rounded,"Hiragino Maru Gothic ProN","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+  background:
+    linear-gradient(90deg,rgba(255,182,207,.28) 50%,transparent 50%) 0 0/40px 40px,
+    linear-gradient(rgba(255,182,207,.28) 50%,transparent 50%) 0 0/40px 40px,
+    var(--v-cream);
+}
+.game-layer[data-skin="v2"] .game{
+  --frame:#f2b9cc;--ink:#4b3a3f;--shade:#d77ea3;
+  background:var(--v-ivory);color:var(--v-ink);font-family:var(--v-round);border-radius:28px;
+  box-shadow:0 0 0 3px #f2b9cc,0 0 0 9px #fffdf8,0 0 0 11px #efd9cc,0 18px 44px rgba(150,90,80,.22)}
+.game-layer[data-skin="v2"] .game :focus-visible{outline:3px solid #a3305f;outline-offset:3px}
+.game-layer[data-skin="v2"] .game__bar{background:var(--v-pink);box-shadow:inset 0 -2px 0 #f2b9cc;border-radius:28px 28px 0 0}
+.game-layer[data-skin="v2"] .game__title{font:900 1rem/1.25 var(--v-round);letter-spacing:0;color:var(--v-pinkink);text-shadow:none;white-space:normal;word-break:keep-all}
+.game-layer[data-skin="v2"] .game__hudLabel{font:800 .66rem/1 var(--v-round);letter-spacing:.04em;color:var(--v-soft)}
+.game-layer[data-skin="v2"] .game__hudItem b{font:900 1.2rem/1 var(--v-round);color:var(--v-ink);text-shadow:none}
+.game-layer[data-skin="v2"] .game__quit{border-radius:50%;background:#ffb3d1;color:#5a1235;font:900 1rem/1 var(--v-round);box-shadow:0 3px 0 #d77ea3}
+.game-layer[data-skin="v2"] .game__pause{background:var(--v-lav);color:#4b3a7a;box-shadow:0 3px 0 #b3a2e0}
+.game-layer[data-skin="v2"] .game__quit:active{transform:translateY(2px);box-shadow:0 1px 0 #d77ea3}
+.game-layer[data-skin="v2"] .game__box{background:var(--v-ivory);border-radius:0 0 28px 28px}
+.game-layer[data-skin="v2"] .game__overlay{background:rgba(255,248,238,.9)}
+.game-layer[data-skin="v2"] .game__card{background:var(--v-ivory);border-radius:24px;max-width:480px;
+  box-shadow:0 0 0 2px var(--v-line),0 10px 26px rgba(150,90,80,.14);outline:2px dashed var(--v-stitch);outline-offset:-8px}
+.game-layer[data-skin="v2"] .game__name{font:900 1.25rem/1.3 var(--v-round);color:var(--v-pinkink)}
+.game-layer[data-skin="v2"] .game__who{filter:drop-shadow(0 4px 6px rgba(150,90,80,.2))}
+.game-layer[data-skin="v2"] .game__howto{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--v-mint);color:#24604a;font:900 .74rem/1.2 var(--v-round);letter-spacing:.04em}
+.game-layer[data-skin="v2"] .game__hint{font:700 .95rem/1.6 var(--v-round);color:var(--v-ink);word-break:keep-all}
+.game-layer[data-skin="v2"] .game__controls li{font:700 .86rem/1.35 var(--v-round);color:var(--v-ink);text-align:left}
+.game-layer[data-skin="v2"] .game__controls kbd{border-radius:999px;background:var(--v-yellow);color:#6a4c00;font:900 .76rem/1.1 var(--v-round);box-shadow:0 2px 0 #e7c96a;white-space:nowrap}
+.game-layer[data-skin="v2"] .game__meta{font:800 .78rem/1.5 var(--v-round);letter-spacing:0;color:var(--v-soft)}
+.game-layer[data-skin="v2"] .game__reason{font:800 .95rem/1.5 var(--v-round);color:var(--v-ink)}
+.game-layer[data-skin="v2"] .game__reason b{color:var(--v-pinkink)}
+.game-layer[data-skin="v2"] .game__score b{font:900 3.2rem/1 var(--v-round);color:var(--v-pinkink);text-shadow:0 4px 0 #ffd6e4}
+.game-layer[data-skin="v2"] .game__score span{font-weight:800;color:var(--v-soft)}
+.game-layer[data-skin="v2"] .game__stars{font:900 1.9rem/1 var(--v-round);color:#f1b600;text-shadow:0 2px 0 #fff1b8}
+.game-layer[data-skin="v2"] .game__btn{border-radius:999px;background:var(--v-ivory);color:var(--v-ink);font:900 .95rem/1 var(--v-round);letter-spacing:.02em;
+  box-shadow:0 0 0 2px var(--v-line),0 4px 0 2px var(--v-line)}
+.game-layer[data-skin="v2"] .game__btn--primary{background:#ffb3d1;color:#5a1235;box-shadow:0 0 0 2px #e98fb5,0 4px 0 2px #d77ea3}
+.game-layer[data-skin="v2"] .game__btn:active{transform:translateY(3px);box-shadow:0 0 0 2px var(--v-line),0 1px 0 2px var(--v-line)}
+.game-layer[data-skin="v2"] .game__count{font:900 clamp(3rem,14vmin,6rem)/1 var(--v-round);color:#ff8fbd;text-shadow:0 6px 0 #ffd6e4}
+.game-layer[data-skin="v2"] .game__card[data-game-result] .game__meta:first-letter{color:inherit}
+
+/* The arcade machine's menu (src/games/runner.ts pick). */
+.game-picker{max-width:760px}
+.game-picker .game__bar{grid-template-columns:minmax(0,1fr) auto auto auto}
+.game-picker__list{list-style:none;margin:0;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;overflow:auto;max-height:calc(96vh - 80px)}
+.game-picker__cart{width:100%;min-height:150px;display:grid;justify-items:center;align-content:center;gap:6px;padding:12px 10px;border:0;border-radius:20px;cursor:pointer;
+  background:var(--v-ivory);color:var(--v-ink);font-family:var(--v-round);box-shadow:0 0 0 2px var(--v-line),0 5px 0 2px #f2b9cc}
+.game-picker__cart img{width:64px;height:64px;object-fit:contain}
+.game-picker__cart b{font-size:.92rem;font-weight:900;word-break:keep-all}
+.game-picker__cart small{font-size:.76rem;font-weight:800;color:var(--v-soft)}
+.game-picker__cart:hover{background:#fff4f8}
+.game-picker__cart:active{transform:translateY(3px);box-shadow:0 0 0 2px var(--v-line),0 2px 0 2px #f2b9cc}
+
+/* The two older arcade games, dressed for the cartridge. */
+.game-layer[data-skin="v2"]:has(.pixel-game){background:
+    linear-gradient(90deg,rgba(255,182,207,.28) 50%,transparent 50%) 0 0/40px 40px,
+    linear-gradient(rgba(255,182,207,.28) 50%,transparent 50%) 0 0/40px 40px,
+    var(--v-cream)}
+.game-layer[data-skin="v2"] .game__box.pixel-game{border-radius:0 0 28px 28px;overflow:hidden}
+.game-layer[data-skin="v2"] .bug-game{background:#fdf1f6;border-radius:0 0 28px 28px;grid-template-rows:auto 1fr auto}
+.game-layer[data-skin="v2"] .bug-cell{border:3px solid #e7c6d6;background:#2b2840;border-radius:16px;box-shadow:0 4px 0 #e7c6d6}
+.game-layer[data-skin="v2"] .bug-cell[data-kind="bug"]{border-color:#ff7a8a;box-shadow:0 0 0 3px #ffd0d6,0 4px 0 #ff7a8a}
+.game-layer[data-skin="v2"] .bug-cell[data-kind="code"],.game-layer[data-skin="v2"] .bug-cell[data-kind="build"]{border-color:#9fd9bd}
+.bug-cell__tag{position:absolute;left:50%;bottom:6px;translate:-50% 0;padding:2px 8px;border-radius:999px;font:900 .7rem/1.2 system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+.bug-cell[data-kind="bug"] .bug-cell__tag{background:#ff5d73;color:#fff}
+.bug-cell[data-kind="code"] .bug-cell__tag{background:#d9f7e9;color:#1d5a40}
+.bug-cell[data-kind="build"] .bug-cell__tag{background:#ffe99a;color:#6a4c00}
+.bug-game__legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;margin:0;font:800 .85rem/1.3 var(--v-round,system-ui);color:#4b3a3f}
+.bug-game__legend span{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px}
+.bug-game__legend .is-yes{background:#ffe1e6;color:#8a1f33}
+.bug-game__legend .is-no{background:#e3f6ec;color:#1d5a40}
+.bug-game__legend i{display:inline-block;width:22px;height:22px}
+.bug-game__legend i svg{width:100%;height:100%;display:block}
+.game-layer[data-skin="v2"] .bug-game__toast{color:#4b3a3f}
+
+/* 3 ── The crew's games ──────────────────────────────────────────────── */
+.game__box.v2g{height:min(74vh,660px);min-height:0;display:flex;flex-direction:column;background:var(--v-ivory,#fffdf8);color:var(--v-ink,#4b3a3f);
+  font-family:var(--v-round,system-ui);border-radius:0 0 28px 28px;overflow:hidden}
+.v2g__wrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px 14px 12px}
+.v2g-loading{margin:auto;font-weight:800;color:#6f5b63}
+.v2g__top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:0}
+.v2g__line{flex:1 1 240px;margin:0;padding:8px 14px;border-radius:18px;background:var(--v-cream,#fff8ee);box-shadow:0 0 0 2px var(--v-line,#efd9cc);
+  font-size:.88rem;line-height:1.45;font-weight:700;word-break:keep-all}
+.v2g__line b{margin-right:4px;color:#9b2a55}
+.v2g__toast{margin:0;min-height:1.4em;text-align:center;font-weight:800;color:#9b2a55}
+.v2g__float{position:absolute;left:50%;top:30%;translate:-50% 0;z-index:3;pointer-events:none;white-space:nowrap;
+  font:900 1.05rem/1 var(--v-round,system-ui);color:#d64f8b;text-shadow:0 2px 0 #fff;animation:v2gFloat .8s ease-out forwards}
+.v2g__float.is-gold{color:#c58a00}
+.v2g__float.is-bad{color:#6f5b63}
+@keyframes v2gFloat{from{transform:translateY(6px);opacity:0}20%{opacity:1}to{transform:translateY(-26px);opacity:0}}
+.v2g button{font-family:inherit;-webkit-tap-highlight-color:transparent}
+.v2g.is-reduced *,.v2g.is-reduced *::before,.v2g.is-reduced *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.v2g *,.v2g *::before,.v2g *::after{animation:none!important;transition:none!important}}
+@media (max-height:560px){
+  .game__box.v2g{height:calc(96vh - 64px)}
+  .v2g__line{display:none}
+  .v2g__wrap{gap:6px;padding:8px 10px}
+}
+@media (max-width:560px){
+  .v2g__wrap{padding:10px}
+  .v2g__line{font-size:.8rem;padding:6px 10px}
+}
+
+/* 모모의 아이디어 모으기 */
+.ideas__combo{margin:0;padding:6px 14px;border-radius:999px;background:var(--v-yellow,#fff1b8);font-weight:900;color:#6a4c00;white-space:nowrap}
+.ideas__combo span{font-size:.72rem;letter-spacing:.08em}
+.ideas__combo[data-mult="2"]{background:#ffd6e4;color:#9b2a55}
+.ideas__combo[data-mult="3"]{background:#e7ddff;color:#4b3a7a}
+.ideas__field{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:8px;padding:10px;border-radius:24px;
+  background:radial-gradient(circle at 20% 15%,#fff 0 2px,transparent 3px) 0 0/46px 46px,linear-gradient(#d8ecff,#fdeefa);box-shadow:inset 0 0 0 2px #e6dcf5}
+.ideas__cell{position:relative;min-height:48px;border:0;border-radius:18px;background:transparent;cursor:pointer;display:grid;place-items:center;padding:0}
+.ideas__cell:hover{background:rgba(255,255,255,.35)}
+.ideas__no{position:absolute;left:8px;top:6px;font-size:.7rem;font-weight:800;color:rgba(75,58,63,.35)}
+.ideas__item{width:min(70%,86px);aspect-ratio:1;translate:var(--jx,0) var(--jy,0);pointer-events:none}
+.ideas__item:empty{display:none}
+.ideas__item svg{display:block;width:100%;height:100%;animation:ideaPop .26s cubic-bezier(.3,.9,.4,1.4)}
+.ideas__cell[data-kind="bulb"] .ideas__item,.ideas__cell[data-kind="star"] .ideas__item,.ideas__cell[data-kind="big"] .ideas__item{opacity:calc(.45 + var(--life,1) * .55)}
+.ideas__cell[data-kind="big"] .ideas__item svg{animation:ideaPop .26s cubic-bezier(.3,.9,.4,1.4),ideaGlow .6s ease-in-out infinite alternate}
+.ideas__cell[data-kind="cloud"] .ideas__item svg{animation:ideaPop .26s ease-out,ideaDrift 1.4s ease-in-out infinite alternate}
+.ideas__cell.is-caught{animation:ideaCaught .35s ease-out}
+.ideas__cell.is-oops{animation:ideaOops .36s ease-out}
+@keyframes ideaPop{from{transform:scale(.2)}to{transform:scale(1)}}
+@keyframes ideaGlow{to{filter:drop-shadow(0 0 8px #ffd84d)}}
+@keyframes ideaDrift{to{transform:translateX(6px)}}
+@keyframes ideaCaught{40%{background:rgba(255,214,228,.85)}to{background:transparent}}
+@keyframes ideaOops{25%{transform:translateX(-4px);background:rgba(200,195,220,.6)}75%{transform:translateX(4px)}to{transform:none}}
+.ideas__desk{display:flex;justify-content:center;margin-top:-6px;height:72px}
+.ideas__momo{height:100%;width:auto}
+@media (max-height:560px){.ideas__desk{display:none}}
+
+/* 루키의 짝 맞추기 */
+.memory__tries{margin:0;padding:6px 14px;border-radius:999px;background:var(--v-mint,#cdf2e3);color:#24604a;font-weight:800;white-space:nowrap}
+.memory__grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:8px;
+  align-self:center;width:auto;max-width:100%;aspect-ratio:1/1.1}
+.memory__card{position:relative;min-height:48px;min-width:44px;border:0;padding:0;background:transparent;cursor:pointer;perspective:600px}
+.memory__inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .32s ease}
+.memory__card:not([data-state="down"]) .memory__inner{transform:rotateY(180deg)}
+.memory__back,.memory__face{position:absolute;inset:0;display:grid;place-items:center;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.memory__back{background:repeating-linear-gradient(45deg,#cdf2e3 0 8px,#bfeed6 8px 16px);box-shadow:inset 0 0 0 3px #8fd1b2,0 3px 0 #8fd1b2}
+.memory__seal{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fffdf8;color:#4f9c78;font-weight:900;box-shadow:0 0 0 2px #8fd1b2}
+.memory__face{transform:rotateY(180deg);background:#fffdf8;box-shadow:inset 0 0 0 3px #f2b9cc,0 3px 0 #f2b9cc;grid-template-rows:1fr auto;padding:4px 2px 4px}
+.memory__face img{width:100%;height:100%;min-height:0;object-fit:contain}
+.memory__face span{font-size:.7rem;font-weight:800;color:#6f5b63;line-height:1.1}
+.memory__card[data-state="done"] .memory__face{background:#fff4f8;box-shadow:inset 0 0 0 3px #ff9cc4,0 3px 0 #ff9cc4}
+.memory__card.is-pair{animation:memPair .45s ease-out}
+.memory__card.is-miss .memory__face{animation:memMiss .35s ease-out}
+@keyframes memPair{40%{transform:scale(1.08)}to{transform:none}}
+@keyframes memMiss{25%{transform:rotateY(180deg) translateX(4px)}75%{transform:rotateY(180deg) translateX(-4px)}}
+.v2g.is-reduced .memory__inner{transition:none}
+@media (max-width:560px){.memory__grid{gap:6px}}
+@media (max-height:560px){.memory__grid{aspect-ratio:1.5/1}}
+
+/* 임레븐의 간식 찾기 */
+.treat__reven{width:62px;height:auto;flex:none}
+.treat__status{margin:0;padding:6px 14px;border-radius:999px;background:var(--v-lav,#e7ddff);color:#4b3a7a;font-weight:800;white-space:nowrap}
+.treat__room{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--n,4),1fr);grid-template-rows:repeat(var(--n,4),1fr);gap:4px;
+  align-self:center;width:auto;max-width:100%;aspect-ratio:1;padding:8px;border-radius:22px;box-sizing:border-box;
+  background:linear-gradient(45deg,#fbe7d4 25%,transparent 25%,transparent 75%,#fbe7d4 75%) 0 0/48px 48px,linear-gradient(45deg,#fbe7d4 25%,#fff3e6 25%,#fff3e6 75%,#fbe7d4 75%) 24px 24px/48px 48px;
+  box-shadow:inset 0 0 0 3px #f0cfae}
+.treat__cell{position:relative;min-width:44px;min-height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.35);cursor:pointer;display:grid;place-items:center;padding:0}
+.treat__cell:hover{background:rgba(255,255,255,.7)}
+.treat__decor{position:absolute;inset:18%;opacity:.75;pointer-events:none}
+.treat__decor svg{width:100%;height:100%}
+.treat__cell[data-state="clue"],.treat__cell[data-state="treat"]{background:#fffdf8;box-shadow:0 0 0 2px #e7ddff}
+.treat__cell[data-state="clue"] .treat__decor,.treat__cell[data-state="treat"] .treat__decor{display:none}
+.treat__mark{position:relative;width:86%;height:86%;display:grid;place-items:center;pointer-events:none}
+.treat__mark:empty{display:none}
+.treat__paws{display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;gap:1px;width:100%;height:100%;color:#a678d8;transform:rotate(var(--turn,0deg))}
+.treat__paws svg{width:44%;height:auto;flex:none}
+.treat__paws svg:nth-child(2){translate:22% 0}
+.treat__paws svg:nth-child(3){translate:-22% 0}
+.treat__paws[data-warmth="2"]{color:#e0679f}
+.treat__paws[data-warmth="3"]{color:#ff4f8b}
+.treat__paws[data-warmth="1"] svg{width:52%}
+.treat__mark>svg{width:100%;height:100%}
+.treat__cell[data-state="treat"]{animation:treatFound .6s ease-out;background:#fff1b8}
+.treat__cell.is-sniffed{animation:treatSniff .35s ease-out}
+.treat__cell.is-shown{animation:treatFound .6s ease-out}
+@keyframes treatSniff{40%{transform:scale(.9)}to{transform:none}}
+@keyframes treatFound{30%{transform:scale(1.15) rotate(-4deg)}to{transform:none}}
+@media (max-width:560px){.treat__room{gap:3px;padding:6px}.treat__reven{width:48px}}
+@media (max-height:560px){.treat__reven{display:none}}
+
+/* 포코의 이야기 퍼즐 */
+.story__title{margin:0;padding:6px 14px;border-radius:999px;background:var(--v-lav,#e7ddff);color:#4b3a7a;font-weight:900;white-space:nowrap}
+.story__slots{list-style:none;margin:0;padding:0;display:flex;justify-content:center;gap:8px}
+.story__slot{position:relative;width:56px;height:56px;border-radius:14px;background:#fff8ee;box-shadow:inset 0 0 0 2px #efd9cc;display:grid;place-items:center;overflow:hidden}
+.story__slot b{position:absolute;left:6px;top:3px;font-size:.72rem;color:#6f5b63}
+.story__slot img{width:86%;height:86%;object-fit:contain}
+.story__slot.is-filled{background:#ffd6e4;box-shadow:inset 0 0 0 2px #f2b9cc}
+.story__panels{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:10px}
+.story__panels[data-n="4"]{--cols:4}
+.story__panel{position:relative;min-height:44px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:6px;align-items:center;padding:10px 8px 10px;border:0;border-radius:18px;cursor:pointer;
+  background:#fffdf8;color:#4b3a3f;box-shadow:0 0 0 2px #e7ddff,0 5px 0 2px #d6c8f5;text-align:center}
+.story__panel:hover{background:#faf6ff}
+.story__panel[data-slot]:not([data-slot=""]){background:#fff4f8;box-shadow:0 0 0 3px #ff9cc4,0 5px 0 3px #f2b9cc}
+.story__pic{position:relative;min-height:0;height:100%;display:grid;place-items:center}
+.story__pic img{max-width:100%;max-height:100%;width:auto;height:100%;min-height:0;object-fit:contain}
+.story__pic i{position:absolute;right:2px;top:0;font-style:normal;font-size:1.3rem}
+.story__text{font-size:.86rem;font-weight:800;line-height:1.4;word-break:keep-all}
+.story__key{position:absolute;left:8px;top:6px;font-size:.7rem;font-weight:800;color:#8c7ab0}
+.story__badge{position:absolute;right:-6px;top:-8px;z-index:2;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#ff8fbd;color:#fff;font-weight:900;box-shadow:0 0 0 3px #fffdf8}
+.story__badge:empty{display:none}
+.story__panels.is-wrong{animation:storyShake .4s ease-out}
+.story__panels.is-solved .story__panel{box-shadow:0 0 0 3px #8fd1b2,0 5px 0 3px #8fd1b2;background:#effbf5}
+@keyframes storyShake{20%{transform:translateX(-6px)}60%{transform:translateX(6px)}to{transform:none}}
+@media (max-width:700px){.story__panels,.story__panels[data-n="4"]{--cols:2}.story__text{font-size:.8rem}.story__slot{width:46px;height:46px}}
+@media (max-height:560px){.story__panels[data-n="4"],.story__panels{--cols:4}.story__slots{display:none}.story__text{font-size:.76rem}}
+
+/* 요미의 리듬 게임 */
+.rhythm__yomi{width:66px;height:auto;flex:none}
+.rhythm__sound{margin:0;padding:6px 12px;border-radius:999px;background:var(--v-sky,#d8ecff);color:#2c4f7a;font-size:.8rem;font-weight:800}
+.rhythm__sound[data-on="false"]{background:#f3eef6;color:#6f5b63}
+.rhythm__stage{position:relative;flex:1;min-height:0;display:flex;justify-content:center}
+.rhythm__lanes{position:relative;width:min(100%,420px);display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rhythm__lanes::after{content:"";position:absolute;left:-6px;right:-6px;top:var(--line);height:4px;margin-top:-2px;border-radius:4px;background:#ff8fbd;box-shadow:0 0 0 2px #fffdf8}
+.rhythm__lane{position:relative;overflow:hidden;border-radius:18px;background:linear-gradient(#fdeefa,#fff8ee)}
+.rhythm__lane[data-lane="0"]{--c:#ff8fbd;background:linear-gradient(#ffe3ee,#fff8ee)}
+.rhythm__lane[data-lane="1"]{--c:#6fa8e8;background:linear-gradient(#e2efff,#fff8ee)}
+.rhythm__lane[data-lane="2"]{--c:#4fbf8f;background:linear-gradient(#ddf6ea,#fff8ee)}
+.rhythm__target{position:absolute;left:50%;top:var(--line,84%);width:46px;height:46px;translate:-50% -50%;display:grid;place-items:center;border-radius:50%;
+  color:var(--c);opacity:.35;box-shadow:inset 0 0 0 3px currentColor}
+.rhythm__target svg{width:60%;height:60%}
+.rhythm__note{position:absolute;left:50%;width:46px;height:46px;translate:-50% -50%;display:grid;place-items:center;border-radius:50%;
+  background:#fffdf8;color:var(--c);box-shadow:0 0 0 3px var(--c),0 4px 0 2px rgba(75,58,63,.12);will-change:top}
+.rhythm__note svg{width:62%;height:62%}
+.rhythm__note.is-missed{opacity:.3;filter:grayscale(1)}
+.rhythm__lane.is-perfect{animation:laneHit .3s ease-out}
+.rhythm__lane.is-good{animation:laneGood .3s ease-out}
+@keyframes laneHit{30%{box-shadow:inset 0 0 0 4px var(--c),inset 0 -40px 40px -20px var(--c)}}
+@keyframes laneGood{30%{box-shadow:inset 0 0 0 3px var(--c)}}
+.rhythm__lamp{position:absolute;left:8px;top:8px;width:18px;height:18px;border-radius:50%;background:#ffd6e4;box-shadow:0 0 0 3px #fffdf8}
+.rhythm__lamp.is-beat{animation:lamp .3s ease-out}
+.v2g.is-reduced .rhythm__lamp.is-beat{background:#ff4f8b}
+@keyframes lamp{from{background:#ff4f8b;transform:scale(1.4)}to{background:#ffd6e4;transform:none}}
+.rhythm__judge{position:absolute;left:50%;top:40%;translate:-50% 0;margin:0;font-weight:900;font-size:1.4rem;color:#d64f8b;text-shadow:0 2px 0 #fff;opacity:0;pointer-events:none}
+.rhythm__judge.is-on{animation:judge .5s ease-out forwards}
+.rhythm__judge[data-kind="good"]{color:#3f86c9}
+.rhythm__judge[data-kind="miss"]{color:#8a7b84}
+.v2g.is-reduced .rhythm__judge.is-on{opacity:1}
+@keyframes judge{from{opacity:1;transform:scale(1.15)}70%{opacity:1}to{opacity:0;transform:none}}
+.rhythm__combo{position:absolute;right:10px;top:8px;margin:0;font-weight:900;color:#9b2a55}
+.rhythm__pads{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,420px);margin:0 auto}
+.rhythm__pad{min-height:58px;border:0;border-radius:18px;cursor:pointer;color:#fff;font-size:1.3rem;font-weight:900;touch-action:none;user-select:none;-webkit-user-select:none}
+.rhythm__pad[data-lane="0"]{background:#ff8fbd;box-shadow:0 5px 0 #d6669a}
+.rhythm__pad[data-lane="1"]{background:#6fa8e8;box-shadow:0 5px 0 #4a7fbd}
+.rhythm__pad[data-lane="2"]{background:#4fbf8f;box-shadow:0 5px 0 #2f8d64}
+.rhythm__pad:active,.rhythm__pad.is-pressed{transform:translateY(3px);box-shadow:none}
+@media (max-height:560px){.rhythm__yomi,.rhythm__sound{display:none}.rhythm__pad{min-height:48px}}

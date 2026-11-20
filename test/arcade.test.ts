@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { StarfallRound, FIELD, CATCHER, starsFor as starfallStars } from '@/games/starfall/round'
 import { BugRound, CELLS, starsFor as bugStars } from '@/games/bugs/round'
-import { ARCADE_GAMES, GAMES, gameById } from '@/games/registry'
+import { ARCADE_GAMES, GAMES, gameById, isArcadeGame } from '@/games/registry'
 import { SECRET_GAMES } from '@/systems/secret'
 import { seededRandom } from '@/scenes/npc'
 
@@ -85,15 +85,25 @@ describe('김로드의 버그 잡기', () => {
 })
 
 describe('the arcade', () => {
-  it('has both games by id, outside the playground and outside the secret door', () => {
-    expect(ARCADE_GAMES.map((g) => g.id)).toEqual(['starfall', 'bugs'])
+  it('has every arcade game by id, outside the playground and outside the secret door', () => {
+    expect(ARCADE_GAMES.map((g) => g.id)).toEqual(['starfall', 'bugs', 'ideas', 'memory', 'treat', 'story', 'rhythm'])
     for (const g of ARCADE_GAMES) {
       expect(gameById(g.id)).toBe(g)
+      expect(isArcadeGame(g.id)).toBe(true)
       expect(GAMES).not.toContain(g)
       expect(SECRET_GAMES).not.toContain(g.id)
       expect(g.controls.length).toBeGreaterThan(0)
       expect(g.hint.length).toBeGreaterThan(10)
+      // EUNGARAGE 2.0: every arcade game has its crew member on the start
+      // screen and the cartridge look.
+      expect(g.who, g.id).toMatch(/^(momo|nunu|ruki|poko|yomi|reven)$/)
+      expect(g.skin, g.id).toBe('v2')
     }
+    for (const g of GAMES) expect(isArcadeGame(g.id), g.id).toBe(false)
+  })
+
+  it('names whose game each one is, for every game the room can open', () => {
+    for (const g of [...ARCADE_GAMES, ...GAMES]) expect(g.who, g.id).toBeTruthy()
   })
 })
 
@@ -109,6 +119,8 @@ describe('the ARCADE page list', () => {
       expect(a.seconds, a.id).toBe(g.seconds)
       expect(a.secret, a.id).toBe(SECRET_GAMES.includes(a.id))
       expect(a.where, a.id).toBe(ARCADE_GAMES.includes(g) ? 'arcade' : 'playground')
+      expect(a.who, a.id).toBe(g.who)
+      expect(a.tag.length, a.id).toBeGreaterThan(0)
     }
   })
 })
