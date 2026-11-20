@@ -382,6 +382,15 @@ export class Crowd {
     return this.clock - (this.saidAt.get(id) ?? -Infinity) >= BUBBLE_COOLDOWN
   }
 
+  /**
+   * Whether one more bubble fits on screen right now, without the pacing
+   * rules above: an answer to the visitor, or the next line of a
+   * conversation (src/systems/dialogue.ts). The budget itself still holds.
+   */
+  mayShow(id: string): boolean {
+    return this.speaking.has(id) || this.speaking.size < this.bubbleBudget
+  }
+
   startSpeaking(id: string): void {
     this.speaking.add(id)
     this.saidAt.set(id, this.clock)

@@ -36,6 +36,7 @@ import { Crowd, type CrowdMember } from '@/systems/crowd'
 import { Stage, OPENING_CAST } from '@/systems/stage'
 import { Faces } from '@/systems/faces'
 import { CrewInteractions } from '@/systems/interactions'
+import { DialogueDirector } from '@/systems/dialogue'
 import { pointNamed, navFor } from '@/data/navigation'
 
 /** The wooden frame's own edge, in world units. */
@@ -335,6 +336,8 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
   let cast: Stage | null = null
   let faces: Faces | null = null
   let scenes: CrewInteractions | null = null
+  /** Which line each of them says, and the conversations between them. */
+  let dialogue: DialogueDirector | null = null
   /** The last scene written onto the room, so it is written only on change. */
   let shownScene = ''
   /** Where the visitor was looking before an object took the camera. */
@@ -732,6 +735,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
     crew = []
     faces = null
     crowd = null
+    dialogue = null
     cast = null
     ambient?.destroy()
     ambient = null
@@ -868,6 +872,14 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
         // sense between them — the walking budget, who has booked the fridge
         // door, how close two may stand, who may speak.
         crowd = new Crowd({ narrow: portrait })
+        // What they say and the conversations between them. Never while one
+        // of the scenes below is going on: one thing between them at a time.
+        const talk = new DialogueDirector({
+          slow: portrait ? 1.8 : 1,
+          overlap: !portrait,
+          busy: () => scenes?.running != null,
+        })
+        dialogue = talk
         // SETTINGS → 그래픽 품질 낮게: three on the floor instead of five.
         const onStage = portrait ? ON_STAGE.portrait : readSettings().quality === 'low' ? 3 : ON_STAGE.landscape
         // Feet on boards. One gate for the whole crew, so two of them
@@ -913,6 +925,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
               })
             },
             keepClear,
+            dialogue: talk,
             // The seed pins the routes. The first of the crew keeps the seed
             // itself, so the route the older tests watch is unchanged; the
             // others get their own from it (PHASE E), so a watched room
@@ -921,6 +934,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
               ? { random: seededRandom(i === 0 ? seed : seed * 31 + i) }
               : {}),
           }))
+        for (const one of crew) talk.join(one)
         cast = new Stage(crew, {
           present: onStage,
           // A pinned route (?npcseed) is worthless if the stage walks it off.
@@ -1350,6 +1364,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
         scenes?.step(Math.min(info.delta, 64))
         faces?.step(Math.min(info.delta, 64))
         broom?.step(Math.min(info.delta, 64))
+        dialogue?.step(Math.min(info.delta, 64))
       }
       // What is going on between them, said out loud on the room. Written
       // only when it changes: the room is not a log. A test watches this
@@ -1360,6 +1375,12 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
         shownScene = nowScene
         if (nowScene) roomEl.dataset['scene'] = nowScene
         else delete roomEl.dataset['scene']
+      }
+      // The same for a conversation between them.
+      const nowTalk = dialogue?.running?.id ?? ''
+      if (nowTalk !== (roomEl.dataset['talk'] ?? '')) {
+        if (nowTalk) roomEl.dataset['talk'] = nowTalk
+        else delete roomEl.dataset['talk']
       }
       cull()
       if (!paused && keys.size) {
@@ -1432,6 +1453,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
       if (paused && !v) faces?.ensure(1)
       paused = v
       scenes?.setPaused(v)
+      dialogue?.setPaused(v)
       if (v) keys.clear()
       scene.classList.toggle('is-paused', v)
     },
@@ -1546,6 +1568,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
       crew = []
       crowd = null
       scenes = null
+      dialogue = null
       for (const t of timers) clearTimeout(t)
       timers.clear()
       for (const fn of off) fn()

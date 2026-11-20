@@ -32,7 +32,8 @@ import { behaviourFor } from '@/data/behaviour'
 import { routinesFor, type RoutineStep } from '@/data/routines'
 import { chooseRoutine, detour, insideObstacle, resolveStep, tendencyFor, type Origin } from '@/systems/routine'
 import { clock } from '@/systems/clock'
-import { chatterFor } from '@/data/chatter'
+import { VISITOR_MOODS, chatterFor } from '@/data/chatter'
+import { bubbleMs, type DialogueDirector } from '@/systems/dialogue'
 import { depthOf } from '@/data/occlusion'
 import { HIT_BOX, allFrames, durationOf, idleFrames, metricsFor, mochiCrew, sinkFor, spritesFor } from '@/data/sprites'
 import { SpriteAnimator, preloadFrames } from '@/systems/spriteAnimator'
@@ -114,6 +115,11 @@ export interface NpcOptions {
    * the radio covered a third of every minute of it.
    */
   readonly keepClear?: readonly { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }[]
+  /**
+   * Which line, and conversations between the crew (src/systems/dialogue.ts).
+   * Without one, lines are picked plainly and nobody converses.
+   */
+  readonly dialogue?: DialogueDirector
 }
 
 export interface NpcHandle {
@@ -176,7 +182,13 @@ export interface NpcHandle {
    * spot — always floor it can stand on). False when it is away or the
    * room is paused.
    */
-  act(kind: 'talk' | 'pet' | 'lift'): boolean
+  act(kind: 'talk' | 'pet' | 'lift' | 'heart'): boolean
+  /**
+   * Put a line up over its head for `ms` — a line of a conversation the
+   * dialogue director is running. False when it is away or the screen has
+   * no room for another bubble.
+   */
+  speak(text: string, ms: number): boolean
   readonly id: string
   readonly state: NpcState
   /** On the move. The room drops its ambience while this is true. */
@@ -203,8 +215,6 @@ const GREET_MS = 2600
 const ARRIVED = 4
 /** The same floor every other hit area in this room stands on. */
 const MIN_TOUCH = 44
-/** How long a bubble stays up. */
-const BUBBLE_MS = 2800
 /**
  * No progress for this long while walking means something is in the way that
  * politeness will not solve — usually two of them wanting the same gap. Rather
@@ -493,20 +503,32 @@ export function mountNpc(
    * because the thing to prevent is not one character talking too much — it is
    * five of them talking at once, which turns a workshop into a chat window.
    */
-  const say = (mood: ChatterMood, chance = 1): void => {
-    if (!crowd || !crowd.maySpeak(id) || rng() > chance) return
-    const line = chatterFor(id, mood, rng)
-    if (!line) return
-    crowd.startSpeaking(id)
+  const dialogue = opts.dialogue ?? null
+  /** Up for as long as it takes to read (src/systems/dialogue.ts bubbleMs). */
+  const showLine = (line: string, ms: number): void => {
+    crowd?.startSpeaking(id)
     bubble.textContent = line
     bubble.hidden = false
     place()
     if (bubbleTimer) clearTimeout(bubbleTimer)
     bubbleTimer = setTimeout(() => {
       bubble.hidden = true
-      crowd.stopSpeaking(id)
+      crowd?.stopSpeaking(id)
       bubbleTimer = null
-    }, BUBBLE_MS)
+    }, ms)
+  }
+  const say = (mood: ChatterMood, chance = 1): void => {
+    if (!crowd) return
+    // An answer to the visitor goes up whenever the screen has room for it,
+    // and ends any conversation this one was in. The room's own chatter
+    // waits its turn, and keeps quiet while two of them are talking.
+    const forVisitor = VISITOR_MOODS.has(mood)
+    if (forVisitor) dialogue?.interrupt(id)
+    else if (dialogue?.quiet) return
+    if (!(forVisitor ? crowd.mayShow(id) : crowd.maySpeak(id)) || rng() > chance) return
+    const line = dialogue ? dialogue.line(id, mood, rng) : chatterFor(id, mood, rng)
+    if (!line) return
+    showLine(line, bubbleMs(line))
   }
 
   // ── The machine ──────────────────────────────────────────────────────────
@@ -1809,7 +1831,7 @@ export function mountNpc(
       go('REACT', ms)
       return true
     },
-    act(kind: 'talk' | 'pet' | 'lift'): boolean {
+    act(kind: 'talk' | 'pet' | 'lift' | 'heart'): boolean {
       if (away || state === 'PAUSED' || exiting || entering) return false
       if (resume) clearTimeout(resume)
       if (state !== 'REACT') {
@@ -1842,6 +1864,13 @@ export function mountNpc(
         setTimeout(() => art.classList.remove('is-pet'), 1500)
         return true
       }
+      if (kind === 'heart') {
+        // Given a heart: the sparkle it gets when petted, and a word for it.
+        sparkle()
+        go('REACT', 2400)
+        say('heart', 1)
+        return true
+      }
       el.classList.add('is-held')
       art.classList.add('is-lifted')
       go('REACT', 3000)
@@ -1852,7 +1881,14 @@ export function mountNpc(
         void art.offsetWidth
         art.classList.add('is-landing')
         setTimeout(() => art.classList.remove('is-landing'), 520)
+        if (!gone) say('putDown', 1)
       }, 2100)
+      return true
+    },
+    speak(text: string, ms: number): boolean {
+      if (away || gone || state === 'AWAY') return false
+      if (crowd && !crowd.mayShow(id)) return false
+      showLine(text, ms)
       return true
     },
     linger(ms: number): boolean {
