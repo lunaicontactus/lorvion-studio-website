@@ -9,8 +9,13 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <script type="module" src="/src/main.ts"></script>
 <link rel="stylesheet" href="/src/styles/stars.css">
+<!-- Arriving through the telescope (?from=telescope / ?from=archive): the
+     sky starts as the eyepiece's small round, before the script is in, so
+     the opening never shows the whole sky first (src/ui/stars.ts). -->
+<script>try{var f=new URLSearchParams(location.search).get('from');if(f==='telescope'||f==='archive')document.documentElement.setAttribute('data-stars-from','telescope')}catch(e){}</script>
 
 <title>STARS — EUNGARAGE</title>
+<meta name="title-en" content="STARS — EUNGARAGE Starlight Server">
 <meta name="description" content="EUNGARAGE의 밤하늘: 차고 망원경으로 보는 별, 그리고 스튜디오를 응원하는 사람들이 남긴 가상 기념 별.">
 <link rel="canonical" href="https://eungarage.com/stars.html">
 <meta name="application-name" content="EUNGARAGE">
@@ -36,13 +41,19 @@
 
 <main class="subpage">
   <div class="container">
-    <p class="info-back"><a href="/index.html"><span aria-hidden="true">←</span> 차고로 돌아가기</a></p>
+    <p class="info-back"><a href="/index.html#garage" data-en="← Back to the garage"><span aria-hidden="true">←</span> 차고로 돌아가기</a></p>
     <header class="subpage-head">
       <p class="eyebrow">EUNGARAGE · STARS</p>
-      <h1>차고 위의 밤하늘</h1>
-      <p class="intro">차고 망원경으로 보는 하늘이에요. 여기 있는 별은 EUNGARAGE 안의 가상 기념 별이에요. 실제 천체가 아니고, 아직 판매하지 않아요.</p>
+      <h1 data-en="Starlight Server">별빛 서버</h1>
+      <p class="intro" data-en="The night sky over the garage, where the people who cheer the studio on shine as stars. These are virtual keepsake stars inside EUNGARAGE — not real celestial objects, and not for sale.">차고 위의 밤하늘, 스튜디오를 응원하는 사람들이 별로 떠 있는 곳이에요. 여기의 별은 EUNGARAGE 안의 가상 기념 별이에요. 실제 천체가 아니고, 판매하지 않아요.</p>
     </header>
-    <div class="stars" data-stars></div>
+    <!-- Until the page script is in: the sky already, never an empty box. -->
+    <div class="stars" data-stars>
+      <section class="sky-frame sky-frame--static" aria-label="밤하늘" data-en-aria-label="Night sky">
+        <div class="sky-stage"></div>
+        <p class="sky-loading" data-en="Opening the sky…">하늘을 여는 중…</p>
+      </section>
+    </div>
   </div>
 </main>
 
