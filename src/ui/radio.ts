@@ -66,6 +66,10 @@ export function mountRadio(): (() => void) | undefined {
     if (k === 'play') return void (audio.paused ? start() : audio.pause())
     if (k === 'next') return void start(index + 1)
     if (k === 'prev') return void start(audio.currentTime > 3 ? index : index - 1)
+    if (k === 'repeat') {
+      repeat = repeat === 'all' ? 'one' : repeat === 'one' ? 'off' : 'all'
+      return paintRepeat()
+    }
     if (k === 'mute') {
       audio.muted = !audio.muted
       mute.textContent = audio.muted ? '🔇' : '🔈'
@@ -77,7 +81,22 @@ export function mountRadio(): (() => void) | undefined {
     if (Number.isFinite(audio.duration)) audio.currentTime = (Number(seek.value) / 1000) * audio.duration
   }
   const onVol = (): void => { audio.volume = Number(vol.value) / 100 }
-  const onEnded = (): void => void start(index + 1)
+  // Repeat: the whole list (default), one song, or stop at the end of the list.
+  type Repeat = 'all' | 'one' | 'off'
+  let repeat: Repeat = 'all'
+  const repeatBtn = host.querySelector<HTMLButtonElement>('[data-radio="repeat"]')
+  const paintRepeat = (): void => {
+    if (!repeatBtn) return
+    repeatBtn.dataset['repeat'] = repeat
+    repeatBtn.textContent = repeat === 'one' ? '🔂' : '🔁'
+    repeatBtn.classList.toggle('is-off', repeat === 'off')
+    repeatBtn.setAttribute('aria-label', repeat === 'all' ? L('반복: 전체', 'Repeat: all') : repeat === 'one' ? L('반복: 한 곡', 'Repeat: one song') : L('반복: 끔', 'Repeat: off'))
+  }
+  const onEnded = (): void => {
+    if (repeat === 'one') return void start(index)
+    if (repeat === 'off' && index === items.length - 1) return
+    void start(index + 1)
+  }
 
   host.addEventListener('click', onClick)
   seek.addEventListener('input', onSeek)

@@ -198,6 +198,7 @@ export function radioHtml(): string {
           <button type="button" data-radio="play" aria-label="${L('재생', 'Play')}" aria-pressed="false">▶</button>
           <button type="button" data-radio="next" aria-label="${L('다음 곡', 'Next song')}">⏭</button>
           <button type="button" data-radio="mute" aria-label="${L('음소거', 'Mute')}" aria-pressed="false">🔈</button>
+          <button type="button" data-radio="repeat" data-repeat="all" aria-label="${L('반복: 전체', 'Repeat: all')}">🔁</button>
           <label class="cassette__vol"><span class="visually-hidden">${L('볼륨', 'Volume')}</span><input type="range" min="0" max="100" value="60" data-radio-vol aria-label="${L('볼륨', 'Volume')}"></label>
         </div>
       </div>

@@ -79,3 +79,4 @@
 
 @media (prefers-reduced-motion:reduce){:root[data-v2] .cassette.is-playing .cassette__dj{animation:none}}
 :root[data-v2][data-motion="reduced"] .cassette.is-playing .cassette__dj{animation:none}
+:root[data-v2] .cassette__keys button.is-off{opacity:.45}

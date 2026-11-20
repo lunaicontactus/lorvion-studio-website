@@ -25,3 +25,4 @@
 .radio-note{margin-top:14px;opacity:.85}
 @media (max-width:560px){.cassette{grid-template-columns:1fr;justify-items:center}.cassette__dj{width:110px}.cassette__body{width:100%}}
 @media (prefers-reduced-motion:reduce){.cassette.is-playing .cassette__reels i{animation:none}}
+.cassette__keys button.is-off{opacity:.45}
