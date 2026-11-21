@@ -257,7 +257,6 @@ async function walk(browser, id, view) {
     await page.locator('[data-game-count]').waitFor({ state: 'visible', timeout: 4000 })
     await page.locator('[data-game-overlay]').waitFor({ state: 'hidden', timeout: 8000 })
     const fresh = { score: await page.locator('[data-game-score]').textContent(), time: Number(await page.locator('[data-game-time]').textContent()) }
-    const total = Number(await page.locator('.game-layer').evaluate(() => 0)) // placeholder
     ok(fresh.score === '0', `restart: score back to 0 (clock ${fresh.time})`)
     // ── Play to the end ──
     await page.evaluate(BOTS[id])

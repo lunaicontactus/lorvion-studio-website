@@ -1922,6 +1922,9 @@ export function mountNpc(
     carry(): boolean {
       if (away || state === 'PAUSED' || exiting || entering || gone) return false
       if (resume) clearTimeout(resume)
+      // Lifting cuts the last reaction short, so its "let the wave finish"
+      // gap goes too: once put down, the next touch is answered at once.
+      pokeReady = 0
       back = null
       unbook()
       target = null

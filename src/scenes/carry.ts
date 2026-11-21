@@ -116,10 +116,19 @@ export function mountCarry(o: CarryOptions): CarryHandle {
 
   const byId = (id: string): NpcHandle | undefined => o.crew().find((c) => c.id === id)
   /** The press that put somebody down is not also a touch on whatever is under it. */
+  // Only the click that this same press makes: a new press (or 3 s) disarms
+  // it, so a visitor who drops and then at once taps somebody is not ignored.
   const swallowNextClick = (): void => {
-    const swallow = (ev: MouseEvent): void => { ev.stopPropagation(); ev.preventDefault() }
-    document.addEventListener('click', swallow, { capture: true, once: true })
-    setTimeout(() => document.removeEventListener('click', swallow, { capture: true }), 400)
+    const swallow = (ev: MouseEvent): void => { ev.stopPropagation(); ev.preventDefault(); disarm() }
+    const disarm = (): void => {
+      document.removeEventListener('click', swallow, { capture: true })
+      document.removeEventListener('pointerdown', disarm, { capture: true })
+      clearTimeout(t)
+    }
+    document.addEventListener('click', swallow, { capture: true })
+    // Added after this press is dispatched, so it only hears the next one.
+    setTimeout(() => document.addEventListener('pointerdown', disarm, { capture: true }), 0)
+    const t = setTimeout(disarm, 3000)
   }
 
   const onDown = (e: PointerEvent): void => {

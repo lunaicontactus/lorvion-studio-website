@@ -6,9 +6,10 @@
  * never a missing line.
  */
 import type { Line, LineKind } from '@/data/crewLines'
+import type * as CrewLines from '@/data/crewLines'
 import type { CrewTalk } from '@/data/crewTalks'
 
-type Book = typeof import('@/data/crewLines')
+type Book = typeof CrewLines
 let book: Book | null = null
 let talks: readonly CrewTalk[] = []
 let loading: Promise<void> | null = null

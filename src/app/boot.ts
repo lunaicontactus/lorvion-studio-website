@@ -130,17 +130,38 @@ export function boot(): Teardown {
     ['[data-admin]', 'admin', () => import('@/ui/admin').then((m) => m.mountAdmin)],
   ]
   for (const [sel, name, load] of PAGES) {
-    if (!document.querySelector(sel)) continue
+    const root = document.querySelector(sel)
+    if (!root) continue
     let off: Teardown | undefined
     let gone = false
+    // A button pressed before the page's script has arrived (a fast click,
+    // or Enter on a focused button) is held and pressed again once it has:
+    // the content is already on the page, so it must not be a dead button.
+    let early: HTMLElement | null = null
+    const hold = (ev: MouseEvent): void => {
+      const b = (ev.target as Element | null)?.closest<HTMLElement>('button:not([type="submit"]), [role="button"]')
+      if (!b || !root.contains(b)) return
+      ev.preventDefault()
+      ev.stopPropagation()
+      early = b
+    }
+    document.addEventListener('click', hold, true)
+    const release = (): void => {
+      document.removeEventListener('click', hold, true)
+      const b = early
+      early = null
+      if (b?.isConnected) b.click()
+    }
     void load()
       .then((mount) => { if (!gone) off = guard(name, () => mount()) })
+      .finally(release)
       .catch((err: unknown) => {
         log.error(`"${name}" failed to load`, err)
         document.documentElement.dataset['bootError'] = name
       })
     teardowns.push(() => {
       gone = true
+      document.removeEventListener('click', hold, true)
       off?.()
     })
   }
