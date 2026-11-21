@@ -54,6 +54,8 @@ export interface CrowdMember {
   readonly passing: boolean
   /** Turn to `other`, say hello, then carry on. */
   greet(other: CrowdMember): void
+  /** Which way it is walking along the boards: -1, 1, or 0 when not walking. */
+  readonly heading?: number
 }
 
 /**
@@ -132,9 +134,29 @@ export class Crowd {
   private readonly random: () => number
   private readonly bubbleBudget: number
 
-  constructor(opts: { random?: () => number; narrow?: boolean } = {}) {
+  /** One body width, in world units, at this room's scale (see PERSONAL). */
+  private readonly personal: number
+  /** Where every bookable place is, so a place next to a held one is not free. */
+  private readonly places: ReadonlyMap<string, { readonly x: number; readonly y: number }>
+
+  constructor(opts: {
+    random?: () => number
+    narrow?: boolean
+    /** The crew's standing height in this room (NavGraph.height): spacing scales with it. */
+    crewHeight?: number
+    places?: Iterable<{ readonly id: string; readonly x: number; readonly y: number }>
+  } = {}) {
     this.random = opts.random ?? Math.random
     this.bubbleBudget = opts.narrow ? BUBBLES.mobile : BUBBLES.desktop
+    // 108 was one body width for the first crew at height 160; the mochi
+    // crew are wider for their height (0.68 from the front, more from the side), and in the new room
+    // they stand 200 tall, where 108 let two overlap by a third (11-22
+    // time-lapse: MOMO and POKO merged at the benches).
+    // 0.8 of the height: a mochi seen from the side (walking, or at a thing
+    // that faces sideways) is wider than from the front — at 0.68, two side
+    // views 115 apart still covered 40 % of each other on screen.
+    this.personal = Math.max(PERSONAL, Math.round((opts.crewHeight ?? 0) * 0.8))
+    this.places = new Map([...(opts.places ?? [])].map((p) => [p.id, { x: p.x, y: p.y }]))
   }
 
   join(m: CrowdMember): void {
@@ -182,7 +204,26 @@ export class Crowd {
 
   free(slot: string, forWhom: string): boolean {
     const by = this.holder(slot)
-    return by === null || by === forWhom
+    if (by !== null && by !== forWhom) return false
+    // A place within a body width of one somebody else holds is not free
+    // either: two neighbouring marks (a bench's two ends, the radio and the
+    // cushion beside it) put two of them shoulder-in-shoulder, and while
+    // they work or sit nobody shuffles apart.
+    const at = this.places.get(slot)
+    if (!at) return true
+    for (const [other, b] of this.bookings) {
+      if (b.by === forWhom || b.until <= this.clock || other === slot) continue
+      const o = this.places.get(other)
+      if (o && Math.abs(o.x - at.x) < this.personal * 0.95 && Math.abs(o.y - at.y) < this.personal * 0.6) return false
+    }
+    // Nor one somebody is standing at without a booking: arriving at a bare
+    // patch of floor gives the booking up, and the next walker chose the
+    // same patch and stopped in front of them (11-22: NUNU over YOMI).
+    for (const [other, m] of this.members) {
+      if (other === forWhom || this.walking.has(other)) continue
+      if (Math.abs(m.at.x - at.x) < this.personal * 0.9 && Math.abs(m.at.y - at.y) < this.personal * 0.75) return false
+    }
+    return true
   }
 
   // ── Activity budget ──────────────────────────────────────────────────────
@@ -244,12 +285,20 @@ export class Crowd {
    * One at a time; the next waits the fraction of a second it takes.
    */
   mayShuffle(id: string): boolean {
+    // One at a time — but not for ever. A shuffler pinned against the end of
+    // the boards never stops being pushed, and while it held the turn two
+    // others stood inside each other for 44 s (11-22 room check). After two
+    // seconds the turn passes on.
+    if (this.shuffler !== null && this.shuffler !== id && this.clock - this.shuffleSince > 2000) this.shuffler = null
     if (this.shuffler === null || this.shuffler === id) {
+      if (this.shuffler !== id) this.shuffleSince = this.clock
       this.shuffler = id
       return true
     }
     return false
   }
+
+  private shuffleSince = 0
 
   endShuffle(id: string): void {
     if (this.shuffler === id) this.shuffler = null
@@ -319,7 +368,7 @@ export class Crowd {
       // for little; the push is along the boards.
       const dy = (y - m.at.y) * 0.5
       const d = Math.hypot(dx, dy)
-      const space = PERSONAL * m.radius
+      const space = this.personal * m.radius
       if (d >= space) continue
       closest = Math.min(closest, d / Math.max(m.radius, 0.01))
       // Straight apart, hardest when they are closest. A perpendicular
@@ -333,7 +382,7 @@ export class Crowd {
     const len = Math.hypot(px, py) || 1
     // Slow to a shuffle when properly on top of each other, so the separation
     // has time to work before either of them has walked through the other.
-    const slow = closest < PRESSING ? 0.45 : 0.8
+    const slow = closest < PRESSING * (this.personal / PERSONAL) ? 0.45 : 0.8
     return { x: px / len, y: py / len, slow }
   }
 
@@ -368,6 +417,33 @@ export class Crowd {
       return true
     }
     return false
+  }
+
+  /**
+   * Somebody walking straight at this walker on the same stretch of the
+   * boards (11-22): the two of them should pass each other, not meet. Head-on
+   * only — following somebody slower is the separation's business — and only
+   * near enough to matter: about two and a half body widths ahead, within
+   * about half a body width of depth.
+   */
+  oncoming(id: string, x: number, y: number, headingX: number): { readonly id: string; readonly y: number } | null {
+    if (!headingX) return null
+    let best: { id: string; y: number; d: number } | null = null
+    for (const other of this.walking) {
+      if (other === id) continue
+      const m = this.members.get(other)
+      if (!m || m.heading !== -headingX) continue
+      const dx = m.at.x - x
+      if (Math.sign(dx) !== Math.sign(headingX) || Math.abs(dx) > this.personal * 2.6) continue
+      if (Math.abs(m.at.y - y) > this.personal * 0.55) continue
+      if (!best || Math.abs(dx) < best.d) best = { id: other, y: m.at.y, d: Math.abs(dx) }
+    }
+    return best ? { id: best.id, y: best.y } : null
+  }
+
+  /** How far apart in depth two walkers pass: enough that one is plainly in front. */
+  get laneWidth(): number {
+    return Math.round(this.personal * 0.5)
   }
 
   // ── Talking ──────────────────────────────────────────────────────────────

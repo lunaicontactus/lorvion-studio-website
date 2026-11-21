@@ -435,3 +435,63 @@ describe('Crowd.mayShow', () => {
     expect(crowd.mayShow('momo')).toBe(true)
   })
 })
+
+describe('11-22: a conversation is had at talking distance, face to face', () => {
+  // Two of them only, and only the conversations between those two, so the
+  // distance being tested is the distance between the speakers.
+  const pair = (() => {
+    const two = CREW_TALKS.map((t) => [...new Set(t.lines.map((l) => l.who))]).filter((w) => w.length === 2)
+    return two[0]!
+  })()
+  const setup = (gap: number, apart: number) => {
+    const log: string[] = []
+    const ids = pair
+    const members = ids.map((id, i) => {
+      const m = {
+        id,
+        at: { x: 400 + i * apart, y: 1000 },
+        away: false,
+        openTo: true,
+        glanceAt: (p: { x: number; y: number }) => { log.push(`${id} looks at ${Math.round(p.x)}`); return true },
+        speak: (text: string) => { log.push(`${id} says ${text.slice(0, 6)}`); return true },
+        stepNear: (to: { x: number; y: number }) => { log.push(`${id} walks to ${Math.round(to.x)}`); m.at = { x: to.x, y: to.y }; return 1200 },
+      }
+      return m
+    })
+    const d = new DialogueDirector({
+      random: seededRandom(4), lang: 'ko', memory: freshMemory(), talkGap: gap,
+      spotFor: (x, y) => ({ x, y }),
+    })
+    d.setTalks(CREW_TALKS.filter((t) => t.lines.every((l) => ids.includes(l.who))))
+    for (const m of members) d.join(m)
+    return { d, log, members }
+  }
+  const runFor = (d: DialogueDirector, ms: number) => { for (let t = 0; t < ms; t += 50) d.step(50) }
+
+  it('too far apart: the second walks over to one gap beside the first, then both turn to each other, then they talk', () => {
+    const { d, log } = setup(190, 600)
+    runFor(d, 200_000)
+    const walk = log.findIndex((l) => l.includes(' walks to '))
+    expect(walk).toBeGreaterThanOrEqual(0)
+    const firstSay = log.findIndex((l, i) => i > walk && l.includes(' says '))
+    const looks = log.slice(walk, firstSay).filter((l) => l.includes(' looks at '))
+    expect(looks.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('already at a good distance: nobody walks, they just turn and talk', () => {
+    const { d, log } = setup(190, 200)
+    runFor(d, 200_000)
+    expect(log.some((l) => l.includes(' says '))).toBe(true)
+    expect(log.some((l) => l.includes(' walks to '))).toBe(false)
+  })
+
+  it('shoulder to shoulder: the second steps back out to talking distance', () => {
+    const { d, log, members } = setup(190, 60)
+    runFor(d, 200_000)
+    const w = log.find((l) => l.includes(' walks to '))
+    expect(w).toBeTruthy()
+    const [who] = w!.split(' ')
+    const other = members.find((m) => m.id !== who && log.some((l) => l.startsWith(`${m.id} says`)))
+    expect(other).toBeTruthy()
+  })
+})

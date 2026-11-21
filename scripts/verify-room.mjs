@@ -113,19 +113,60 @@ console.log(`\nverify-room — LOCAL ${BASE} — room=${ROOM} — ${new Date().t
     const last = {}
     for (let t = 0; t < secs * 4; t++) {
       await new Promise((r) => setTimeout(r, 250))
-      const crew = [...document.querySelectorAll('.npc')].filter((e) => e.style.opacity !== '0').map((e) => {
+      // Only what is on screen: crew outside the room's frame are not drawn
+      // (garage.ts culls them and leaves their last transform), so their
+      // DOM positions are stale and nobody can see them.
+      const frame = document.querySelector('[data-mh-slot]')?.getBoundingClientRect()
+      const inFrame = (e) => { const r = e.querySelector('.npc__art')?.getBoundingClientRect(); if (!r || !frame) return true; const cx = (r.left + r.right) / 2; return cx > frame.left && cx < frame.right && r.bottom > frame.top && r.top < frame.bottom }
+      const crew = [...document.querySelectorAll('.npc')].filter((e) => e.style.opacity !== '0' && inFrame(e)).map((e) => {
         const m = /translate3d\(([-\d.]+)px, ([-\d.]+)px/.exec(e.style.transform) || []
         return { id: e.dataset.npc, x: +m[1], y: +m[2], st: e.dataset.state, carried: e.classList.contains('is-carried') }
       })
       out.samples++
+      // What the eye sees: two silhouettes covering each other on screen.
+      const boxes = [...document.querySelectorAll('.npc')].filter((e) => Number(e.style.opacity || 1) > 0.5 && e.dataset.state !== 'AWAY' && !e.classList.contains('is-carried') && inFrame(e))
+        .map((e) => {
+          // The drawn body: the sprite's frame less its side margins (the
+          // frame leaves room to lean; the body is about three quarters of it).
+          const f = e.querySelector('.npc__art')?.getBoundingClientRect()
+          if (!f || f.width === 0) return { id: e.dataset.npc, r: null }
+          const w = f.width * 0.74
+          return { id: e.dataset.npc, r: { left: f.left + (f.width - w) / 2, right: f.left + (f.width + w) / 2, top: f.top + f.height * 0.08, bottom: f.bottom, width: w, height: f.height * 0.92 } }
+        }).filter((b) => b.r)
+      let heavy = false
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i].r, b = boxes[j].r
+        const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
+        if (w > 0 && h > 0 && (w * h) / Math.min(a.width * a.height, b.width * b.height) > 0.4) {
+          heavy = true
+          const key = [boxes[i].id, boxes[j].id].sort().join('+')
+          const stOf = (k) => { const e = document.querySelector(`.npc[data-npc="${k}"]`); const m = /translate3d\(([-\d.]+)px, ([-\d.]+)px/.exec(e?.style.transform ?? '') || []; return `${e?.dataset.state}@${Math.round(+m[1])},${Math.round(+m[2])}` }
+          out.vlog ??= []
+          if (out.vlog.length < 40) out.vlog.push(`${(out.samples / 4).toFixed(1)}s ${boxes[i].id}:${stOf(boxes[i].id)} ${boxes[j].id}:${stOf(boxes[j].id)}`)
+          out.visualPairs ??= {}
+          out.visualPairs[key] = (out.visualPairs[key] || 0) + 1
+        }
+      }
+      out.visualRun = heavy ? (out.visualRun ?? 0) + 1 : 0
+      out.visualWorst = Math.max(out.visualWorst ?? 0, out.visualRun)
+      out.visual = (out.visual ?? 0) + (heavy ? 1 : 0)
       for (const c of crew) {
         if (!c.carried && (c.y < L.floor.top - 6 || c.y > L.floor.bottom + 6)) { out.offFloor[c.id] = (out.offFloor[c.id] || 0) + 1; if (out.log.length < 8) out.log.push(`${c.id} off floor at ${Math.round(c.x)},${Math.round(c.y)}`) }
         // Sitting on a seat is sitting on furniture by design (the cushions are in the sofa's box).
         if (c.st !== 'SIT') for (const bl of L.blocks) if (c.x > bl.x + 10 && c.x < bl.x + bl.w - 10 && c.y > bl.y + 4 && c.y < bl.y + bl.h - 4) { out.inBlock[c.id] = (out.inBlock[c.id] || 0) + 1; if (out.log.length < 8) out.log.push(`${c.id} ${c.st} inside ${bl.id} at ${Math.round(c.x)},${Math.round(c.y)}`) }
+        // Liveliness: how far each one goes, and the longest it stands still.
+        out.dist ??= {}; out.lastPos ??= {}; out.stillRun ??= {}; out.stillMax ??= {}
+        const lp = out.lastPos[c.id]
+        const step = lp ? Math.hypot(c.x - lp.x, c.y - lp.y) : 0
+        if (step < 400) out.dist[c.id] = (out.dist[c.id] || 0) + step
+        out.stillRun[c.id] = step < 1 ? (out.stillRun[c.id] || 0) + 1 : 0
+        out.stillMax[c.id] = Math.max(out.stillMax[c.id] || 0, out.stillRun[c.id])
+        out.lastPos[c.id] = { x: c.x, y: c.y }
         const k = `${Math.round(c.x)},${Math.round(c.y)}`
         out.still[c.id] = last[c.id] === k ? (out.still[c.id] || 0) + 1 : 0
         last[c.id] = k
       }
+      out.walkingSamples = (out.walkingSamples ?? 0) + (crew.some((c) => c.st === 'WALK') ? 1 : 0)
       for (let i = 0; i < crew.length; i++) for (let j = i + 1; j < crew.length; j++) {
         if (Math.hypot(crew[i].x - crew[j].x, (crew[i].y - crew[j].y) * 1.6) < L.crewH * 0.22) {
           out.close++
@@ -146,6 +187,20 @@ console.log(`\nverify-room — LOCAL ${BASE} — room=${ROOM} — ${new Date().t
   rec(`crew (${SECS} s): nobody off the floor band`, off === 0, off ? crew.log.join('; ') : `${crew.samples} samples`)
   rec(`crew (${SECS} s): nobody standing or walking inside furniture (seats excepted)`, inb === 0, inb ? `${JSON.stringify(crew.inBlock)} · ${crew.log.filter((l) => l.includes('inside')).slice(0, 3).join('; ')}` : 'none')
   rec(`crew (${SECS} s): nobody stands on top of another for a second or more`, (crew.worstStack ?? 0) < 4, `${crew.close} close samples (walking past included) · longest standing overlap ${((crew.worstStack ?? 0) / 4).toFixed(2)} s${crew.close ? ` · ${crew.log.filter((l) => /standing|passing/.test(l)).slice(0, 4).join('; ')}` : ''}`)
+
+  // Not still by being kept apart: they keep moving about.
+  const dists = Object.values(crew.dist ?? {})
+  const avgDist = dists.length ? dists.reduce((a, n) => a + n, 0) / dists.length : 0
+  const longestStill = Math.max(0, ...Object.values(crew.stillMax ?? {})) / 4
+  const walkShare = (crew.walkingSamples ?? 0) / crew.samples
+  rec(`crew (${SECS} s): still lively — somebody walking ≥ 30 % of the time, each moves ≥ 2 body-heights a minute on average`,
+    walkShare >= 0.3 && avgDist / (SECS / 60) >= L.crewH * 2,
+    `walking ${Math.round(walkShare * 100)} % · average ${Math.round(avgDist / (SECS / 60))} units/min · longest still ${longestStill.toFixed(0)} s · ${Object.entries(crew.dist ?? {}).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}`)
+  const vis = (crew.visual ?? 0) / crew.samples
+  if (crew.vlog?.length) writeFileSync(join(OUT, `overlap_log_${ROOM}.txt`), crew.vlog.join('\n') + '\n')
+  rec(`crew (${SECS} s): two silhouettes covering each other (> 40 %) under 10 % of the time, never 5 s in a row`,
+    vis < 0.1 && (crew.visualWorst ?? 0) < 20,
+    `${Math.round(vis * 100)} % of samples · longest ${((crew.visualWorst ?? 0) / 4).toFixed(1)} s · ${JSON.stringify(crew.visualPairs ?? {})}`)
 
   // ── carrying: refused over furniture, lands on the floor ──
   const carry = await p.evaluate(async (L) => {

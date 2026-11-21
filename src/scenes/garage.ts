@@ -237,7 +237,7 @@ const PARALLAX = { bg: 0.022, fg: 0.012 }
 const BROOM_HEIGHT = { landscape: 148, portrait: 136 }
 import { CHARACTERS } from '@/data/characters'
 import { closeCrewMenu, openCrewMenu } from '@/ui/crewMenu'
-import { mountCarry } from '@/scenes/carry'
+import { mountCarry, nearestOk, placeOk } from '@/scenes/carry'
 import { loadLines, loadedTalks } from '@/data/lineBook'
 import type { StickerId } from '@/systems/stickers'
 
@@ -897,13 +897,21 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
         // One crowd for the whole room: it holds the things that only make
         // sense between them — the walking budget, who has booked the fridge
         // door, how close two may stand, who may speak.
-        crowd = new Crowd({ narrow: portrait })
+        const navNow = navFor(portrait)
+        crowd = new Crowd({ narrow: portrait, crewHeight: navNow.height, places: [...navNow.points, ...navNow.sits] })
         // What they say and the conversations between them. Never while one
         // of the scenes below is going on: one thing between them at a time.
         const talk = new DialogueDirector({
           slow: portrait ? 1.8 : 1,
           overlap: !portrait,
           busy: () => scenes?.running != null,
+          // About one and a half body widths, centre to centre (11-22).
+          talkGap: Math.round(navNow.height * 0.95),
+          spotFor: (sx, sy, except) => {
+            const others = crew.filter((c) => !c.away && !except.includes(c.id)).map((c) => c.at)
+            const p = nearestOk(sx, sy, world, navNow, others)
+            return placeOk(p.x, p.y, world, navNow, others) ? p : null
+          },
         })
         dialogue = talk
         // The lines and the conversations are their own chunk (src/data/lineBook.ts).

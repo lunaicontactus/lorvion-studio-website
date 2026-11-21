@@ -43,6 +43,7 @@ export function placeOk(x: number, y: number, world: WorldLayout, nav: NavGraph,
     if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return false
   }
   for (const o of nav.obstacles) if (x >= o.x0 && x <= o.x1 && y > o.behind) return false
+  for (const f of nav.fronts ?? []) if (x >= f.x0 && x <= f.x1 && y < f.front) return false
   const gap = nav.height * 0.42
   for (const p of others) if (Math.hypot(p.x - x, (p.y - y) * 1.6) < gap) return false
   return true

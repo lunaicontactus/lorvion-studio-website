@@ -21,6 +21,7 @@
 | `supabase/checks/security_audit.sql` | 운영 프로젝트에서 돌리는 읽기 전용 보안 감사 12개 (아래 「연결 전후 검증」) |
 | `supabase/checks/admin_setup.sql` | 관리자 지정 (이메일 한 곳만 바꿔 실행) |
 | `supabase/checks/verify-remote.mjs` | URL + anon 키만으로 바깥에서 점검 (로컬/운영 표시, service_role 거부) |
+| `supabase/local/qa-xss.mjs` | 방문자·관리자가 쓰는 모든 글칸(방명록·답글·별·공지/소식/일기/사진·기분·게임 정보·크루 대사)에 태그·스크립트를 넣고 보이는 모든 페이지를 열어 **실행 0 · 요소 생성 0 · 글자로 표시**를 확인 (버리는 대역에서만 — 시험 행을 씀) |
 | `supabase/local/server.mjs` | 로컬 대역 서버 (`npm run db:local`) |
 | `supabase/local/pg.mjs` | Supabase 흉내(역할 · `auth.uid()` · 기본 권한)와 마이그레이션 적용 — 시험과 대역이 같이 씀 |
 | `supabase/local/admins.example.json` | 로컬 로그인 계정 목록의 견본 (처음 실행 때 `supabase/.local/admins.json` 으로 복사) |
@@ -150,7 +151,18 @@ A 의 12개: 모든 테이블 RLS · 정책 0개 · anon/로그인 사용자 테
 | A 보안 감사 | 12/12 ok (내장 Postgres) | **미실행 — 프로젝트 없음** |
 | B 바깥 점검 | 25/25 (`--write` 27/27). 주의: 대역은 테이블 REST 자체가 없어 「테이블 직접 읽기 불가」는 운영에서만 의미 있음 | **미실행** |
 | 헤드리스 종단(방명록·별·방문·관리자, 두 브라우저) | 11/11 · 11/11 (11-21) | **미실행** |
+| XSS (모든 글칸 → 모든 페이지, `qa-xss.mjs`) | 11/11 (11-22) · `javascript:` 링크·마크업 태그 서버 거절 · 방명록 10분 3통 제한 작동 | **미실행** — 운영 데이터가 아닌 별도 시험 프로젝트에서 |
 | D 사람 확인 | — | **미실행** |
+
+### 배포 승인 때 함께 바꿀 것 (지금은 적용하지 않음 — 11-22 확인)
+
+`.github/workflows/deploy-pages.yml` 은 지금 **운영 모드(옛 사이트) 빌드** `npx vite build` 를 검사하고 그대로 배포합니다. 2.0 공개 = 아래를 한 번에:
+
+1. 빌드를 2.0 으로: `npx vite build --mode v2` (또는 2.0 을 기본값으로 바꾸는 커밋) — 최종 디자인 승인 뒤
+2. 그 빌드 단계에 `env: VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY` (Actions **Variables**, Secrets 아님 — anon 키는 공개용)
+3. e2e 를 둘로: 「서버 없음 = 준비 중」 시험은 env 없는 빌드로, 서버 연결 시험은 연결된 빌드로
+4. 배포 뒤 확인: `node supabase/checks/verify-remote.mjs <URL> <anon> --out report.json` (사람이 한 번, 결과 보관)
+5. LUNAI 지원·개인정보·계정 삭제 주소가 그대로인지 `scripts/check-frozen.sh` 가 이미 확인 (유지)
 
 ### 하지 않는 것 (승인 전)
 

@@ -41,6 +41,11 @@ export interface DialogueMember {
   glanceAt(point: { readonly x: number; readonly y: number }, ms?: number): boolean
   /** Put `text` up over its head for `ms`. False when there is no room for it. */
   speak(text: string, ms: number): boolean
+  /**
+   * Walk over to stand at `to` (a floor point) for a conversation. How long
+   * that will take in ms, or -1 when it cannot go now.
+   */
+  stepNear?(to: { readonly x: number; readonly y: number }): number
 }
 
 /**
@@ -132,6 +137,14 @@ export interface DialogueOptions {
   readonly busy?: () => boolean
   readonly talks?: readonly CrewTalk[]
   readonly memory?: DialogueMemory
+  /**
+   * How far apart two of them stand to talk, centre to centre, in world
+   * units (11-22: about one and a half body widths — near enough to be
+   * talking to each other, clear enough that neither covers the other).
+   */
+  readonly talkGap?: number
+  /** A free floor point near (x, y) for someone to stand at, ignoring `except`; null if none. */
+  readonly spotFor?: (x: number, y: number, except: readonly string[]) => { readonly x: number; readonly y: number } | null
 }
 
 interface Running {
@@ -143,6 +156,8 @@ interface Running {
   due: number
   /** Since when the next line has been waiting for room, or null. */
   waiting: number | null
+  /** The first two, to turn to each other once the one walking over has arrived. */
+  face: readonly [DialogueMember, DialogueMember] | null
 }
 
 export class DialogueDirector {
@@ -152,6 +167,8 @@ export class DialogueDirector {
   readonly #slow: number
   readonly #overlap: boolean
   readonly #busy: () => boolean
+  readonly #talkGap: number
+  readonly #spotFor: DialogueOptions['spotFor']
   #talks: readonly CrewTalk[] = []
   readonly #memory: DialogueMemory
   /** A shuffle per visit, so the never-had conversations do not always come in the same order. */
@@ -171,6 +188,8 @@ export class DialogueDirector {
     this.#slow = opts.slow ?? 1
     this.#overlap = opts.overlap ?? true
     this.#busy = opts.busy ?? (() => false)
+    this.#talkGap = opts.talkGap ?? 0
+    this.#spotFor = opts.spotFor
     this.#memory = opts.memory ?? SHARED
     this.setTalks(opts.talks ?? loadedTalks())
     this.#next = NOT_BEFORE * this.#slow
@@ -284,16 +303,39 @@ export class DialogueDirector {
         if (Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y) > NEAR) continue
         if (this.#clock - (this.#pairs.get(pairKey(a.id, b.id)) ?? -Infinity) < PAIR_GAP * this.#slow) continue
       }
+      // Standing to talk (11-22): about one and a half body widths apart,
+      // side by side along the boards. Further than that and the second one
+      // walks over first; nearer, it steps back. Across the room is not a
+      // conversation, and shoulder to shoulder is one creature with two
+      // voices — so if it cannot come over, they do not talk now.
+      let wait = 0
+      if (b && this.#talkGap > 0 && b.stepNear && this.#spotFor) {
+        const gap = this.#talkGap
+        const dx = Math.abs(a.at.x - b.at.x)
+        const dy = Math.abs(a.at.y - b.at.y)
+        const comfy = dx >= gap * 0.8 && dx <= gap * 1.6 && dy <= gap * 0.5
+        if (!comfy) {
+          const side = b.at.x >= a.at.x ? 1 : -1
+          const spot = this.#spotFor(a.at.x + side * gap, a.at.y, [a.id, b.id])
+            ?? this.#spotFor(a.at.x - side * gap, a.at.y, [a.id, b.id])
+          const fits = spot && Math.abs(Math.abs(spot.x - a.at.x) - gap) < gap * 0.45 && Math.abs(spot.y - a.at.y) <= gap * 0.5
+          const eta = fits ? b.stepNear(spot) : -1
+          if (eta < 0) continue
+          wait = eta
+        }
+      }
       // Turn to each other for the length of it; whoever else is in it
       // looks over at the one who started it.
-      const ms = this.#length(talk)
+      const ms = this.#length(talk) + wait
       if (b) {
-        if (!a.glanceAt(b.at, ms)) continue
-        b.glanceAt(a.at, ms)
+        if (wait === 0) {
+          if (!a.glanceAt(b.at, ms)) continue
+          b.glanceAt(a.at, ms)
+        }
         this.#pairs.set(pairKey(a.id, b.id), this.#clock)
       }
       for (const m of them.slice(2)) m!.glanceAt(a.at, ms)
-      this.#running = { talk, who, i: 0, due: this.#clock, waiting: null }
+      this.#running = { talk, who, i: 0, due: this.#clock + wait, waiting: null, face: b && wait > 0 ? [a, b] : null }
       this.#memory.played.set(talk.id, this.#memory.turn++)
       this.#log.push(talk.id)
       this.#advance()
@@ -308,6 +350,14 @@ export class DialogueDirector {
       if (r.i >= r.talk.lines.length) {
         this.#end()
         return
+      }
+      // The one who walked over has arrived: now they turn to each other.
+      if (r.i === 0 && r.face) {
+        const [a, b] = r.face
+        const ms = this.#length(r.talk)
+        a.glanceAt(b.at, ms)
+        b.glanceAt(a.at, ms)
+        r.face = null
       }
       const line = r.talk.lines[r.i]!
       const m = this.#members.get(line.who)
