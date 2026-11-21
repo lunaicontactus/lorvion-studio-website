@@ -351,6 +351,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
     crew: () => crew,
     cancelPan: () => cancelPan(),
     paused: () => paused,
+    view: () => ({ x0: camera.viewX, x1: camera.viewX + viewW }),
   })
   let crowd: Crowd | null = null
   let cast: Stage | null = null

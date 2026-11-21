@@ -144,3 +144,24 @@
 body:not(.loading) .v2-loading{opacity:0;visibility:hidden}
 @keyframes v2-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.07) rotate(-2deg)}}
 @media (prefers-reduced-motion:reduce){.v2-loading img{animation:none}}
+
+/* ── 11-22 visual pass ─────────────────────────────────────────────────────
+   Korean breaks between words, not inside them (열렸/어요, 검/색), and the
+   last line of a paragraph is not one lonely word. */
+:root[data-v2] body{word-break:keep-all;overflow-wrap:break-word}
+/* text-wrap-style only: the `text-wrap` shorthand would also reset nowrap (the BGM title wrapped). */
+:root[data-v2] :is(p,li,h1,h2,h3,h4,dd,figcaption,blockquote){text-wrap-style:pretty}
+/* Pills are one line. */
+:root[data-v2] :is(.record__status,.mh-game__text em,.mh-tag,.mh-chip){white-space:nowrap}
+/* The language switch: a small pill in the site's own letters, not a big
+   outlined circle in a different face. */
+:root[data-v2] .lang-toggle{min-width:44px;min-height:36px;padding:0 10px;border:0;border-radius:999px;background:var(--v2-lav);
+  color:var(--v2-plum);font:900 .72rem/1 var(--v2-round);letter-spacing:.06em;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #d9ccf5;opacity:1}
+:root[data-v2] .lang-toggle:hover{background:#ddd0ff}
+/* Footer: one column of links reads as a list, not a ladder. */
+:root[data-v2] .footer-group{gap:0}
+:root[data-v2] .footer-group a{min-height:32px}
+@media (pointer:coarse){:root[data-v2] .footer-group a,:root[data-v2] .lang-toggle{min-height:44px}}
+/* The works shelf: cards in a row are the same height and start together. */
+:root[data-v2] .records{align-items:stretch}
+:root[data-v2] .records__item .record{flex:1;margin:0 !important;align-content:start}

@@ -110,6 +110,32 @@ def reven_poses(motion: str, n: int) -> list[Pose]:
     return out
 
 
+# Where 임레븐's two leg pairs stand in the side views (figure units, measured
+# off the cut-outs: the feet only part below ~8 % of the height).
+REVEN_FEET = {'left': (-0.167, 0.211), 'right': (0.166, -0.210)}
+
+
+def reven_walk_side(view: str, n: int, k: float) -> list[Pose]:
+    """A cat's walk seen from the side: the front pair and the back pair
+    swing opposite each other, each lifted on its way forward and planted on
+    its way back; the body rides along with a small double bob."""
+    front_u, back_u = REVEN_FEET[view]
+    fwd = -1.0 if view == 'left' else 1.0
+    out = []
+    for i in range(n):
+        t = i / n
+        ph = 2 * math.pi * t
+        feet = []
+        for uc, off in ((front_u, 0.0), (back_u, math.pi)):
+            swing = math.sin(ph + off)
+            lift = max(0.0, math.cos(ph + off))  # rising while moving forward
+            feet.append((uc, 0.075, 0.045 * k * swing * fwd, 0.032 * k * lift))
+        bob = abs(math.sin(ph))
+        out.append(Pose(sy=1.0 - 0.018 * k * bob, rise=0.006 * k * bob, lean=0.012 * k * fwd,
+                        lag=0.008 * k * fwd * math.cos(2 * ph), feet=tuple(feet), foot_top=0.11))
+    return out
+
+
 def figure_height(im: Image.Image) -> int:
     a = np.asarray(im)[..., 3]
     ys = np.nonzero(a.max(axis=1) > 128)[0]
@@ -129,7 +155,7 @@ class Pose:
     u = 0 at the figure's centre line, ±0.5 at its sides."""
 
     def __init__(self, sy=1.0, lean=0.0, lag=0.0, lean_phase=0.0, lift_l=0.0, lift_r=0.0,
-                 rise=0.0, spread=0.0, tilt=0.0):
+                 rise=0.0, spread=0.0, tilt=0.0, feet=(), foot_top=0.1):
         self.sy = sy            # vertical scale about the floor
         self.lean = lean        # horizontal shift of the top, in figure heights
         self.lag = lag          # extra lean of the top only (jelly follow-through)
@@ -138,6 +164,10 @@ class Pose:
         self.rise = rise        # whole figure off the floor (figure heights)
         self.spread = spread    # extra widening at the bottom when squashed
         self.tilt = tilt        # head tilt: shear of the top third only
+        # Separate feet (a cat's legs): (u centre, width, forward shift, lift)
+        # in figure units, applied only below `foot_top`.
+        self.feet = feet
+        self.foot_top = foot_top
 
 
 def smooth(e0: float, e1: float, x: np.ndarray) -> np.ndarray:
@@ -173,6 +203,14 @@ def render(src: np.ndarray, fw: int, fh_px: float, pose: Pose) -> np.ndarray:
     side_l = smooth(0.02, -0.16, us)
     side_r = smooth(-0.02, 0.16, us)
     vs = vs - (pose.lift_l * side_l + pose.lift_r * side_r) * foot
+    if pose.feet:
+        # Each foot swings from the hip: the shift and lift are full at the
+        # floor and nothing at the top of the leg, so the body stays put.
+        band = smooth(pose.foot_top, 0.0, vs)
+        for uc, sg, dx, lf in pose.feet:
+            w = np.exp(-((us - uc) / sg) ** 2) * band
+            us = us - dx * w
+            vs = vs - lf * w
     # Back to source pixels.
     sy_px = (sh - 1) - vs * fh_px
     sx_px = sw / 2.0 + us * fh_px
@@ -274,6 +312,8 @@ def build(cid: str) -> dict:
             if special:
                 src, ph, motion = special
                 frames = [render(src, fw, ph, p) for p in reven_poses(motion, n)]
+            elif cid == 'reven' and action == 'walk' and d in REVEN_FEET:
+                frames = [render(srcs[d], fw, fh_px, p) for p in reven_walk_side(d, n, k)]
             else:
                 frames = [render(srcs[d], fw, fh_px, p) for p in poses(action, d, n, k)]
             for i, arr in enumerate(frames, start=1):

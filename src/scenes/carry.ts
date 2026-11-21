@@ -24,6 +24,8 @@ export interface CarryOptions {
   /** Stop the camera's own drag (the press started one). */
   readonly cancelPan: () => void
   readonly paused: () => boolean
+  /** The part of the room on screen, in world units: a carried one stays in it. */
+  readonly view?: () => { readonly x0: number; readonly x1: number }
 }
 
 export interface CarryHandle {
@@ -86,8 +88,12 @@ export function mountCarry(o: CarryOptions): CarryHandle {
     if (!held) return
     const nav = o.nav()
     const y = Math.min(Math.max(p.y, nav.floor.top - nav.height * 0.6), nav.floor.bottom + 40)
-    last = { x: p.x, y }
-    held.carryTo(p.x, y, placeOk(p.x, y, o.world(), nav, others()))
+    // Dragged past the edge of the room's frame, it waits at the edge rather
+    // than being put down somewhere the visitor can no longer see.
+    const v = o.view?.()
+    const x = v ? Math.min(Math.max(p.x, v.x0 + 60), v.x1 - 60) : p.x
+    last = { x, y }
+    held.carryTo(x, y, placeOk(x, y, o.world(), nav, others()))
   }
   const begin = (c: NpcHandle, menu: boolean): boolean => {
     if (held || o.paused() || !c.carry()) return false
@@ -107,7 +113,14 @@ export function mountCarry(o: CarryOptions): CarryHandle {
     if (!held) return
     if (idle) clearTimeout(idle)
     idle = null
-    const spot = undo && from ? from : nearestOk(last?.x ?? from!.x, last?.y ?? from!.y, o.world(), o.nav(), others())
+    let spot = undo && from ? from : nearestOk(last?.x ?? from!.x, last?.y ?? from!.y, o.world(), o.nav(), others())
+    // The nearest free place can be just past the edge of the frame: the
+    // visible part of the floor first, if there is room there.
+    const v = o.view?.()
+    if (!undo && v && (spot.x < v.x0 + 40 || spot.x > v.x1 - 40)) {
+      const inView = nearestOk(Math.min(Math.max(spot.x, v.x0 + 80), v.x1 - 80), spot.y, o.world(), o.nav(), others())
+      if (inView.x >= v.x0 + 40 && inView.x <= v.x1 - 40) spot = inView
+    }
     held.drop(spot.x, spot.y)
     held = null
     hint.hidden = true

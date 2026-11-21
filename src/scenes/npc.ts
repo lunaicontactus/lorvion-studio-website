@@ -1400,8 +1400,19 @@ export function mountNpc(
   // all on the same one, which is what a shared default would do.
   const homePoint = graph.points.find((p) => p.id === profile.home) ?? null
   const homeSeat = graph.sits.find((p) => p.id === profile.home) ?? null
-  const home = pointNamed(graph, profile.home)
-    ?? graph.points[(opts.order ?? 0) % graph.points.length]!
+  // The fallback skips places somebody already holds: in a room without
+  // this one's home, the next waypoint along was POKO's bench, and REVEN
+  // came to life standing exactly on POKO (11-22 room check).
+  const fallbackHome = (): Waypoint => {
+    const n = graph.points.length
+    const from = opts.order ?? 0
+    for (let k = 0; k < n; k++) {
+      const p = graph.points[(from + k) % n]!
+      if (!crowd || crowd.free(p.id, id)) return p
+    }
+    return graph.points[from % n]!
+  }
+  const home = pointNamed(graph, profile.home) ?? fallbackHome()
 
   /**
    * Found where it lives, already doing what it does there: at the bench
@@ -1535,6 +1546,7 @@ export function mountNpc(
     stillAt = 3000 + rng() * 2500
   }
 
+  let renew = 0
   const off = ticker.subscribe((info) => {
     // The ticker is already gated on visibility, so a hidden tab costs
     // nothing and time does not pile up into a teleport on return.
@@ -1544,6 +1556,16 @@ export function mountNpc(
       return
     }
     step(dt)
+    // A place is held for as long as this one is actually at it (or on the
+    // way). Bookings expire after 45 s so an interrupted errand cannot hold a
+    // place forever — but a long stint at the bench outlived its booking, and
+    // another walked up and stood in exactly the same spot (11-22 room check:
+    // POKO and REVEN merged at workbench-a). Renewed every few seconds.
+    renew += dt
+    if (renew > 4000) {
+      renew = 0
+      if (booked && crowd) crowd.claim(booked, id)
+    }
     // The walk is the one animation tied to the floor, so it is the one that
     // has to slow down when the feet do.
     if (onscreen) animator?.step(state === 'WALK' ? dt * paceScale : shuffling ? dt * shuffleRate : dt)

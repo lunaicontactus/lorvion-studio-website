@@ -26,7 +26,8 @@ import { STATIONS, type StationId } from '@/data/garage/radio'
 import { audio } from '@/systems/audio'
 import { sound } from '@/systems/sound'
 import { backend, clientId, rpc, type GuestbookEntry } from '@/systems/backend'
-import { PUBLIC_ARCHIVE } from '@/data/publicArchive'
+import { PHOTOS } from '@/data/photos'
+import { ARCADE, playHref } from '@/data/arcade'
 import { L, isEn } from '@/systems/i18n'
 import { STICKER_BOOK, mountStickerToasts, seoulDay, stickers } from '@/systems/stickers'
 
@@ -90,12 +91,21 @@ function html(): string {
       <span class="mh-game__text"><b>${esc(p.title)}</b><span>${esc(en ? p.tagline : p.taglineKo)}</span><em>${esc(STATE_LABEL[p.releaseState] ?? '')}</em></span></a></li>`
   }).join('')
   const diaryLi = (d: typeof DIARY[number]): string => `<li><a href="/diary.html#${esc(d.id)}"><time datetime="${d.date}">${dot(d.date)}</time><span>${esc(diaryTitle(d))}</span></a></li>`
-  const diary = latestDiary(3).map(diaryLi).join('')
+  const diary = latestDiary(5).map(diaryLi).join('')
   const notices = latestDiary(99).filter((d) => d.kind === '공지사항').slice(0, 3).map(diaryLi).join('')
   const updates = latestDiary(99).filter((d) => d.kind === '업데이트').slice(0, 2).map((d) => `<li><a href="/diary.html#${esc(d.id)}"><span class="mh-tag">${en ? kindEn[d.kind] ?? d.kind : d.kind}</span><span>${esc(diaryTitle(d))}</span></a></li>`).join('')
   const crew = CHARACTERS.map((c) => `<li><a href="/crew.html#${c.id}"><img src="${esc(c.art.portrait ?? c.art.front)}" alt="" width="72" height="72" loading="lazy" decoding="async"><b>${esc(en ? c.name : c.nameKo)}</b><small>${esc((en ? c.role : c.roleKo) ?? '')}</small></a></li>`).join('')
-  const photos = PUBLIC_ARCHIVE.filter((e): e is Extract<typeof e, { kind: 'picture' }> => e.kind === 'picture' && e.category === 'concept')
-    .slice(0, 4).map((e) => `<li><a class="v2-polaroid" href="/photo.html#${esc(e.id)}"><img src="${esc(e.thumb)}" alt="${esc(e.title)}" loading="lazy" decoding="async"></a></li>`).join('')
+  // A real album page, not the game covers again (they are in GAMES above):
+  // the crew, the garage at night and a screen from three of the games.
+  const pick = ['crew-overview', 'garage-entrance', ...['lunai', 'liminal', 'wormup'].map((id) => PHOTOS.find((ph) => ph.album === 'games' && ph.href === `/works/${id}.html`)?.id)]
+  const photos = pick.map((id) => PHOTOS.find((ph) => ph.id === id)).filter((ph): ph is (typeof PHOTOS)[number] => !!ph)
+    .map((ph) => `<li><a class="v2-polaroid" href="/photo.html#${esc(ph.id)}"><img src="${esc(ph.thumb)}" alt="${esc(en ? ph.titleEn : ph.title)}" loading="lazy" decoding="async"><span class="mh-photo__cap">${esc(en ? ph.titleEn : ph.title)}</span></a></li>`).join('')
+  // The arcade's seven, each with the crew member it belongs to: one press
+  // and the game is open in the garage.
+  const arcade = ARCADE.filter((g) => g.where === 'arcade').map((g) => {
+    const c = CHARACTERS.find((k) => k.id === g.who)
+    return `<li><a href="${playHref(g.id)}">${c ? `<img src="${esc(c.art.portrait ?? c.art.front)}" alt="" width="40" height="40" loading="lazy" decoding="async">` : ''}<span><b>${esc(g.title)}</b><small>${esc(g.tag)} · ${L(`${g.seconds}초`, `${g.seconds}s`)}</small></span></a></li>`
+  }).join('')
   const nStickers = Object.keys(stickers.owned()).length
   return `
   <div class="mh__grid">
@@ -110,7 +120,7 @@ function html(): string {
         <h3 id="mh-today-h" class="mh-chip mh-chip--pink">TODAY IS.. <span aria-hidden="true">${mood.emoji}</span> ${esc(en ? mood.labelEn : mood.label)}</h3>
         <p class="mh-today__msg">${esc(en ? STATUS.messageEn : STATUS.message)}</p>
         <p class="mh-today__line"><img src="${esc(who.art.portrait ?? who.art.front)}" alt="" width="40" height="40" loading="lazy"><span><b>${esc(en ? who.name : who.nameKo)}</b> “${esc((en ? who.lineEn : who.line) ?? '')}”</span></p>
-        <time class="mh-today__date" datetime="${STATUS.date}">${dot(STATUS.date)}</time>
+        <time class="mh-today__date" datetime="${STATUS.date}">${L('적은 날', 'Written')} ${dot(STATUS.date)}</time>
       </section>
       <p class="mh-visits" data-mh-visits hidden></p>
       <section class="mh-bgm" aria-labelledby="mh-bgm-h">
@@ -134,6 +144,7 @@ function html(): string {
       <section class="mh-card mh-notice" aria-labelledby="mh-notice-h">
         <h3 id="mh-notice-h" class="mh-chip mh-chip--yellow">📌 ${L('공지', 'NOTICE')}</h3>
         <ul class="mh-list mh-list--tight">${notices}</ul>
+        <a class="mh-more mh-more--small" href="/diary.html?kind=notice">${L('공지 전체 →', 'All notices →')}</a>
       </section>
         <section class="mh-card mh-updates" aria-labelledby="mh-up-h">
         <h3 id="mh-up-h" class="mh-chip mh-chip--sky">✨ ${L('업데이트 소식', 'UPDATES')}</h3>
@@ -181,17 +192,17 @@ function html(): string {
     <section class="mh-card mh-guest" aria-labelledby="mh-guest-h">
       <h3 id="mh-guest-h" class="mh-chip mh-chip--pink">✉ ${L('최신 방명록', 'GUESTBOOK')}</h3>
       <ul class="mh-list" data-mh-guest><li class="mh-list__empty">${backend.configured ? L('불러오는 중…', 'Loading…') : L('방명록은 서버 연결 후 열려요. (준비 중)', 'The guestbook opens once the server is connected. (Coming soon)')}</li></ul>
-      <a class="mh-more" href="/guestbook.html">${L('남기러 가기 →', 'Write one →')}</a>
+      <a class="mh-more mh-more--post" href="/guestbook.html"><span aria-hidden="true">💌</span> ${L('우편함에 편지 남기기 →', 'Leave a letter →')}</a>
     </section>
     <section class="mh-card mh-photo" aria-labelledby="mh-photo-h">
       <h3 id="mh-photo-h" class="mh-chip mh-chip--lav">📷 ${L('사진첩', 'PHOTOS')}</h3>
       <ul class="mh-photo__list">${photos}</ul>
       <a class="mh-more" href="/photo.html">${L('앨범 열기 →', 'Open album →')}</a>
     </section>
-    <section class="mh-card mh-notices" aria-labelledby="mh-notices-h">
-      <h3 id="mh-notices-h" class="mh-chip mh-chip--yellow">📌 ${L('공지', 'NOTICES')}</h3>
-      <ul class="mh-list">${notices}</ul>
-      <a class="mh-more" href="/diary.html?kind=notice">${L('공지 전체 →', 'All notices →')}</a>
+    <section class="mh-card mh-arcade" aria-labelledby="mh-arcade-h">
+      <h3 id="mh-arcade-h" class="mh-chip mh-chip--lav">🕹️ ${L('미니게임룸', 'MINI GAMES')}</h3>
+      <ul class="mh-arcade__list">${arcade}</ul>
+      <a class="mh-more" href="/arcade.html">${L('게임 7개 모두 보기 →', 'All seven games →')}</a>
     </section>
   </div>
   <dialog class="mh-book" data-mh-book aria-labelledby="mh-book-h">
@@ -320,7 +331,7 @@ export function mountMinihompy(o: MinihompyOptions): () => void {
       visits.hidden = false
     }).catch(() => { /* no number rather than a wrong one */ })
     const guest = root.querySelector<HTMLElement>('[data-mh-guest]')!
-    void rpc<GuestbookEntry[]>('guestbook_list', { p_limit: 3 }).then((rows) => {
+    void rpc<GuestbookEntry[]>('guestbook_list', { p_limit: 4 }).then((rows) => {
       if (gone) return
       guest.innerHTML = rows.length
         ? rows.map((g) => `<li><span class="mh-guest__nick">${esc(g.nickname)}</span><span>${esc(g.message)}</span></li>`).join('')

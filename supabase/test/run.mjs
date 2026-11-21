@@ -9,7 +9,7 @@
 //   cd supabase && npm test
 import EmbeddedPostgres from 'embedded-postgres'
 import pg from 'pg'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { asRole, migrate } from '../local/pg.mjs'
@@ -253,6 +253,24 @@ try {
       await fails(user(call), '42501')
     }
     await fails(user(`select public.require_admin()`), '42501')
+  })
+
+  // supabase/checks/security_audit.sql is what the owner runs in the real
+  // project's SQL Editor: it must pass here first, on the same migrations.
+  await check('the production security audit (supabase/checks/security_audit.sql): every row ok', async () => {
+    await client.query(`create table if not exists auth.users (id uuid primary key, email text)`)
+    await client.query(`insert into auth.users (id, email) values ('${ADMIN}', 'admin@eungarage.local') on conflict do nothing`)
+    const sql = readFileSync(new URL('../checks/security_audit.sql', import.meta.url), 'utf8')
+    const rows = (await client.query(sql)).rows
+    assert(rows.length === 12, `${rows.length} audit rows`)
+    const bad = rows.filter((r) => r.ok !== true)
+    assert(bad.length === 0, bad.map((r) => `#${r.n} ${r.check_name}: ${r.detail}`).join(' | '))
+    // and it really catches things: open a table to anon, the audit says so
+    await client.query('begin')
+    await client.query('grant select on public.stars to anon')
+    const caught = (await client.query(sql)).rows.find((r) => r.n === 3)
+    await client.query('rollback')
+    assert(caught.ok === false && caught.detail.includes('stars'), JSON.stringify(caught))
   })
 
   let mine

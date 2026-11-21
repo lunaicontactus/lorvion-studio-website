@@ -61,7 +61,7 @@ test('arrive: the 2.0 logo, the layered entrance, the shutter, REVEN and MOMO, t
   await expect(page.locator('[data-alley-peek] img')).toHaveAttribute('src', /momo_wave_front_0\d\.webp$/)
   await expect(page.locator('[data-mh]')).toBeVisible({ timeout: 15_000 })
   // The minihompy is all there: profile, room, shortcuts, the cards.
-  for (const sel of ['.mh-profile', '[data-mh-slot] [data-garage]', '.mh-quick', '.mh-notice', '.mh-updates', '.mh-stickers', '.mh-stamps', '.mh-games', '.mh-diary', '.mh-crew', '.mh-guest', '.mh-photo', '.mh-notices']) {
+  for (const sel of ['.mh-profile', '[data-mh-slot] [data-garage]', '.mh-quick', '.mh-notice', '.mh-updates', '.mh-stickers', '.mh-stamps', '.mh-games', '.mh-diary', '.mh-crew', '.mh-guest', '.mh-photo', '.mh-arcade']) {
     await expect(page.locator(sel).first(), sel).toBeAttached()
   }
   // No server in this build: no visitor number, and the guestbook says so.

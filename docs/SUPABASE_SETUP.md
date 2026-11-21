@@ -17,7 +17,10 @@
 |---|---|
 | `supabase/migrations/20261119000001_eungarage_2_0.sql` | 방명록 · 방문 · 별 · 관리자 · 감사 기록 (이미 적용된 첫 마이그레이션, 고치지 않음) |
 | `supabase/migrations/20261120000001_eungarage_2_0_admin_content.sql` | 글(공지 · 소식 · 일기 · 사진), 오늘 상태, 게임 정보, 캐릭터 대사, 신고 검토, 작성자 삭제 요청, 스팸 검사, 별 모양 · 출처 · 위치 · 발급 기록 |
-| `supabase/test/run.mjs` | 내장 Postgres 17에서 두 마이그레이션 전체 시험 (`npm run db:test`, 34개) |
+| `supabase/test/run.mjs` | 내장 Postgres 17에서 두 마이그레이션 전체 시험 (`npm run db:test`, 35개 — 보안 감사 SQL 포함) |
+| `supabase/checks/security_audit.sql` | 운영 프로젝트에서 돌리는 읽기 전용 보안 감사 12개 (아래 「연결 전후 검증」) |
+| `supabase/checks/admin_setup.sql` | 관리자 지정 (이메일 한 곳만 바꿔 실행) |
+| `supabase/checks/verify-remote.mjs` | URL + anon 키만으로 바깥에서 점검 (로컬/운영 표시, service_role 거부) |
 | `supabase/local/server.mjs` | 로컬 대역 서버 (`npm run db:local`) |
 | `supabase/local/pg.mjs` | Supabase 흉내(역할 · `auth.uid()` · 기본 권한)와 마이그레이션 적용 — 시험과 대역이 같이 씀 |
 | `supabase/local/admins.example.json` | 로컬 로그인 계정 목록의 견본 (처음 실행 때 `supabase/.local/admins.json` 으로 복사) |
@@ -71,7 +74,7 @@ npm run dev:v2              # 다른 터미널: v2 개발 서버 (같은 Wi-Fi �
   거절되는지 확인하는 데 씁니다. 목록에 없는 주소는 코드를 받지 못합니다(응답은 같게 해서 누가 등록됐는지 드러내지 않음).
 - 시험:
   ```bash
-  npm run db:test                                   # SQL 34개 (임시 DB, 54329)
+  npm run db:test                                   # SQL 35개 (임시 DB, 54329)
   npx vite --mode v2 --port 4333 --strictPort &     # + npm run db:local -- --reset
   node supabase/local/qa-browser.mjs                # 헤드리스 종단 시험, 결과는 ~/Developer/eungarage-qa/backend
   ```
@@ -105,8 +108,8 @@ npm run dev:v2              # 다른 터미널: v2 개발 서버 (같은 Wi-Fi �
      (예: `관리자 로그인 코드: {{ .Token }}`). 관리자 페이지는 링크가 아니라 6자리 코드를 입력합니다.
    - (선택) 기본 메일 발송은 시간당 몇 통 제한이 있음. 관리자 로그인 용도로는 충분.
 5. **관리자 계정 만들기** — Authentication → Users → Add user → 관리자 이메일 (Auto Confirm).
-   만든 사용자의 UUID 를 복사해 SQL Editor 에서:
-   `insert into public.admins (user_id, note) values ('<그 UUID>', '운영자');`
+   그다음 `supabase/checks/admin_setup.sql` 을 SQL Editor 에 붙여 넣고 **맨 위 이메일 한 곳만** 바꿔 실행
+   (UUID 복사 불필요 · 두 번 실행해도 안전 · 로그인이 없는 주소면 멈추고 알려 줌 · 끝에 관리자 목록 출력).
 6. **사이트에 주소와 anon 키 넣기** — Project Settings → API 에서 Project URL 과 **anon public** 키.
    (**service_role 키는 절대 사이트 · 저장소 · Actions 에 넣지 않음.**)
    GitHub 저장소 → Settings → Secrets and variables → Actions → **Variables** 에
@@ -125,6 +128,29 @@ npm run dev:v2              # 다른 터미널: v2 개발 서버 (같은 Wi-Fi �
    방명록 쓰기 → 「관리자 확인 뒤에 보여요」 → `/admin.html` 코드 로그인 → 승인 → 공개 확인 →
    답글이 모모 말풍선 → 신고 → 삭제 요청 → 관리자 삭제. 방문자 수가 숫자로 뜨는지.
    다른 기기(폰)에서 같은 별이 같은 자리에 보이는지.
+
+### 연결 전후 검증 (11-22 준비 완료)
+
+| 순서 | 무엇을 | 어디서 | 통과 기준 |
+|---|---|---|---|
+| A | `supabase/checks/security_audit.sql` (읽기 전용 12개 점검) | 실제 프로젝트 SQL Editor, 마이그레이션 + 관리자 설정 **뒤** | 12줄 모두 `ok = true`. 하나라도 false 면 사이트 연결 중지 |
+| B | `node supabase/checks/verify-remote.mjs <Project URL> <anon key> --out report.json` | 아무 컴퓨터(바깥에서 사이트처럼 접근) | 전부 PASS. **service_role 키를 넣으면 실행을 거부**하고 키 교체를 안내 |
+| C | 같은 명령 + `--write` | 〃 | 방문자 편지 1통(「[verify-remote]」)이 **비공개 대기**로 들어감 → `/admin.html` 에서 삭제 |
+| D | 7번 사람 확인(방명록 → 승인 → 답글 → 신고 → 삭제, 방문자 수, 폰에서 같은 별) | 배포 사이트, 사람 | 전부 확인 |
+
+A 의 12개: 모든 테이블 RLS · 정책 0개 · anon/로그인 사용자 테이블 직접 권한 0 · anon 실행 함수 정확히 15개 ·
+관리자 함수 30개 이상 + anon 차단 · SECURITY DEFINER 함수 search_path 고정 · salt 64자 + 사이트에서 못 읽음 ·
+방명록 승인제 켜짐 · 유료 별(support) 스텁 거절 · 관리자 1명 이상 · 관리자가 실제 auth 사용자.
+
+**결과는 장소를 붙여 기록합니다.** 지금까지의 결과는 전부 **로컬**입니다:
+
+| 검증 | 로컬 대역 / 내장 Postgres (11-22) | 운영(Supabase) |
+|---|---|---|
+| SQL 시험 `npm run db:test` | 35/35 (A 감사 포함, 테이블을 일부러 열면 A 가 잡는 것까지 확인) | 해당 없음 |
+| A 보안 감사 | 12/12 ok (내장 Postgres) | **미실행 — 프로젝트 없음** |
+| B 바깥 점검 | 25/25 (`--write` 27/27). 주의: 대역은 테이블 REST 자체가 없어 「테이블 직접 읽기 불가」는 운영에서만 의미 있음 | **미실행** |
+| 헤드리스 종단(방명록·별·방문·관리자, 두 브라우저) | 11/11 · 11/11 (11-21) | **미실행** |
+| D 사람 확인 | — | **미실행** |
 
 ### 하지 않는 것 (승인 전)
 
