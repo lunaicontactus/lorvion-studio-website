@@ -36,6 +36,8 @@ async function enter(opt) {
   await p.goto(`${BASE}/${q}&roomdebug=1`, { waitUntil: 'networkidle' })
   await p.locator('[data-alley-enter]').click()
   await p.locator('[data-mh]').waitFor({ state: 'visible', timeout: 20_000 })
+  // --big: the whole room on screen (크게 보기), so every crew member is seen.
+  if (process.argv.includes('--big') && !opt.isMobile) await p.locator('[data-mh-big]').click()
   await p.waitForTimeout(2500)
   return { ctx, p, errs }
 }
