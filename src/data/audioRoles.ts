@@ -69,7 +69,6 @@ export const AUDIO_ROLES: Readonly<Record<string, AudioFile>> = {
   [`${A}/sfx/poko_turn.m4a`]: { role: 'SFX', use: 'game: sneak, POKO turns round (the cue)' },
   [`${A}/sfx/poko_step.m4a`]: { role: 'SFX', use: 'game: sneak, POKO steps' },
   // 2.0 (11-26, ElevenLabs Sound Effects, scripts/sfx_gen.mjs + sfx_finish.py):
-  [`${A}/sfx/shutter_close.m4a`]: { role: 'SFX', use: 'the shutter coming down as you leave the garage' },
   [`${A}/sfx/welcome_chime.m4a`]: { role: 'SFX', use: 'the first time the garage is entered in a visit' },
   [`${A}/sfx/keyboard_typing.m4a`]: { role: 'SFX', use: 'a crew member settles at the PC' },
   [`${A}/sfx/chair_scoot.m4a`]: { role: 'SFX', use: 'a crew member sits down (not on the sofa)' },
@@ -96,5 +95,6 @@ export const AUDIO_ROLES: Readonly<Record<string, AudioFile>> = {
   [`${A}/sfx/game_clear.m4a`]: { role: 'SFX', use: 'an arcade game won' },
   [`${A}/sfx/round_tick.m4a`]: { role: 'SFX', use: 'each number of a game\'s "3, 2, 1"' },
   // ── UNUSED: kept, not played. ──
+  [`${A}/sfx/shutter_close.m4a`]: { role: 'UNUSED', use: 'wired to leaveGarage() (src/app/world.ts), but nothing in 2.0 leaves the garage back to the alley yet (no exit object, onExit never called). Kept for that door. 11-26' },
   [`${A}/sfx/radio_static.m4a`]: { role: 'UNUSED', use: 'source of radio_static_bed (scripts/static_bed.py); same recording as radio_tune (correlation 0.995). ARCHIVE' },
 }

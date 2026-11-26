@@ -1,0 +1,84 @@
+# EUNGARAGE 2.0 운영 매뉴얼
+
+작성 2026-11-26. 배포 규칙·롤백 원칙은 [OPERATIONS.md](OPERATIONS.md), 서버 구조는 [SUPABASE_SETUP.md](SUPABASE_SETUP.md).
+
+## 1. 어디서 무엇이 도나
+
+| 무엇 | 어디 |
+|---|---|
+| 사이트 | GitHub Pages, `eungarage.com`. `main` 에 merge → `verify` + `verify-v2` 통과 → `dist-v2-live` 빌드가 그대로 배포 |
+| 서버 | Supabase 프로젝트 `lwmtmdciitqyckzzzwat` (EUNGARAGE, 서울 ap-northeast-2, **Free**) |
+| 사이트가 쓰는 키 | publishable(공개용) 키 하나. GitHub repository **Variables** `VITE_SUPABASE_URL` · `VITE_SUPABASE_ANON_KEY` |
+| 서버 키 (secret / service_role) | 사이트·저장소·CI 어디에도 없음. 배포 빌드마다 `scripts/secret-scan.mjs` 가 확인 |
+| 관리 페이지 | `https://eungarage.com/admin.html` (메뉴에 없음, 검색 제외) |
+
+Free 프로젝트는 **일주일 동안 요청이 없으면 일시 정지**될 수 있어요. 방문이 있으면 괜찮고, 정지되면 Supabase 대시보드에서 「Restore」 한 번이면 데이터 그대로 돌아와요.
+
+## 2. 처음 한 번: 관리자 등록
+
+관리자는 서버의 `admins` 표에 있는 이메일만. 가입은 꺼져 있어요(`disable_signup`), 아무나 계정을 만들 수 없어요.
+
+1. Supabase 대시보드 → EUNGARAGE → **SQL Editor**
+2. [`supabase/checks/admin_setup.sql`](../supabase/checks/admin_setup.sql) 내용을 붙여 넣고, 안의 이메일 자리를 **본인 이메일**로 바꿔 실행
+3. 확인: `supabase/checks/security_audit.sql` 실행 → 12/12 PASS (관리자가 생기면 #11 도 통과)
+
+## 3. 로그인
+
+`admin.html` → 이메일 입력 → **로그인 메일 받기** → 메일의 링크를 누르면 이 페이지로 돌아와 로그인돼요. 링크는 10분 동안만, 한 번만 쓸 수 있어요. 메일에 숫자 코드가 있으면 입력 칸에 넣어도 돼요.
+
+- 로그인 메일은 Supabase 기본 메일러라 **한 시간에 몇 통**만 보내요(Free 한도). 안 오면 스팸함 → 잠시 뒤 다시.
+- 허용된 돌아올 주소: `https://eungarage.com/admin.html`, `http://localhost:4321/admin.html`. 도메인을 바꾸면 Supabase → Authentication → URL Configuration 도 같이.
+
+## 4. 평소 할 일
+
+| 메뉴 | 하는 일 |
+|---|---|
+| 방명록 | 새 편지는 **승인 전엔 안 보여요**. 「공개」/「숨기기」/「삭제」, 모모 답글(비우고 저장하면 답글 삭제). 「새 글을 승인 없이 바로 공개」는 기본 꺼짐 |
+| 신고 | 방명록·별 신고 목록. 「문제 없음 (되돌리기)」 또는 숨기기 |
+| 막을 낱말 | 쉼표로. 들어간 편지는 자동 대기 |
+| 공지 · 소식 · 일기 · 사진 | 새 글은 **초안**. 「공개」를 눌러야 사이트에 보여요. 「맨 위에 고정」. 사진은 사이트에 이미 있는 `/assets/…` 경로나 https 주소만(업로드 기능 없음) |
+| 게임 정보 | 비운 칸은 사이트 기록(`src/data/projects.ts`) 그대로. 저장 뒤 「공개하기」 |
+| 상태 한 줄 | 홈 「TODAY IS..」 문구 |
+| 크루 대사 | 초안 → 공개 |
+| 별 | 별빛 서버의 별 숨기기/공개, **별 발급**(관리자가 직접). 후원 결제는 연결돼 있지 않아요 — 결제 정책이 정해지기 전에는 켜지 않아요 |
+| 방문 | 서버에 기록된 숫자 그대로. 한 브라우저 하루 한 번 |
+
+모든 관리 동작은 `audit_log` 에 남아요.
+
+## 5. 소리
+
+- 방문자가 처음 누르기 전에는 아무 소리도 안 나요(자동 재생 없음).
+- 설정 페이지: 소리 켜기/끄기 + **배경음악**·**효과음** 크기 따로(0–100, 0 = 꺼짐). 이 브라우저에 저장.
+- 파일 목록과 쓰이는 곳: `src/data/audioRoles.ts`. 11-26 새 효과음 29개 + 밤 공기 1개는 ElevenLabs Sound Effects 로 제작(`scripts/sfx_gen.mjs`, 기록 `assets/sfx-src/sound_ledger.jsonl`, 원본 PCM 은 `~/Developer/eungarage-backups/sfx-src-1126/`).
+
+## 6. 백업과 복구
+
+Free 플랜은 내려받을 수 있는 자동 백업이 없어요. 그래서:
+
+```bash
+node supabase/checks/backup.mjs
+```
+
+- 읽기만 해요(SELECT). `~/Developer/eungarage-backups/db-<날짜>/<표>.json` 로 저장.
+- Supabase CLI 로그인(키체인의 「Supabase CLI」)이 필요해요. CLI: `~/Developer/supabase-cli/node_modules/.bin/supabase login`.
+- 권장: 방명록이 쌓이기 시작하면 **주 1회**, 그리고 큰 변경 전.
+- 백업에는 방문자 해시용 비밀값(`site_settings.hash_salt`)과 방명록 원문이 들어 있어요. **저장소·클라우드 공유 폴더에 올리지 마세요.**
+
+복구(프로젝트를 잃었을 때):
+1. 새 프로젝트(서울)에 `supabase/migrations/*.sql` 을 순서대로 적용
+2. JSON 행을 표마다 다시 넣기(`admins` → 나머지, `audit_log` 는 선택)
+3. 새 URL·publishable 키로 GitHub Variables 교체 → `main` 재배포
+4. `node supabase/checks/verify-remote.mjs <URL> <publishable 키>` 25/25 확인
+
+## 7. 사이트 되돌리기 (롤백)
+
+2.0 이 문제면 2.0 merge commit 을 revert 하는 PR 을 만들어 merge 해요(OPERATIONS.md §3). 그러면 `main` 이 1.x 상태로 돌아가고, 그 시점의 workflow 가 1.x `dist` 를 다시 배포해요. 서버 데이터는 그대로 남아요.
+
+기준점: tag `prod-2026-10-12-final` (마지막 1.x), 2.0 배포 뒤 새 tag 는 OPERATIONS.md §1 표.
+
+## 8. 하지 않는 것 (승인 전)
+
+- 후원 결제 연결, `support_verify()` 실구현
+- 사진 업로드(Storage)
+- 서버 키(secret / service_role)를 쓰는 기능, Edge Function
+- 가짜 방문자 글·가짜 후원자·꾸민 방문 수

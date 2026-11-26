@@ -26,7 +26,7 @@ import {
 import { normalizeQuery, readArrival, readDeepLink, searchStars, shareUrl, starsOfDay, withStar, NAME_MAX, type Arrival } from '@/ui/starsData'
 import { offSource, pickSource, type StarSource } from '@/ui/starsSource'
 import { colourHex, colourName, gradeRadius, stickerSvg } from '@/ui/starsStyles'
-import { drawWorld, makeDecor } from '@/ui/starsWorld'
+import { drawWorld, hasBackdrop, loadBackdrop, makeDecor, PAINTED_FIELD_END } from '@/ui/starsWorld'
 import { savePhoto } from '@/ui/starsPhoto'
 import { mountAdopt } from '@/ui/starsAdopt'
 import { audio, LOOPS } from '@/systems/audio'
@@ -172,7 +172,7 @@ export function mountStars(): (() => void) | undefined {
       li.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`
     }
     // The drifting field (src/scenes/sky.ts) is behind the hills, not over them.
-    const hz = toScreen(view, box, 0, HORIZON * SKY.h).y
+    const hz = toScreen(view, box, 0, (hasBackdrop() ? PAINTED_FIELD_END : HORIZON) * SKY.h).y
     anim.style.setProperty('--hz', `${Math.round(hz)}px`)
     frame.dataset['view'] = viewString(view)
     if (tween) schedule()
@@ -180,6 +180,10 @@ export function mountStars(): (() => void) | undefined {
   const schedule = (): void => {
     if (!raf && !gone) raf = requestAnimationFrame(paint)
   }
+  // The painted sky: the big one only where the canvas is big enough to show it.
+  loadBackdrop(Math.max(innerWidth, innerHeight) * (devicePixelRatio || 1) > 1400, schedule)
+  // Through the telescope, the eyepiece's painted ring is the first thing seen.
+  if (arrival !== 'menu') new Image().src = '/assets/images/stars/eyepiece_ring.webp'
 
   /** Stop a flight where it is (a drag, a new flight); the opening ends with it. */
   const stopTween = (): void => {

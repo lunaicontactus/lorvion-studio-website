@@ -12,7 +12,9 @@
    #9b2a55 on #ffd6e4 6.4:1, #5a1235 on #ffb3d1 8.4:1. */
 
 /* 1 ── Every game ─────────────────────────────────────────────────────── */
-.game__bar{grid-template-columns:minmax(0,1fr) auto auto auto}
+.game__bar{grid-template-columns:minmax(0,1fr) auto auto auto auto;
+  /* above the ready / paused / result card's veil: sound and ✕ stay pressable (11-26) */
+  position:relative;z-index:3}
 .game__pause{background:#4b5bb0;box-shadow:0 0 0 3px var(--ink),0 4px 0 3px #232b66}
 .game__overlay{display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain}
 .game__overlay>*{margin:auto}
@@ -55,6 +57,8 @@
 .game-layer[data-skin="v2"] .game__hudItem b{font:900 1.2rem/1 var(--v-round);color:var(--v-ink);text-shadow:none}
 .game-layer[data-skin="v2"] .game__quit{border-radius:50%;background:#ffb3d1;color:#5a1235;font:900 1rem/1 var(--v-round);box-shadow:0 3px 0 #d77ea3}
 .game-layer[data-skin="v2"] .game__pause{background:var(--v-lav);color:#4b3a7a;box-shadow:0 3px 0 #b3a2e0}
+.game-layer[data-skin="v2"] .game__sound{background:#fff4c9;color:#6b5320;box-shadow:0 3px 0 #e6c96f}
+.game-layer[data-skin="v2"] .game__sound[data-state="off"]{background:#f1ece8;color:#7d6f6a;box-shadow:0 3px 0 #cfc4bd}
 .game-layer[data-skin="v2"] .game__quit:active{transform:translateY(2px);box-shadow:0 1px 0 #d77ea3}
 .game-layer[data-skin="v2"] .game__box{background:var(--v-ivory);border-radius:0 0 28px 28px}
 .game-layer[data-skin="v2"] .game__overlay{background:rgba(255,248,238,.9)}
@@ -176,7 +180,9 @@
 .memory__inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .32s ease}
 .memory__card:not([data-state="down"]) .memory__inner{transform:rotateY(180deg)}
 .memory__back,.memory__face{position:absolute;inset:0;display:grid;place-items:center;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.memory__back{background:repeating-linear-gradient(45deg,#cdf2e3 0 8px,#bfeed6 8px 16px);box-shadow:inset 0 0 0 3px #8fd1b2,0 3px 0 #8fd1b2}
+/* 11-26: the painted back (RUKI's badge, ElevenLabs); the stripes stay underneath until it loads. */
+.memory__back{background:url('/assets/images/games/memory_back.webp') center/cover no-repeat,repeating-linear-gradient(45deg,#cdf2e3 0 8px,#bfeed6 8px 16px);box-shadow:inset 0 0 0 3px #8fd1b2,0 3px 0 #8fd1b2}
+.memory__back .memory__seal{display:none}
 .memory__seal{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fffdf8;color:#4f9c78;font-weight:900;box-shadow:0 0 0 2px #8fd1b2}
 .memory__face{transform:rotateY(180deg);background:#fffdf8;box-shadow:inset 0 0 0 3px #f2b9cc,0 3px 0 #f2b9cc;grid-template-rows:1fr auto;padding:4px 2px 4px}
 .memory__face img{width:100%;height:100%;min-height:0;object-fit:contain}

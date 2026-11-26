@@ -193,7 +193,7 @@ export const ALLEY_CRITICAL = ['base', 'shutter'] as const
 const E = '/assets/images/entrance'
 
 export const ENTRANCE_LANDSCAPE: AlleyPlate = {
-  base: { src: `${E}/base_desktop.webp`, w: 1672, h: 871 },
+  base: { src: `${E}/base_desktop.webp`, w: 3344, h: 1742 },
   shutter: { left: 31.58, top: 28.01, width: 36.72 },
   sign: { left: 36.24, top: 0, width: 27.39 },
   props: ALLEY_LANDSCAPE.props,
@@ -210,7 +210,7 @@ export const ENTRANCE_LANDSCAPE: AlleyPlate = {
 }
 
 export const ENTRANCE_PORTRAIT: AlleyPlate = {
-  base: { src: `${E}/base_mobile.webp`, w: 1080, h: 1920 },
+  base: { src: `${E}/base_mobile.webp`, w: 2160, h: 3840 },
   shutter: { left: 15.56, top: 37.19, width: 56.85 },
   sign: { left: 22.78, top: 24.48, width: 42.41 },
   props: ALLEY_PORTRAIT.props,
@@ -227,8 +227,8 @@ export const ENTRANCE_PORTRAIT: AlleyPlate = {
 
 export const ENTRANCE_ART = {
   // An arched roll shutter with no housing: the slats go up into the arch.
-  shutter: { src: `${E}/shutter.webp`, w: 614, h: 364, drum: 0 },
-  sign: { src: `${E}/sign.webp`, w: 458, h: 212 },
+  shutter: { src: `${E}/shutter.webp`, w: 1228, h: 728, drum: 0 },
+  sign: { src: `${E}/sign.webp`, w: 916, h: 424 },
 } as const
 
 /** The plates and art in use: the 2.0 entrance when boot has asked for it. */

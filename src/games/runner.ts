@@ -13,6 +13,7 @@
  * removed from the document — not hidden — between games.
  */
 import { audio } from '@/systems/audio'
+import { sound } from '@/systems/sound'
 import { L } from '@/systems/i18n'
 import { motion } from '@/systems/motion'
 import { ticker } from '@/systems/tick'
@@ -252,6 +253,7 @@ export class GameRunner {
             <span class="game__hudItem"><span class="game__hudLabel">${L('점수', 'Score')}</span><b data-game-score>0</b></span>
             <span class="game__hudItem"><span class="game__hudLabel">${L('남은 시간', 'Time')}</span><b data-game-time>${def.seconds}</b></span>
           </div>
+          <button class="game__quit game__sound" type="button" data-game-sound></button>
           <button class="game__quit" type="button" data-game-quit aria-label="${L('게임 나가기', 'Leave the game')}">✕</button>
         </header>
         <div class="game__box" data-game-box></div>
@@ -277,6 +279,30 @@ export class GameRunner {
     })
 
     layer.querySelector('[data-game-quit]')!.addEventListener('click', () => this.#quit())
+
+    // The game covers the page, and with it the nav's sound switch: a game
+    // opened from a link with the sound off needs its own (11-26). Same
+    // preference as the nav's — the press is the gesture that unlocks audio.
+    const soundBtn = layer.querySelector<HTMLButtonElement>('[data-game-sound]')!
+    const paintSound = (on: boolean): void => {
+      soundBtn.setAttribute('aria-pressed', String(on))
+      soundBtn.dataset['state'] = on ? 'on' : 'off'
+      soundBtn.setAttribute('aria-label', on ? L('소리 끄기', 'Turn sound off') : L('소리 켜기', 'Turn sound on'))
+      soundBtn.innerHTML = `<span aria-hidden="true">${on ? '🔊' : '🔇'}</span>`
+    }
+    paintSound(sound.enabled)
+    const onSound = (): void => {
+      void sound.toggle().then(() => {
+        paintSound(sound.enabled)
+        if (sound.enabled) audio.unlock()
+      })
+    }
+    soundBtn.addEventListener('click', onSound)
+    const offSound = sound.subscribe(paintSound)
+    this.#offs.push(() => {
+      soundBtn.removeEventListener('click', onSound)
+      offSound()
+    })
 
     // Losing the tab or the window is a pause, never a silent loss. Coming
     // back is a button, not automatic: the visitor came back to a paused game

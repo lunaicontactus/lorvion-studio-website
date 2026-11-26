@@ -52,6 +52,12 @@ html.is-minihompy body.is-inside .mh{display:block}
 .mh-slot{position:relative;height:min(600px,calc(100svh - var(--nav-h) - 40px));min-height:420px;border-radius:30px;overflow:hidden;
   box-shadow:0 0 0 4px #fff,0 0 0 6px var(--mh-stitch),0 14px 34px rgba(150,90,80,.16)}
 .mh-slot > .garage{position:absolute;inset:0;border-radius:inherit}
+/* overflow:hidden + border-radius leaves the corners unclipped for a child on
+   its own GPU layer (the room pans with will-change:transform): 11-26 the
+   square corners showed garbage pixels past the rounded frame (tablet, phone).
+   A mask makes the clip real, in Chromium and in WebKit. */
+.mh-slot > .garage{-webkit-mask-image:-webkit-radial-gradient(white,black);mask-image:radial-gradient(white,black)}
+.mh--big .mh-slot > .garage{-webkit-mask-image:none;mask-image:none}
 .mh-stage__big{position:absolute;right:14px;top:14px;z-index:3;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--mh-ivory);color:var(--mh-ink);font:900 .86rem var(--mh-round);cursor:pointer;box-shadow:0 0 0 2px var(--mh-line),0 4px 10px rgba(75,58,63,.12)}
 .mh--big .mh-stage__room{position:fixed;z-index:60;left:0;right:0;top:var(--nav-h);bottom:0}
 .mh--big .mh-slot{height:100%;min-height:0;border-radius:0;box-shadow:none}

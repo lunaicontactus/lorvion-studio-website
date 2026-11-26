@@ -176,3 +176,7 @@
    address in the press facts) is a target, not a word in a sentence: a
    fingertip tall (PHASE I, I-7). */
 .info-page main p > a:only-child,.info-page main dd > a:only-child{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}
+
+/* 404 (11-26): the room still being built — MOMO and REVEN, painted (ElevenLabs). */
+.nf-art{margin:0 0 28px;border-radius:26px;overflow:hidden;box-shadow:0 0 0 4px #fff,0 0 0 6px rgba(240,160,190,.45),0 14px 34px rgba(150,90,80,.14);background:#fbeee8}
+.nf-art img{display:block;width:100%;height:auto}

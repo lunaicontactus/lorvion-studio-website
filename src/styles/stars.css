@@ -44,9 +44,12 @@ html[data-stars-from] .sky-frame--static .sky-stage{clip-path:circle(72px at 50%
 .sky-frame.is-iris .sky-stage{clip-path:circle(var(--iris0,72px) at 50% 50%)}
 .sky-frame.is-iris.is-iris-open .sky-stage{clip-path:circle(var(--iris1,900px) at 50% 50%);transition:clip-path 1300ms cubic-bezier(.55,0,.2,1)}
 .sky-iris{position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;pointer-events:none;opacity:0;transform:translate(-50%,-50%);z-index:2}
-.sky-frame.is-iris .sky-iris{opacity:1;width:calc(var(--iris0,72px) * 2);height:calc(var(--iris0,72px) * 2);
-  box-shadow:0 0 0 9px var(--s-pink2),0 0 0 15px #d7b7ff,0 0 0 18px #fff,0 0 46px 22px rgba(255,214,232,.35)}
-.sky-frame.is-iris.is-iris-open .sky-iris{width:calc(var(--iris1,900px) * 2);height:calc(var(--iris1,900px) * 2);opacity:0;
+/* The eyepiece (11-26, painted, ElevenLabs): its hole is 49.6% of the image's
+   half-width, so the image is the hole's diameter × 2.016 and the hole lines
+   up with the circle the sky is clipped to. */
+.sky-frame.is-iris .sky-iris{opacity:1;width:calc(var(--iris0,72px) * 4.032);height:calc(var(--iris0,72px) * 4.032);
+  background:url('/assets/images/stars/eyepiece_ring.webp') center/100% 100% no-repeat;border-radius:0}
+.sky-frame.is-iris.is-iris-open .sky-iris{width:calc(var(--iris1,900px) * 4.032);height:calc(var(--iris1,900px) * 4.032);opacity:0;
   transition:width 1300ms cubic-bezier(.55,0,.2,1),height 1300ms cubic-bezier(.55,0,.2,1),opacity 500ms ease 850ms}
 
 /* The server's stars: a 44px target, the light inside it. */

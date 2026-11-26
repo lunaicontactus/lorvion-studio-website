@@ -57,6 +57,33 @@ const HUES = ['255,250,240', '255,232,206', '208,220,255'] as const
 export const MOON = { x: 1130, y: 165, r: 34 } as const
 
 /**
+ * The painted sky (11-26, ElevenLabs, from the approved entrance): the night,
+ * the river of light, the clouds and, along the bottom, the hills with the
+ * garage and its telescope — the same SKY.w × SKY.h world, so nothing moves.
+ * It has no moon and almost no stars of its own: those stay live, above it.
+ * Until it has loaded (or if it never does) the drawn sky below stands in.
+ */
+export const BACKDROP = { src: '/assets/images/stars/sky_backdrop.webp', sm: '/assets/images/stars/sky_backdrop_sm.webp' } as const
+/** Below this the painting is clouds, hills and the garage: no drawn field there. */
+export const PAINTED_FIELD_END = 0.7
+let backdrop: HTMLImageElement | null = null
+
+/** Fetch the painted sky once; `ready` repaints when it arrives. `big` = a canvas over ~1400 device pixels wide. */
+export function loadBackdrop(big: boolean, ready: () => void): void {
+  if (backdrop || typeof Image === 'undefined') return
+  const img = new Image()
+  img.decoding = 'async'
+  img.onload = () => {
+    backdrop = img
+    ready()
+  }
+  img.src = big ? BACKDROP.src : BACKDROP.sm
+}
+
+/** Whether the painted sky is what drawWorld paints (for the page's tests). */
+export const hasBackdrop = (): boolean => backdrop !== null
+
+/**
  * Paint the view. `ctx` is a canvas of `box` CSS pixels at `dpr` device
  * pixels each; `px` grows the stars' light for a bigger picture.
  */
@@ -67,31 +94,16 @@ export function drawWorld(ctx: CanvasRenderingContext2D, v: View, box: Box, deco
   // World → screen.
   ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (box.w / 2 - v.cx * s), dpr * (box.h / 2 - v.cy * s))
 
-  const sky = ctx.createLinearGradient(0, 0, 0, SKY.h)
-  sky.addColorStop(0, '#0d0b2c')
-  sky.addColorStop(0.42, '#1f1a52')
-  sky.addColorStop(0.68, '#3d3279')
-  sky.addColorStop(HORIZON, '#7c62a8')
-  sky.addColorStop(1, '#c79bc6')
-  ctx.fillStyle = sky
-  ctx.fillRect(0, 0, SKY.w, SKY.h)
-
-  // The river of light: soft blobs along a gentle diagonal.
-  for (let i = 0; i < 9; i++) {
-    const t = i / 8
-    const bx = 80 + t * 1440
-    const by = 700 - t * 560 + Math.sin(t * Math.PI) * 70
-    const g = ctx.createRadialGradient(bx, by, 0, bx, by, 230)
-    g.addColorStop(0, 'rgba(214,196,255,0.075)')
-    g.addColorStop(1, 'rgba(214,196,255,0)')
-    ctx.fillStyle = g
-    ctx.fillRect(bx - 230, by - 230, 460, 460)
-  }
+  const painted = backdrop
+  if (painted) ctx.drawImage(painted, 0, 0, SKY.w, SKY.h)
+  else drawPlainSky(ctx)
 
   // The field, only what is in the window.
   const r = visibleRect(v, box)
   const grow = Math.pow(v.z, 0.45) * px
+  const fieldEnd = painted ? PAINTED_FIELD_END * SKY.h : Infinity
   for (const st of decor.stars) {
+    if (st.y > fieldEnd) continue
     if (st.x < r.x - 20 || st.x > r.x + r.w + 20 || st.y < r.y - 20 || st.y > r.y + r.h + 20) continue
     const rad = (st.r * grow) / s
     ctx.fillStyle = `rgba(${HUES[st.hue]},${st.a.toFixed(2)})`
@@ -128,7 +140,31 @@ export function drawWorld(ctx: CanvasRenderingContext2D, v: View, box: Box, deco
     ctx.fill()
   }
 
-  if (r.y + r.h > HORIZON * SKY.h - 40) drawHills(ctx)
+  if (!painted && r.y + r.h > HORIZON * SKY.h - 40) drawHills(ctx)
+}
+
+/** The drawn sky: what shows before the painting loads (and if it never does). */
+function drawPlainSky(ctx: CanvasRenderingContext2D): void {
+  const sky = ctx.createLinearGradient(0, 0, 0, SKY.h)
+  sky.addColorStop(0, '#0d0b2c')
+  sky.addColorStop(0.42, '#1f1a52')
+  sky.addColorStop(0.68, '#3d3279')
+  sky.addColorStop(HORIZON, '#7c62a8')
+  sky.addColorStop(1, '#c79bc6')
+  ctx.fillStyle = sky
+  ctx.fillRect(0, 0, SKY.w, SKY.h)
+
+  // The river of light: soft blobs along a gentle diagonal.
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8
+    const bx = 80 + t * 1440
+    const by = 700 - t * 560 + Math.sin(t * Math.PI) * 70
+    const g = ctx.createRadialGradient(bx, by, 0, bx, by, 230)
+    g.addColorStop(0, 'rgba(214,196,255,0.075)')
+    g.addColorStop(1, 'rgba(214,196,255,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(bx - 230, by - 230, 460, 460)
+  }
 }
 
 /** The hills and the garage, along the bottom of the sky. */
