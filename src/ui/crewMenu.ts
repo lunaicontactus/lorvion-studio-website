@@ -10,6 +10,7 @@
  */
 import type { CharacterConfig } from '@/types/character'
 import { L } from '@/systems/i18n'
+import { audio } from '@/systems/audio'
 
 export type CrewAct = 'talk' | 'pet' | 'lift' | 'heart'
 
@@ -30,6 +31,7 @@ export function closeCrewMenu(): void {
 
 export function openCrewMenu(character: CharacterConfig, anchor: HTMLElement, o: CrewMenuOptions): void {
   open?.close()
+  audio.play('ui_menu', 0.35)
   const menu = document.createElement('div')
   menu.className = 'crew-menu'
   menu.setAttribute('role', 'group')

@@ -17,6 +17,7 @@ import { esc } from '@/render/pages'
 import { L } from '@/systems/i18n'
 import { motion } from '@/systems/motion'
 import { backend, clientId, friendly, rpc, STICKERS, type GuestbookEntry, type Sticker } from '@/systems/backend'
+import { audio } from '@/systems/audio'
 
 const PAGE = 10
 const MAX = 200
@@ -245,8 +246,10 @@ export function mountGuestbook(): (() => void) | undefined {
     try {
       const rows = await rpc<{ id: number; status: string }[]>('guestbook_submit', { p_nickname: nickname, p_message: message, p_sticker: sticker, p_client: me })
       const st = rows[0]?.status
-      // The server has it: stamp, fold, post.
+      // The server has it: stamp, fold, post — and a little jingle (if sound is on).
       form.classList.add('is-stamped')
+      audio.unlock()
+      audio.play('guestbook_post', 0.4)
       later(() => {
         form.classList.add('is-sent')
         box.classList.add('has-mail')

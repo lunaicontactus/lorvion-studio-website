@@ -13,6 +13,7 @@ import { L } from '@/systems/i18n'
 import { COLOURS, GRADES, SHAPES, stickerSvg, colourHex, type ShapeId } from '@/ui/starsStyles'
 import { NAME_MAX } from '@/ui/starsData'
 import type { SkyStar } from '@/systems/backend'
+import { audio } from '@/systems/audio'
 
 interface Pick {
   shape: ShapeId
@@ -76,6 +77,8 @@ export function mountAdopt(host: HTMLElement): () => void {
     else if (t.name === 'adopt-color') pick.color = t.value as SkyStar['color']
     else if (t.name === 'adopt-grade') pick.grade = Number(t.value) as SkyStar['grade']
     else if (t === input) pick.name = input.value.trim().slice(0, NAME_MAX)
+    // A new look for the preview star twinkles once (radios fire input and change: only change).
+    if (e.type === 'change' && t.type === 'radio') audio.play('star_twinkle', 0.35)
     paint()
   }
   const onClick = (e: MouseEvent): void => {

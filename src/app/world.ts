@@ -445,6 +445,7 @@ export function mountWorld(): () => void {
     if (opts.then) setTimeout(opts.then, 60)
   }
 
+  let welcomed = false
   const leaveGarage = (): void => {
     interaction.dismiss({ instant: true })
     garageEl.hidden = true
@@ -452,8 +453,8 @@ export function mountWorld(): () => void {
     inside = false
     alleyEl?.classList.remove('alley--inside', 'alley--push')
     audio.leaveRoom()
-    // Out the way it came in: the shutter.
-    audio.play('shutter_open', 0.26)
+    // Out the way it came in: the shutter, coming down behind you.
+    audio.play('shutter_close', 0.3)
   }
 
   // ── Outside: the crossing, the places, the way back ──────────────────────
@@ -1027,6 +1028,8 @@ export function mountWorld(): () => void {
         }
       },
       onEntered: () => {
+        // A small chime as the room opens up — once per visit, not on every return.
+        if (!welcomed) { welcomed = true; audio.play('welcome_chime', 0.32) }
         enterGarage()
         // Someone arrived on /#pc: open it once the room is up. Or on
         // /#playground: through the door, without the ceremony.

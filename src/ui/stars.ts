@@ -29,6 +29,7 @@ import { colourHex, colourName, gradeRadius, stickerSvg } from '@/ui/starsStyles
 import { drawWorld, makeDecor } from '@/ui/starsWorld'
 import { savePhoto } from '@/ui/starsPhoto'
 import { mountAdopt } from '@/ui/starsAdopt'
+import { audio, LOOPS } from '@/systems/audio'
 
 type Status = 'loading' | 'ready' | 'empty' | 'off' | 'error'
 
@@ -478,10 +479,12 @@ export function mountStars(): (() => void) | undefined {
 
   const onClick = (e: MouseEvent): void => {
     const t = e.target as HTMLElement
+    // The night air under the sky, from the first touch (and only if sound is on).
+    if (!nightOn) { nightOn = true; audio.unlock(); audio.loop('night', LOOPS.night, 0.22, 1500) }
     const star = t.closest<HTMLElement>('[data-star]')
     if (star) {
       const s = known.get(star.dataset['star'] ?? '')
-      if (s) open(s)
+      if (s) { audio.play('star_select', 0.3); open(s); audio.play('message_open', 0.22) }
       return
     }
     const goBtn = t.closest<HTMLElement>('[data-sky-go]')
@@ -676,6 +679,7 @@ export function mountStars(): (() => void) | undefined {
   const onResize = (): void => { measure(); sky?.resize(); schedule() }
   if (!ro) window.addEventListener('resize', onResize)
 
+  let nightOn = false
   host.addEventListener('click', onClick)
   host.addEventListener('submit', onSubmit)
   search.addEventListener('submit', onSearch)
@@ -711,6 +715,7 @@ export function mountStars(): (() => void) | undefined {
     for (const c of cleanups) c()
     window.removeEventListener('resize', onResize)
     host.removeEventListener('click', onClick)
+    if (nightOn) audio.unloop('night', 300)
     host.removeEventListener('submit', onSubmit)
     search.removeEventListener('submit', onSearch)
     input.removeEventListener('input', onType)

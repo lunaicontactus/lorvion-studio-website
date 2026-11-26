@@ -80,7 +80,7 @@ class IdeaGame implements GameInstance {
     const ev = this.#round.hit(slot)
     const cell = this.#cells[slot]
     if (ev.kind === 'catch') {
-      this.#host.sfx(ev.what === 'big' ? 'star_get' : 'stall_bell', ev.what === 'big' ? 0.28 : 0.14)
+      this.#host.sfx(ev.what === 'big' ? 'star_get' : 'ideas_catch', ev.what === 'big' ? 0.28 : 0.3)
       if (cell) floatText(cell, `+${ev.points}${ev.mult > 1 ? ` ×${ev.mult}` : ''}`, ev.what === 'big' ? 'is-gold' : '')
       flash(cell, 'is-caught')
       this.#toast.textContent = ev.combo >= 2 ? L(`${ev.combo}연속! +${ev.points}`, `${ev.combo} in a row! +${ev.points}`) : `+${ev.points}`

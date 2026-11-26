@@ -38,6 +38,7 @@ import { STATIONS, type StationId } from '@/data/garage/radio'
 import { HANDS, ownerFor, type MusicOwner, type WorldOwner } from '@/systems/musicOwner'
 import { log } from '@/systems/log'
 import { Mixer, type Bus } from '@/systems/mixer'
+import { readLevels, writeLevels, type Levels } from '@/systems/levels'
 
 const SFX = '/assets/audio'
 
@@ -89,6 +90,38 @@ const CLIPS = {
   eat_soft: `${SFX}/sfx/eat_soft.m4a`,
   poko_turn: `${SFX}/sfx/poko_turn.m4a`,
   poko_step: `${SFX}/sfx/poko_step.m4a`,
+  // EUNGARAGE 2.0 (11-26, ElevenLabs, scripts/sfx_gen.mjs → sfx_finish.py:
+  // trimmed, levelled to one loudness, AAC mono): the entrance, the crew's
+  // day, REVEN, the minihompy, the stars and the arcade's seven games.
+  shutter_close: `${SFX}/sfx/shutter_close.m4a`,
+  welcome_chime: `${SFX}/sfx/welcome_chime.m4a`,
+  keyboard_typing: `${SFX}/sfx/keyboard_typing.m4a`,
+  chair_scoot: `${SFX}/sfx/chair_scoot.m4a`,
+  cup_set: `${SFX}/sfx/cup_set.m4a`,
+  tools_clink: `${SFX}/sfx/tools_clink.m4a`,
+  cat_meow: `${SFX}/sfx/cat_meow.m4a`,
+  cat_purr: `${SFX}/sfx/cat_purr.m4a`,
+  cat_cushion: `${SFX}/sfx/cat_cushion.m4a`,
+  pet_happy: `${SFX}/sfx/pet_happy.m4a`,
+  ui_menu: `${SFX}/sfx/ui_menu.m4a`,
+  ui_open: `${SFX}/sfx/ui_open.m4a`,
+  guestbook_post: `${SFX}/sfx/guestbook_post.m4a`,
+  album_open: `${SFX}/sfx/album_open.m4a`,
+  sticker_stick: `${SFX}/sfx/sticker_stick.m4a`,
+  notify: `${SFX}/sfx/notify.m4a`,
+  star_select: `${SFX}/sfx/star_select.m4a`,
+  star_twinkle: `${SFX}/sfx/star_twinkle.m4a`,
+  message_open: `${SFX}/sfx/message_open.m4a`,
+  ideas_catch: `${SFX}/sfx/ideas_catch.m4a`,
+  memory_flip: `${SFX}/sfx/memory_flip.m4a`,
+  memory_match: `${SFX}/sfx/memory_match.m4a`,
+  treat_sniff: `${SFX}/sfx/treat_sniff.m4a`,
+  story_place: `${SFX}/sfx/story_place.m4a`,
+  rhythm_hit: `${SFX}/sfx/rhythm_hit.m4a`,
+  starfall_catch: `${SFX}/sfx/starfall_catch.m4a`,
+  bugs_squash: `${SFX}/sfx/bugs_squash.m4a`,
+  game_clear: `${SFX}/sfx/game_clear.m4a`,
+  round_tick: `${SFX}/sfx/round_tick.m4a`,
 } as const
 
 /** Loops that are not music: the air of a place, and the music box's tune. */
@@ -96,6 +129,7 @@ export const LOOPS = {
   alley: `${SFX}/ambience/alley.m4a`,
   playground: `${SFX}/ambience/playground_night.m4a`,
   musicBox: `${SFX}/music/music_box.m4a`,
+  night: `${SFX}/ambience/night_ambience.m4a`,
 } as const
 
 export type ClipName = keyof typeof CLIPS
@@ -105,8 +139,8 @@ export type ClipName = keyof typeof CLIPS
  * PC, the television, the radio's knob — and kept small; SFX is everything
  * that happens in the room and in the games.
  */
-const UI_CLIPS: ReadonlySet<string> = new Set(['pc_on', 'pc_click', 'tv_channel', 'radio_tune'])
-const LOOP_BUS: Readonly<Record<keyof typeof LOOPS, Bus>> = { alley: 'ambient', playground: 'ambient', musicBox: 'music' }
+const UI_CLIPS: ReadonlySet<string> = new Set(['pc_on', 'pc_click', 'tv_channel', 'radio_tune', 'ui_menu', 'ui_open', 'notify'])
+const LOOP_BUS: Readonly<Record<keyof typeof LOOPS, Bus>> = { alley: 'ambient', playground: 'ambient', musicBox: 'music', night: 'ambient' }
 
 /**
  * Loudness correction per file, applied at playback (PHASE F audit,
@@ -163,8 +197,26 @@ class AudioManager {
    */
   private static balanced(): Mixer {
     const m = new Mixer()
-    m.setBus('sfx', 0.8)
+    AudioManager.applyLevels(m, readLevels())
     return m
+  }
+
+  /** The visitor's music and effects knobs (src/systems/levels.ts) on top of the balance. */
+  private static applyLevels(m: Mixer, l: Levels): void {
+    m.setBus('music', l.music)
+    m.setBus('ambient', l.music)
+    m.setBus('sfx', 0.8 * l.sfx)
+    m.setBus('ui', l.sfx)
+  }
+
+  /** Settings changed a knob: apply now and remember it. */
+  setLevels(l: Levels): void {
+    writeLevels(l)
+    AudioManager.applyLevels(this.mix, l)
+  }
+
+  get levels(): Levels {
+    return readLevels()
   }
   /** When each clip last started, for the double-trigger gap. */
   private lastPlayed = new Map<string, number>()

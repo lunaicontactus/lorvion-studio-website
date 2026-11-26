@@ -31,3 +31,7 @@ supabase/.local/
 
 # Raw ElevenLabs output (large); the applied finals live in public/
 assets/brand-v2/generated/
+
+# ElevenLabs raw sound sources (paid; copies in ~/Developer/eungarage-backups/sfx-src-1126) and finish temp files
+assets/sfx-src/*.pcm
+assets/sfx-src/*.wav

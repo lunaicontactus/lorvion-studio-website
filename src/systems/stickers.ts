@@ -101,7 +101,7 @@ export const stickers = {
  * A small "new sticker" note at the bottom of the screen. Polite live
  * region, gone after a few seconds, never in the way of a click.
  */
-export function mountStickerToasts(): () => void {
+export function mountStickerToasts(onToast?: () => void): () => void {
   const host = document.createElement('div')
   host.className = 'v2-toasts'
   host.setAttribute('role', 'status')
@@ -115,6 +115,7 @@ export function mountStickerToasts(): () => void {
     t.className = 'v2-toast'
     t.innerHTML = `<span class="v2-toast__s" style="--tint:${def.tint}" aria-hidden="true">${def.glyph}</span><span><b>${L('스티커를 얻었어요!', 'New sticker!')}</b> ${def.name()}</span>`
     host.append(t)
+    onToast?.()
     setTimeout(() => t.classList.add('is-out'), 3200)
     setTimeout(() => t.remove(), 3700)
   }

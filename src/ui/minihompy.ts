@@ -236,11 +236,13 @@ export function mountMinihompy(o: MinihompyOptions): () => void {
   garage.dataset['orientationLock'] = 'landscape'
   document.documentElement.classList.add('is-minihompy')
   const unfold = foldNav()
-  const offToasts = mountStickerToasts()
+  // A sticker pressed onto the page (the sound follows the sound switch and the effects knob).
+  const offToasts = mountStickerToasts(() => audio.play('sticker_stick', 0.45))
   // Today's stamp, and the shutter sticker — once the visitor is actually in
   // (the minihompy is built behind the entrance before the shutter opens).
   const comeIn = (): void => {
-    stickers.stampToday()
+    // A new stamp today: a soft ding (the first visit of the day only).
+    if (stickers.stampToday()) audio.play('notify', 0.3)
     stickers.award('shutter')
   }
   let inObs: MutationObserver | null = null
@@ -302,6 +304,7 @@ export function mountMinihompy(o: MinihompyOptions): () => void {
     }
     if (t.closest('[data-mh-stickers]')) {
       repaintStickers()
+      audio.play('ui_open', 0.35)
       if (typeof book.showModal === 'function') book.showModal()
       else book.setAttribute('open', '')
       return

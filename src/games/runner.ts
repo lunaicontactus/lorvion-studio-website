@@ -21,6 +21,7 @@ import { GameInput } from '@/games/input'
 import { GameStateMachine, type GameState } from '@/games/state'
 import { bestFor, persistent, record } from '@/games/scores'
 import type { GameDef, GameInstance, GameResult } from '@/games/types'
+import { ARCADE } from '@/data/arcade'
 
 export type RunnerState = GameState
 
@@ -95,6 +96,8 @@ export class GameRunner {
   /** The one subscription. Everything in a round is stepped from here. */
   #tick: (() => void) | null = null
   #countLeft = 0
+  /** The number last shown in "3, 2, 1", so each one ticks once. */
+  #lastCount = 0
   #score = 0
 
   constructor(root: HTMLElement, host: RunnerHost = {}) {
@@ -475,6 +478,7 @@ export class GameRunner {
     // A gesture has happened by now; let the site's player know.
     audio.unlock()
     this.#hide()
+    this.#lastCount = 0
     this.#countLeft = motion.reduced ? 1 : COUNT_FROM * COUNT_STEP
     this.#countdownFace(COUNT_FROM)
     this.#run()
@@ -485,6 +489,10 @@ export class GameRunner {
     if (n <= 0) {
       this.#hide()
       return
+    }
+    if (n !== this.#lastCount) {
+      this.#lastCount = n
+      audio.play('round_tick', 0.4)
     }
     this.#overlay.hidden = false
     this.#overlay.innerHTML =
@@ -554,7 +562,7 @@ export class GameRunner {
     // a star for a round worth one, the fail for being caught or for
     // nothing at all. A quit is neither.
     if (r.reason !== 'quit') {
-      if (stars > 0) audio.play('star_get', 0.36)
+      if (stars > 0) audio.play(ARCADE.some((g) => g.id === def.id && g.where === 'arcade') ? 'game_clear' : 'star_get', 0.36)
       else if (r.reason === 'caught' || r.score === 0) audio.play('game_fail', 0.3)
     }
     this.#show(`

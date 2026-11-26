@@ -5,6 +5,7 @@
  * puts them back where they were. Idempotent: a second call does nothing.
  */
 import '@/styles/navMore.css'
+import { audio } from '@/systems/audio'
 
 /** The top bar: these stay; the rest go under MORE. */
 const CORE = new Set(['home', 'garage', 'games', 'crew', 'diary', 'guestbook', 'stars'])
@@ -30,7 +31,10 @@ export function foldNav(): () => void {
     menu.hidden = !open
     btn.setAttribute('aria-expanded', String(open))
   }
-  const onBtn = (): void => set(menu.hidden)
+  const onBtn = (): void => {
+    if (menu.hidden) audio.play('ui_menu', 0.35)
+    set(menu.hidden)
+  }
   const onDoc = (e: Event): void => { if (!more.contains(e.target as Node)) set(false) }
   const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape' && !menu.hidden) { set(false); btn.focus() } }
   btn.addEventListener('click', onBtn)

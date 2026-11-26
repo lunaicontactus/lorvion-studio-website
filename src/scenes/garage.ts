@@ -935,6 +935,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
           x0: o.rect.x + o.rect.w * 0.2, x1: o.rect.x + o.rect.w * 0.8,
           y0: o.rect.y + o.rect.h * 0.2, y1: o.rect.y + o.rect.h * 0.8,
         }))
+        let lastLifeSound = -Infinity
         crew = here.map((c, i) =>
           mountNpc(roomEl, c, portrait, {
             debug: params.get('npc') === 'debug',
@@ -951,10 +952,25 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
             // paused behind it, and a dokkaebi finishing its walk back there
             // is not something to hear over the game.
             onStep: (on) => steps.stride(on && !paused),
+            // The room's small working sounds (11-26): the keyboard at the
+            // PC, tools at the workbench, a chair, the cat on its cushion.
+            // Quiet, and never more than one every six seconds for the room.
+            onSettle: (kind, objectId) => {
+              if (paused) return
+              const now = performance.now()
+              if (now - lastLifeSound < 6000) return
+              const clip = kind === 'work'
+                ? objectId === 'pc' ? 'keyboard_typing' : objectId === 'workbench' ? 'tools_clink' : null
+                : c.id === 'reven' ? 'cat_cushion' : objectId?.startsWith('sofa') ? 'cup_set' : 'chair_scoot'
+              if (!clip) return
+              lastLifeSound = now
+              audio.play(clip, 0.22)
+            },
             // Touching one stops it and makes it look up; the room's part is
             // to acknowledge that quietly. No bubble, no name tag, no panel —
             // the dokkaebi are not another menu.
             onTouch: (touched, anchor) => {
+              if (touched.id === 'reven') audio.play('cat_meow', 0.4)
               save.update((d) => {
                 if (!d.discoveredCharacters.includes(touched.id)) {
                   d.discoveredCharacters.push(touched.id)
@@ -965,6 +981,8 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
               openCrewMenu(touched, anchor, {
                 act: (kind) => {
                   const done = kind === 'lift' ? carry.start(touched.id) : crew[i]?.act(kind) ?? false
+                  // Petted: the cat purrs, the others give a happy little squeak.
+                  if (done && kind === 'pet') audio.play(touched.id === 'reven' ? 'cat_purr' : 'pet_happy', touched.id === 'reven' ? 0.4 : 0.35)
                   // Carrying: the menu goes, so the press that puts them down lands on the floor.
                   if (kind === 'lift' && done) closeCrewMenu()
                   // The sticker book (src/systems/stickers.ts): each crew member's own sticker.

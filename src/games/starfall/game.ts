@@ -113,7 +113,7 @@ class StarfallGame implements GameInstance {
     this.#t += s
     for (const ev of this.#round.step(s)) {
       if (ev.kind === 'catch') {
-        this.#host.sfx(ev.wish ? 'star_get' : 'stall_bell', ev.wish ? 0.3 : 0.12)
+        this.#host.sfx(ev.wish ? 'star_get' : 'starfall_catch', ev.wish ? 0.3 : 0.26)
         this.#bursts.push({ x: ev.x, y: ev.y, t: 0, text: `+${ev.points}`, wish: ev.wish })
       }
     }

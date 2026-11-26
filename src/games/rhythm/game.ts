@@ -173,7 +173,7 @@ class RhythmGame implements GameInstance {
       this.#notes.delete(ev.note)
       flash(this.#lanes[lane], ev.judgement === 'perfect' ? 'is-perfect' : 'is-good')
       this.#say(ev.judgement === 'perfect' ? 'PERFECT' : 'GOOD', ev.judgement)
-      this.#host.sfx('stall_bell', 0.06)
+      this.#host.sfx('rhythm_hit', 0.16)
     }
     this.#host.hud(this.#round.score, this.#secondsLeft)
   }

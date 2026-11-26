@@ -95,9 +95,9 @@ class MemoryGame implements GameInstance {
     const i = Number(choice) - 1
     if (!(i >= 0 && i < this.#cards.length)) return
     for (const ev of this.#round.flip(i)) {
-      if (ev.kind === 'flip') this.#host.sfx('paper', 0.14)
+      if (ev.kind === 'flip') this.#host.sfx('memory_flip', 0.3)
       if (ev.kind === 'pair') {
-        this.#host.sfx('stall_bell', 0.16)
+        this.#host.sfx('memory_match', 0.32)
         const at = this.#cards[ev.cards[1]]
         if (at) floatText(at, `+${ev.points}`)
         for (const c of ev.cards) flash(this.#cards[c], 'is-pair')

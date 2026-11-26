@@ -11,3 +11,7 @@
 .setting__opts input:focus-visible+span{outline:3px solid #7a1f57;outline-offset:2px}
 .settings__status{min-height:1.4em;font-weight:700}
 .setting__danger{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:#fbe3e3;color:#9b2a2a;font:800 .86rem inherit;cursor:pointer}
+/* Volume knobs (11-26): a slider and its value. */
+.setting--knob .setting__opts{align-items:center;gap:12px}
+.setting--knob input[type="range"]{flex:1;min-width:0;max-width:340px;min-height:44px;accent-color:#ec6f9e}
+.setting__val{min-width:3.5em;font-weight:800;color:#a3305f}

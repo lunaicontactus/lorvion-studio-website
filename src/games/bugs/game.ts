@@ -80,7 +80,7 @@ class BugGame implements GameInstance {
     const ev = this.#round.hit(cell)
     const btn = this.#cells[cell]
     if (ev.kind === 'squash') {
-      this.#host.sfx('eat_soft', 0.22)
+      this.#host.sfx('bugs_squash', 0.3)
       this.#flash(btn, 'is-squashed', `+${ev.points}${ev.streak > 2 ? L(` · ${ev.streak}연속`, ` · ${ev.streak} in a row`) : ''}`)
     } else if (ev.kind === 'oops') {
       this.#host.sfx('game_fail', 0.16)

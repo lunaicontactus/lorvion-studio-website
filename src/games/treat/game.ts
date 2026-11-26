@@ -124,7 +124,7 @@ class TreatGame implements GameInstance {
     const ev = this.#round.sniff(i)
     const cell = this.#cells[i]
     if (ev.kind === 'clue') {
-      this.#host.sfx('paper', 0.14)
+      this.#host.sfx('treat_sniff', 0.3)
       flash(cell, 'is-sniffed')
       this.#toast.textContent = L(`발자국: ${DIR_NAME[ev.clue.dir][0]}, ${WARM_NAME[ev.clue.warmth][0]}`, `Paw prints: ${DIR_NAME[ev.clue.dir][1]}, ${WARM_NAME[ev.clue.warmth][1]}`)
     } else if (ev.kind === 'found') {

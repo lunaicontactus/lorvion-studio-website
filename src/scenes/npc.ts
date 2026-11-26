@@ -108,6 +108,12 @@ export interface NpcOptions {
    */
   readonly onStep?: (onscreen: boolean) => void
   /**
+   * Settled into something (11-26 sound): 'work' at a thing (its object id),
+   * or 'sit'. Only while the visitor can see it; the room decides whether a
+   * sound fits and how often.
+   */
+  readonly onSettle?: (kind: 'work' | 'sit', objectId: string | undefined) => void // work: the object; sit: the seat id
+  /**
    * The middle of every thing in the room, in world units (SITE UPGRADE
    * PHASE E). Wherever this one is standing, a finger on one of these
    * reaches the thing and not the dokkaebi in front of it: on a phone the
@@ -664,6 +670,9 @@ export function mountNpc(
 
   const go = (next: NpcState, ms = 0): void => {
     if (next === 'SIT' && state !== 'SIT') sitSince = performance.now()
+    if (onscreen && !away && next !== state && (next === 'WORK' || next === 'SIT')) {
+      opts.onSettle?.(next === 'WORK' ? 'work' : 'sit', next === 'WORK' ? target?.objectId : target?.id)
+    }
     state = next
     wait = ms
     el.dataset['state'] = next

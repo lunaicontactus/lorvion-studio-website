@@ -108,7 +108,7 @@ class StoryGame implements GameInstance {
     if (!choice) return
     const at = Number(choice) - 1
     const ev = this.#round.pick(at)
-    if (ev.kind === 'place') this.#host.sfx('paper', 0.12)
+    if (ev.kind === 'place') this.#host.sfx('story_place', 0.3)
     if (ev.kind === 'undo') this.#toast.textContent = L('장면을 뺐어요', 'Scene taken back')
     if (ev.kind === 'right') {
       this.#host.sfx('star_get', 0.24)

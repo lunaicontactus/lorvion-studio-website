@@ -6,6 +6,7 @@
  */
 import { ALBUMS, PHOTOS, type Photo, type PhotoAlbum } from '@/data/photos'
 import { L, isEn } from '@/systems/i18n'
+import { audio } from '@/systems/audio'
 
 const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const title = (p: Photo): string => (isEn ? p.titleEn : p.title)
@@ -58,6 +59,7 @@ export function mountPhoto(): (() => void) | undefined {
   }
   const show = (i: number): void => {
     if (!shown.length) return
+    if (!viewer.open) { audio.unlock(); audio.play('album_open', 0.3) }
     at = (i + shown.length) % shown.length
     const p = shown[at]!
     vImg.src = p.full
