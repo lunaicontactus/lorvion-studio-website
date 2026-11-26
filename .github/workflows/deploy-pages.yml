@@ -62,6 +62,54 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # EUNGARAGE 2.0 (11-26): tested on every pull request and push, but NOT
+  # what deploys yet — the deploy job below still ships `dist` from `verify`.
+  # Switching the live site to 2.0 is one reviewed change (docs/SUPABASE_SETUP.md
+  # "배포 승인 때 함께 바꿀 것"): deploy downloads dist-v2-live instead.
+  #
+  #  - the 2.0 e2e suite runs on a build WITHOUT the server (it checks the
+  #    honest "준비 중" states, and must not count CI visits on the real server)
+  #  - a second build WITH the real Supabase URL and public key (repository
+  #    Variables) is scanned so no server key can ever ship, keeps every frozen
+  #    URL, and the real server is checked from outside, read-only.
+  verify-v2:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: verify-v2-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit firefox
+      - run: npx playwright test -c playwright.v2.config.ts
+      - name: Build 2.0 connected to the real server
+        if: ${{ vars.VITE_SUPABASE_URL != '' && vars.VITE_SUPABASE_ANON_KEY != '' }}
+        run: npx vite build --mode v2 --outDir dist-v2-live --emptyOutDir
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      - name: No server key in the bundle; every frozen URL present
+        if: ${{ vars.VITE_SUPABASE_URL != '' && vars.VITE_SUPABASE_ANON_KEY != '' }}
+        run: |
+          node scripts/secret-scan.mjs dist-v2-live
+          scripts/check-frozen.sh dist-v2-live
+          node scripts/brand-scan.mjs dist-v2-live
+      - name: The real server, from outside (read-only)
+        if: ${{ vars.VITE_SUPABASE_URL != '' && vars.VITE_SUPABASE_ANON_KEY != '' }}
+        run: node supabase/checks/verify-remote.mjs "${{ vars.VITE_SUPABASE_URL }}" "${{ vars.VITE_SUPABASE_ANON_KEY }}"
+      - uses: actions/upload-artifact@v4
+        if: ${{ vars.VITE_SUPABASE_URL != '' && vars.VITE_SUPABASE_ANON_KEY != '' }}
+        with:
+          name: dist-v2-live-${{ github.sha }}
+          path: dist-v2-live
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
   deploy:
     needs: verify
     if: github.event_name != 'pull_request'

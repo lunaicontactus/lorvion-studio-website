@@ -195,7 +195,7 @@ export function mountAdmin(): (() => void) | undefined {
         <h2>${L('관리자 로그인', 'Admin sign-in')}</h2>
         <label>${L('관리자 이메일', 'Admin e-mail')} <input type="email" name="email" required autocomplete="email"></label>
         <button type="submit" class="adm-primary" data-step="send">${L('코드 받기', 'Send me a code')}</button>
-        <label hidden data-code>${L('메일로 받은 6자리 코드', 'The 6-digit code from the e-mail')} <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
+        <label hidden data-code>${L('메일로 받은 숫자 코드', 'The code from the e-mail')} <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
         <button type="submit" class="adm-primary" hidden data-step="verify">${L('로그인', 'Sign in')}</button>
         ${backend.local ? `<p class="adm-hint">${L('로컬 서버: 코드는 npm run db:local 터미널과 supabase/.local/last-code.txt 에 있어요.', 'Local server: the code is printed by npm run db:local and in supabase/.local/last-code.txt.')}</p>` : ''}
         <p data-adm-status role="status" aria-live="polite"></p>

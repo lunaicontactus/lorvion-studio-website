@@ -37,9 +37,11 @@ function keyRole(k) {
   if (p.length !== 3) return null
   try { return JSON.parse(Buffer.from(p[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')).role ?? null } catch { return null }
 }
-const role = keyRole(KEY)
+// Supabase's newer keys are not JWTs: sb_publishable_… is the public one,
+// sb_secret_… is the server one and must never be here either.
+const role = KEY.startsWith('sb_publishable_') ? 'anon' : KEY.startsWith('sb_secret_') ? 'service_role' : keyRole(KEY)
 if (role === 'service_role') {
-  console.error('\n!!! This is a service_role key. Stop: it must never be used by the site or pasted into tools.')
+  console.error('\n!!! This is a service_role / secret key. Stop: it must never be used by the site or pasted into tools.')
   console.error('!!! Rotate it in Project Settings → API if it has been shared anywhere.\n')
   process.exit(3)
 }
@@ -62,7 +64,7 @@ const denied = (r) => r.status === 401 || r.status === 403 || r.status === 404 |
 console.log(`\nEUNGARAGE server check — ${WHERE} — ${URL_}\n${new Date().toISOString()}\n`)
 
 // 1. the key
-if (WHERE === 'PRODUCTION') record('the key is the anon (public) key', role === 'anon', `role = ${role ?? 'not a JWT'}`)
+if (WHERE === 'PRODUCTION') record('the key is the anon (public) key', role === 'anon', `role = ${role ?? 'not a JWT'}${KEY.startsWith('sb_publishable_') ? ' (publishable key)' : ''}`)
 else record('the key is not a service_role key', role !== 'service_role', role ? `role = ${role}` : 'local opaque key')
 
 // 2. what a visitor uses answers

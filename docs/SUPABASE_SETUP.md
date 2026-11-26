@@ -11,6 +11,21 @@
 
 ---
 
+## 0. 실제 프로젝트 (11-26 연결)
+
+| 항목 | 값 |
+|---|---|
+| 조직 / 요금제 | `eungarage website` (egbksprmowyjnpefyqmw) · **Free** (API 확인) |
+| 프로젝트 | `EUNGARAGE` · ref **`lwmtmdciitqyckzzzwat`** · 서울 `ap-northeast-2` · Postgres 17 · ACTIVE_HEALTHY |
+| 주소 | `https://lwmtmdciitqyckzzzwat.supabase.co` |
+| 마이그레이션 | 3개 적용(11-26): `20261119000001` · `20261120000001` · **`20261126000001_eungarage_extensions_path`**(새로 추가 — 아래) · 기록 `supabase_migrations.schema_migrations` |
+| 보안 감사 12 | **11/12 PASS** (실서버) — #11 관리자 0명은 관리자 지정 뒤 PASS |
+| 바깥 점검 | **25/25 PASS** (실서버 · 읽기 전용 · legacy anon / publishable 키 둘 다) |
+| GitHub Variables | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`(= publishable 공개 키) 등록. **비밀 키는 어디에도 저장 안 함** |
+| CLI | `~/Developer/supabase-cli` (3.4.0, 새로 설치 — LUNAI 폴더의 옛 CLI 바이너리는 서명 손상으로 macOS 가 실행을 막음). 로그인은 키체인 「Supabase CLI」 |
+
+**발견·수정한 실서버 결함:** Supabase 는 pgcrypto 를 `extensions` 스키마에 둔다. 함수들이 `search_path = public` 으로 고정돼 있어 `digest()` 를 못 찾음(방문자 해시·방명록 주인 확인·방문 집계가 42883 오류). 로컬 대역은 pgcrypto 를 public 에 두어 통과했었다 → 대역(`supabase/local/pg.mjs`)을 Supabase 와 같게 바꿔 시험이 이 결함을 잡게 했고(수정 전 실패 확인), 세 번째 마이그레이션이 pgcrypto 를 쓰는 함수만 `search_path = public, extensions` 로 고정(extensions 는 anon 이 쓸 수 없음). 로컬 35/35.
+
 ## 1. 무엇이 어디에 있나
 
 | 파일 | 하는 일 |

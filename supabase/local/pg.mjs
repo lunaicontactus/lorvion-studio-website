@@ -17,6 +17,13 @@ export const SHIMS = `
     if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
     if not exists (select from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
   end $$;
+  -- As on Supabase: pgcrypto lives in the \`extensions\` schema, and the
+  -- postgres role's search_path reaches it ("$user", public, extensions).
+  -- Functions pinned to search_path = public do NOT see it — the 11-26 bug
+  -- this shim now reproduces (digest() not found on the real server).
+  create schema if not exists extensions;
+  create extension if not exists pgcrypto with schema extensions;
+  set search_path = "$user", public, extensions;
   create schema if not exists auth;
   create or replace function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
