@@ -47,89 +47,101 @@ export interface RoomArtSet {
 
 const G2 = '/assets/images/garage2'
 
-/** Furniture ends on this line; the crew walk below it (the brief's 960–1220). */
-const FLOOR = { top: 960, bottom: 1220 } as const
+/**
+ * The painted garage (11-26, ElevenLabs, assets/brand-v2/generated/room_v1.png
+ * → public/assets/images/garage2/room_landscape.webp). Every rect was read off
+ * the painting on a 100-unit grid in world units (2940 × 1260; the plate is
+ * 3584 × 1536 and scales to it). Furniture bases end on y ≈ 870 (the fridge
+ * 895); the boards run from there to the bottom edge, so the crew walk on
+ * 900–1225 and stand at a thing a body's depth in front of its base.
+ */
+const FLOOR = { top: 900, bottom: 1225 } as const
 
 export const ROOM_V2: RoomArtSet = {
   id: 'room-v2',
-  status: 'blockout',
-  plate: { src: `${G2}/room_blockout.webp`, w: 2940, h: 1260, fallback: '/assets/images/garage/room_landscape.webp' },
+  status: 'painted',
+  plate: { src: `${G2}/room_landscape.webp`, w: 2940, h: 1260, fallback: '/assets/images/garage/room_landscape.webp' },
   foreground: [],
   world: {
     width: 2940,
     height: 1260,
     start: { x: 1470, y: 630 },
     floor: FLOOR,
-    window: { x: 2090, y: 120, w: 430, h: 520 },
+    window: { x: 2010, y: 250, w: 390, h: 390 },
     zones: [
-      { id: 'entry', label: 'Entry', rect: { x: 0, y: 500, w: 380, h: 720 }, blocks: { x: 40, y: 900, w: 200, h: 60 } },
-      { id: 'shelf', label: 'Shelf', rect: { x: 360, y: 240, w: 660, h: 720 }, blocks: { x: 370, y: 900, w: 640, h: 60 } },
-      { id: 'archive', label: 'Archive', rect: { x: 1040, y: 220, w: 330, h: 740 }, blocks: { x: 1060, y: 900, w: 290, h: 60 } },
-      { id: 'workbench', label: 'Workbench', rect: { x: 1440, y: 600, w: 320, h: 360 }, blocks: { x: 1460, y: 900, w: 280, h: 60 } },
-      { id: 'mainDesk', label: 'Main desk', rect: { x: 1760, y: 320, w: 320, h: 640 }, blocks: { x: 1770, y: 900, w: 290, h: 60 } },
-      { id: 'restArea', label: 'Sofa', rect: { x: 2090, y: 520, w: 520, h: 440 }, blocks: { x: 2110, y: 900, w: 380, h: 60 } },
-      { id: 'tvArea', label: 'TV', rect: { x: 2610, y: 400, w: 190, h: 560 }, blocks: { x: 2630, y: 900, w: 150, h: 60 } },
-      { id: 'fridgeArea', label: 'Fridge', rect: { x: 2790, y: 320, w: 150, h: 640 }, blocks: { x: 2800, y: 900, w: 130, h: 60 } },
+      { id: 'entry', label: 'Entry', rect: { x: 0, y: 440, w: 320, h: 460 }, blocks: { x: 20, y: 830, w: 290, h: 55 } },
+      { id: 'shelf', label: 'Shelf', rect: { x: 300, y: 240, w: 520, h: 660 }, blocks: { x: 305, y: 830, w: 510, h: 50 } },
+      { id: 'secretDoor', label: 'Secret door', rect: { x: 815, y: 515, w: 160, h: 380 }, blocks: { x: 815, y: 840, w: 160, h: 35 } },
+      { id: 'archive', label: 'Archive', rect: { x: 965, y: 550, w: 325, h: 340 }, blocks: { x: 970, y: 830, w: 315, h: 50 } },
+      { id: 'workbench', label: 'Workbench', rect: { x: 1290, y: 440, w: 295, h: 450 }, blocks: { x: 1295, y: 830, w: 285, h: 45 } },
+      { id: 'mainDesk', label: 'Main desk', rect: { x: 1580, y: 330, w: 320, h: 560 }, blocks: { x: 1580, y: 830, w: 315, h: 45 } },
+      { id: 'restArea', label: 'Sofa', rect: { x: 1900, y: 240, w: 560, h: 650 }, blocks: { x: 1905, y: 830, w: 430, h: 50 } },
+      { id: 'tvArea', label: 'TV', rect: { x: 2455, y: 380, w: 230, h: 510 }, blocks: { x: 2460, y: 830, w: 220, h: 45 } },
+      { id: 'fridgeArea', label: 'Fridge', rect: { x: 2685, y: 360, w: 255, h: 540 }, blocks: { x: 2690, y: 840, w: 240, h: 60 } },
       { id: 'centreFloor', label: 'Floor', rect: { x: 0, y: FLOOR.top, w: 2940, h: FLOOR.bottom - FLOOR.top } },
-      { id: 'posterWall', label: 'Frames', rect: { x: 990, y: 226, w: 1010, h: 224 } },
-      { id: 'secretDoor', label: 'Secret door', rect: { x: 880, y: 590, w: 130, h: 370 } },
+      { id: 'posterWall', label: 'Frames', rect: { x: 890, y: 280, w: 520, h: 220 } },
     ],
     objects: [
-      { id: 'outside-door', label: 'Outside door', zone: 'entry', kind: 'door', enabled: true, action: { kind: 'panel', panelId: 'outside' }, rect: { x: 40, y: 520, w: 200, h: 440 }, outline: 'arch' },
-      { id: 'parcel', label: 'Parcel', zone: 'entry', kind: 'storage', enabled: true, action: { kind: 'panel', panelId: 'parcel' }, rect: { x: 250, y: 860, w: 110, h: 100 }, outline: 'rect' },
-      { id: 'arcade', label: 'Arcade', zone: 'entry', kind: 'screen', enabled: true, action: { kind: 'panel', panelId: 'arcade' }, rect: { x: 370, y: 470, w: 190, h: 490 }, outline: 'rect', inMenu: true },
-      { id: 'shelf', label: 'Archive cabinet', zone: 'shelf', kind: 'storage', enabled: true, action: { kind: 'panel', panelId: 'shelf' }, rect: { x: 580, y: 250, w: 280, h: 710 }, outline: 'shelf' },
-      { id: 'secret-door', label: '비밀문', zone: 'secretDoor', kind: 'door', enabled: true, action: { kind: 'panel', panelId: 'archive' }, rect: { x: 885, y: 600, w: 120, h: 360 }, outline: 'rect' },
-      { id: 'poster-lunai', label: 'LUNAI', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'lunai' }, rect: { x: 1000, y: 236, w: 110, h: 140 }, outline: 'frame', artwork: 'lunai-keyart' },
-      { id: 'poster-liminal', label: 'LIMINAL', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'liminal' }, rect: { x: 1118, y: 256, w: 110, h: 140 }, outline: 'frame', artwork: 'liminal-keyart' },
-      { id: 'poster-wormup', label: 'WORM UP!', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'wormup' }, rect: { x: 1236, y: 236, w: 110, h: 140 }, outline: 'frame', artwork: 'wormup-keyart' },
-      { id: 'poster-lumiora', label: 'LUMIORA', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'lumiora' }, rect: { x: 1354, y: 256, w: 110, h: 140 }, outline: 'frame', artwork: 'lumiora-keyart' },
-      { id: 'cabinet', label: 'Records', zone: 'archive', kind: 'storage', enabled: true, action: { kind: 'panel', panelId: 'cabinet' }, rect: { x: 1060, y: 720, w: 290, h: 240 }, outline: 'cabinet', inMenu: true },
-      { id: 'workbench', label: 'Work in progress', zone: 'workbench', kind: 'desk', enabled: true, action: { kind: 'panel', panelId: 'building' }, rect: { x: 1460, y: 620, w: 280, h: 340 }, outline: 'rect' },
-      { id: 'pc', label: 'Works', zone: 'mainDesk', kind: 'screen', enabled: true, action: { kind: 'panel', panelId: 'pc' }, rect: { x: 1770, y: 560, w: 290, h: 400 }, outline: 'monitor', inMenu: true },
-      { id: 'picture-rubato', label: 'RUBATO', zone: 'mainDesk', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'rubato' }, rect: { x: 1820, y: 330, w: 170, h: 110 }, outline: 'poster', artwork: 'rubato-opera' },
-      { id: 'telescope', label: 'Telescope', zone: 'restArea', kind: 'appliance', enabled: true, action: { kind: 'link', href: '/stars.html?from=telescope' }, rect: { x: 2505, y: 520, w: 95, h: 440 }, outline: 'rect', inMenu: true },
-      { id: 'tv', label: 'EUNGARAGE TV', zone: 'tvArea', kind: 'screen', enabled: true, action: { kind: 'panel', panelId: 'tv' }, rect: { x: 2620, y: 420, w: 170, h: 150 }, outline: 'tv' },
-      { id: 'radio', label: 'Night radio', zone: 'tvArea', kind: 'appliance', enabled: true, action: { kind: 'panel', panelId: 'radio' }, rect: { x: 2630, y: 720, w: 150, h: 150 }, outline: 'rect' },
-      { id: 'fridge', label: 'Fridge', zone: 'fridgeArea', kind: 'appliance', enabled: true, action: { kind: 'panel', panelId: 'fridge' }, rect: { x: 2800, y: 340, w: 130, h: 620 }, outline: 'fridge' },
+      { id: 'outside-door', label: 'Outside door', zone: 'entry', kind: 'door', enabled: true, action: { kind: 'panel', panelId: 'outside' }, rect: { x: 20, y: 445, w: 190, h: 440 }, outline: 'arch' },
+      { id: 'parcel', label: 'Parcel', zone: 'entry', kind: 'storage', enabled: true, action: { kind: 'panel', panelId: 'parcel' }, rect: { x: 205, y: 770, w: 110, h: 100 }, outline: 'rect' },
+      { id: 'arcade', label: 'Arcade', zone: 'entry', kind: 'screen', enabled: true, action: { kind: 'panel', panelId: 'arcade' }, rect: { x: 305, y: 505, w: 200, h: 365 }, outline: 'rect', inMenu: true },
+      { id: 'shelf', label: 'Archive cabinet', zone: 'shelf', kind: 'storage', enabled: true, action: { kind: 'panel', panelId: 'shelf' }, rect: { x: 525, y: 245, w: 290, h: 625 }, outline: 'shelf' },
+      { id: 'secret-door', label: '비밀문', zone: 'secretDoor', kind: 'door', enabled: true, action: { kind: 'panel', panelId: 'archive' }, rect: { x: 815, y: 520, w: 160, h: 350 }, outline: 'arch' },
+      // The studio's real key art hangs on the ribbon over the painted frames,
+      // a little larger than them so each is a proper target on a phone too.
+      { id: 'poster-lunai', label: 'LUNAI', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'lunai' }, rect: { x: 902, y: 300, w: 110, h: 140 }, outline: 'frame', artwork: 'lunai-keyart' },
+      { id: 'poster-liminal', label: 'LIMINAL', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'liminal' }, rect: { x: 1020, y: 318, w: 110, h: 140 }, outline: 'frame', artwork: 'liminal-keyart' },
+      { id: 'poster-wormup', label: 'WORM UP!', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'wormup' }, rect: { x: 1138, y: 300, w: 110, h: 140 }, outline: 'frame', artwork: 'wormup-keyart' },
+      { id: 'poster-lumiora', label: 'LUMIORA', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'lumiora' }, rect: { x: 1256, y: 318, w: 110, h: 140 }, outline: 'frame', artwork: 'lumiora-keyart' },
+      { id: 'cabinet', label: 'Records', zone: 'archive', kind: 'storage', enabled: true, action: { kind: 'panel', panelId: 'cabinet' }, rect: { x: 970, y: 600, w: 315, h: 270 }, outline: 'cabinet', inMenu: true },
+      { id: 'workbench', label: 'Work in progress', zone: 'workbench', kind: 'desk', enabled: true, action: { kind: 'panel', panelId: 'building' }, rect: { x: 1295, y: 445, w: 285, h: 425 }, outline: 'rect' },
+      { id: 'pc', label: 'Works', zone: 'mainDesk', kind: 'screen', enabled: true, action: { kind: 'panel', panelId: 'pc' }, rect: { x: 1580, y: 545, w: 315, h: 325 }, outline: 'monitor', inMenu: true },
+      { id: 'picture-rubato', label: 'RUBATO', zone: 'mainDesk', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'rubato' }, rect: { x: 1630, y: 355, w: 200, h: 140 }, outline: 'poster', artwork: 'rubato-opera' },
+      { id: 'telescope', label: 'Telescope', zone: 'restArea', kind: 'appliance', enabled: true, action: { kind: 'link', href: '/stars.html?from=telescope' }, rect: { x: 2300, y: 565, w: 160, h: 300 }, outline: 'rect', inMenu: true },
+      { id: 'tv', label: 'EUNGARAGE TV', zone: 'tvArea', kind: 'screen', enabled: true, action: { kind: 'panel', panelId: 'tv' }, rect: { x: 2480, y: 385, w: 165, h: 170 }, outline: 'tv' },
+      { id: 'radio', label: 'Night radio', zone: 'tvArea', kind: 'appliance', enabled: true, action: { kind: 'panel', panelId: 'radio' }, rect: { x: 2465, y: 595, w: 185, h: 110 }, outline: 'rect' },
+      { id: 'fridge', label: 'Fridge', zone: 'fridgeArea', kind: 'appliance', enabled: true, action: { kind: 'panel', panelId: 'fridge' }, rect: { x: 2690, y: 365, w: 240, h: 530 }, outline: 'fridge' },
     ],
   },
   nav: {
     // Same names as the first room where the place is the same kind of place,
     // so the routines and the interactions that look points up by name keep working.
-    floor: { top: 990, bottom: 1200 },
-    height: 200,
+    floor: { top: 915, bottom: 1200 },
+    // A mochi stands about as tall as the chairs' backs: 170 (200 had NUNU
+    // as tall as the desk, 11-26 on screen).
+    height: 170,
     speed: 95,
     points: [
-      { id: 'secret-front', x: 140, y: 1010, objectId: 'outside-door', facing: 'back', kind: 'watch' },
-      { id: 'parcel-side', x: 330, y: 1040, objectId: 'parcel', facing: 'left', kind: 'watch' },
-      { id: 'arcade-front', x: 465, y: 1010, objectId: 'arcade', facing: 'back', kind: 'use' },
-      { id: 'shelf-front', x: 720, y: 1010, objectId: 'shelf', facing: 'back', kind: 'watch' },
-      { id: 'cabinet-front', x: 1205, y: 1010, objectId: 'cabinet', facing: 'back', kind: 'watch' },
-      { id: 'workbench-a', x: 1560, y: 1012, objectId: 'workbench', facing: 'front', kind: 'work' },
-      { id: 'workbench-b', x: 1660, y: 1012, objectId: 'workbench', facing: 'back', kind: 'work' },
-      { id: 'pc-front', x: 1915, y: 1010, objectId: 'pc', facing: 'back', kind: 'work' },
-      { id: 'mid-floor', x: 1400, y: 1110 },
-      { id: 'telescope-side', x: 2470, y: 1030, objectId: 'telescope', facing: 'right', kind: 'watch' },
-      { id: 'tv-left', x: 2660, y: 1030, objectId: 'tv', facing: 'back', kind: 'watch' },
-      { id: 'radio-side', x: 2600, y: 1060, objectId: 'radio', facing: 'right', kind: 'watch' },
-      { id: 'fridge-front', x: 2850, y: 1020, objectId: 'fridge', facing: 'front', kind: 'use' },
-      { id: 'right-floor', x: 2380, y: 1150 },
-      { id: 'behind-left', x: 1000, y: 1000 },
+      { id: 'secret-front', x: 115, y: 925, objectId: 'outside-door', facing: 'back', kind: 'watch' },
+      { id: 'parcel-side', x: 262, y: 950, objectId: 'parcel', facing: 'back', kind: 'watch' },
+      { id: 'arcade-front', x: 405, y: 925, objectId: 'arcade', facing: 'back', kind: 'use' },
+      { id: 'shelf-front', x: 670, y: 925, objectId: 'shelf', facing: 'back', kind: 'watch' },
+      { id: 'behind-left', x: 895, y: 925 },
+      { id: 'cabinet-front', x: 1100, y: 928, objectId: 'cabinet', facing: 'back', kind: 'watch' },
+      { id: 'workbench-a', x: 1345, y: 930, objectId: 'workbench', facing: 'front', kind: 'work' },
+      { id: 'workbench-b', x: 1530, y: 930, objectId: 'workbench', facing: 'back', kind: 'work' },
+      { id: 'pc-front', x: 1740, y: 925, objectId: 'pc', facing: 'back', kind: 'work' },
+      { id: 'mid-floor', x: 1450, y: 1090 },
+      { id: 'telescope-side', x: 2390, y: 940, objectId: 'telescope', facing: 'back', kind: 'watch' },
+      { id: 'tv-left', x: 2565, y: 925, objectId: 'tv', facing: 'back', kind: 'watch' },
+      { id: 'radio-side', x: 2660, y: 965, objectId: 'radio', facing: 'left', kind: 'watch' },
+      { id: 'fridge-front', x: 2810, y: 940, objectId: 'fridge', facing: 'front', kind: 'use' },
+      { id: 'right-floor', x: 2250, y: 1140 },
     ],
     sits: [
-      { id: 'sofa-left', x: 2200, y: 1000, facing: 'front', weight: 3 },
-      { id: 'sofa-right', x: 2400, y: 1000, facing: 'front', weight: 3 },
-      { id: 'rug', x: 1300, y: 1140, facing: 'front', weight: 2 },
-      // The cat's cushion: REVEN's home and the routines' 'big-cushion' (same name as the current room).
-      { id: 'big-cushion', x: 880, y: 1080, facing: 'right', weight: 2 },
+      // On the rug in front of the sofa, leaning back on it.
+      { id: 'sofa-left', x: 2010, y: 935, facing: 'front', weight: 3 },
+      { id: 'sofa-right', x: 2230, y: 935, facing: 'front', weight: 3 },
+      { id: 'rug', x: 1250, y: 975, facing: 'front', weight: 2 },
+      // The cat's spot: REVEN's home and the routines' 'big-cushion' (same name as the current room),
+      // on the boards below the bookshelf's own beanbag.
+      { id: 'big-cushion', x: 720, y: 965, facing: 'right', weight: 2 },
     ],
     obstacles: [],
   },
-  // The sofa's back: someone sitting on it is behind its front edge.
   occluders: [],
   mobileCrop: { focusX: 0.5, minVisible: 0.42 },
-  doorway: `${G2}/room_blockout.webp`,
+  doorway: `${G2}/room_landscape.webp`,
 }
 
 /** Is the new room in use? `?room=v2` (or the 2.0 build's VITE_ROOM=v2). */

@@ -82,15 +82,36 @@ export async function rpc<T>(name: string, args: Record<string, unknown> = {}, t
   return body as T
 }
 
-/** Supabase Auth, for the admin page only: an emailed one-time code. */
+/**
+ * Supabase Auth, for the admin page only: an e-mailed sign-in. On a Free
+ * project with Supabase's own mail sender the e-mail can only carry a link
+ * (templates with {{ .Token }} need a paid plan or custom SMTP, 11-26), so
+ * the link comes back to /admin.html with the session in the URL fragment
+ * (`sessionFromLink`); with a code template the code still works (`verify`).
+ */
 export const auth = {
   async sendCode(email: string): Promise<void> {
-    const res = await fetch(`${URL_}/auth/v1/otp`, {
+    const back = typeof location !== 'undefined' ? `?redirect_to=${encodeURIComponent(`${location.origin}/admin.html`)}` : ''
+    const res = await fetch(`${URL_}/auth/v1/otp${back}`, {
       method: 'POST',
       headers: { apikey: KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, create_user: false }),
     })
     if (!res.ok) throw new BackendError('could not send the code', String(res.status), res.status)
+  },
+  /**
+   * A sign-in link brought the visitor back: `#access_token=…&type=magiclink`
+   * (or `#error=…`). Returns the token, or an error message, and takes the
+   * fragment out of the address bar so the token is not left in history.
+   */
+  sessionFromLink(hash: string = typeof location !== 'undefined' ? location.hash : ''): { token?: string; error?: string } | null {
+    if (!hash || hash.length < 2) return null
+    const p = new URLSearchParams(hash.slice(1))
+    const token = p.get('access_token')
+    const error = p.get('error_description') ?? p.get('error')
+    if (!token && !error) return null
+    if (typeof history !== 'undefined' && typeof location !== 'undefined') history.replaceState(null, '', location.pathname + location.search)
+    return token ? { token } : { error: error ?? 'sign-in failed' }
   },
   async signOut(token: string): Promise<void> {
     await fetch(`${URL_}/auth/v1/logout`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token}` } }).catch(() => undefined)

@@ -170,6 +170,15 @@ export function mountAdmin(): (() => void) | undefined {
   }
   let token: string | null = null
   try { token = sessionStorage.getItem(TOKEN) } catch { token = null }
+  // Back from the e-mailed sign-in link: the session is in the fragment.
+  const fromLink = auth.sessionFromLink()
+  let linkNote = ''
+  if (fromLink?.token) {
+    token = fromLink.token
+    try { sessionStorage.setItem(TOKEN, token) } catch { /* this tab only */ }
+  } else if (fromLink?.error) {
+    linkNote = L('로그인 링크가 맞지 않거나 시간이 지났어요. 다시 받아 주세요.', 'That sign-in link is wrong or expired. Please ask for a new one.')
+  }
   let section: Section = (SECTIONS.find(([id]) => `#${id}` === location.hash)?.[0]) ?? 'guestbook'
   let gbStatus = 'pending'
   let reportStatus = 'open'
@@ -194,7 +203,7 @@ export function mountAdmin(): (() => void) | undefined {
       <form class="adm-login adm-card" data-adm-login>
         <h2>${L('관리자 로그인', 'Admin sign-in')}</h2>
         <label>${L('관리자 이메일', 'Admin e-mail')} <input type="email" name="email" required autocomplete="email"></label>
-        <button type="submit" class="adm-primary" data-step="send">${L('코드 받기', 'Send me a code')}</button>
+        <button type="submit" class="adm-primary" data-step="send">${L('로그인 메일 받기', 'E-mail me a sign-in')}</button>
         <label hidden data-code>${L('메일로 받은 숫자 코드', 'The code from the e-mail')} <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
         <button type="submit" class="adm-primary" hidden data-step="verify">${L('로그인', 'Sign in')}</button>
         ${backend.local ? `<p class="adm-hint">${L('로컬 서버: 코드는 npm run db:local 터미널과 supabase/.local/last-code.txt 에 있어요.', 'Local server: the code is printed by npm run db:local and in supabase/.local/last-code.txt.')}</p>` : ''}
@@ -215,7 +224,7 @@ export function mountAdmin(): (() => void) | undefined {
           form.querySelector<HTMLElement>('[data-step="verify"]')!.hidden = false
           form.querySelector<HTMLElement>('[data-step="send"]')!.hidden = true
           form.querySelector<HTMLInputElement>('input[name="code"]')!.focus()
-          say(L('관리자로 등록된 이메일이면 코드가 가요.', 'If that address is an admin, a code is on its way.'))
+          say(L('관리자로 등록된 이메일이면 메일이 가요. 메일의 로그인 링크를 누르면 이 페이지로 돌아와 로그인돼요. (메일에 숫자 코드가 있으면 아래에 입력해도 돼요.)', 'If that address is an admin, an e-mail is on its way. Its sign-in link brings you back here signed in. (If it shows a code, you can type it below instead.)'))
           return
         }
         token = await auth.verify(email, String(f.get('code') ?? '').trim())
@@ -552,7 +561,7 @@ export function mountAdmin(): (() => void) | undefined {
   host.addEventListener('submit', onSubmitEv)
   host.addEventListener('change', onChangeEv)
   if (token) void panel()
-  else login()
+  else login(linkNote)
   return () => {
     host.removeEventListener('click', onClickEv)
     host.removeEventListener('submit', onSubmitEv)

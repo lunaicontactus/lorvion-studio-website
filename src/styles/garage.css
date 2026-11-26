@@ -798,3 +798,31 @@
 .crew-menu__row>*.is-done{background:#ffc6e0}
 .crew-menu__row>*.is-refused{opacity:.55}
 @media (prefers-reduced-motion:reduce){.crew-menu{animation:none}}
+
+/* ── the painted pastel garage (room-v2, 11-26) ──────────────────────────
+   Key art as a cream print with a pink edge and a ribbon pin, its name on a
+   small rounded label; the secret door's star plank in the room's own cream
+   and pink instead of the first room's dark wood. */
+.print--pastel{
+  background:#fffaf3;border-radius:4px;
+  box-shadow:0 0 0 2px #f6c3d4, 0 3px 8px rgba(150,90,110,.28);
+}
+.print--pastel::before{
+  content:"";position:absolute;left:50%;top:-7%;width:22%;aspect-ratio:2;transform:translateX(-50%);
+  background:radial-gradient(circle at 30% 50%,#f39ab8 0 34%,transparent 36%),radial-gradient(circle at 70% 50%,#f39ab8 0 34%,transparent 36%),radial-gradient(circle,#e6779e 0 22%,transparent 24%);
+  filter:drop-shadow(0 1px 1px rgba(150,70,100,.35));
+}
+.print--pastel .print__memo{
+  left:50%;bottom:-13%;transform:translateX(-50%) rotate(-2deg);
+  padding:.3em .65em;border-radius:999px;
+  background:#fff;color:#a3305f;
+  font-family:"SF Pro Rounded",ui-rounded,"Apple SD Gothic Neo",system-ui,sans-serif;letter-spacing:.04em;
+  box-shadow:0 0 0 1.5px #f6c3d4,0 1px 3px rgba(150,90,110,.25);
+}
+.thing:hover .print--pastel,.thing:focus-visible .print--pastel{box-shadow:0 0 0 2px #ec6f9e, 0 6px 14px rgba(150,90,110,.35)}
+[data-room-art="room-v2"] .thing__stars{
+  background:linear-gradient(180deg,#fff6ee,#f8dfe6);
+  box-shadow:0 0 0 1.5px #f1bccd, 0 1px 3px rgba(150,90,110,.25);
+  border-radius:999px;
+}
+[data-room-art="room-v2"] .thing__star{background:#ecc9d4;box-shadow:inset 0 1px 1px rgba(150,90,110,.35)}

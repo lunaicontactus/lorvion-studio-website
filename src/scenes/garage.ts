@@ -27,6 +27,7 @@ import { audio } from '@/systems/audio'
 import { save } from '@/systems/storage'
 import { log } from '@/systems/log'
 import { artworkById, wallSrc, aspectOf } from '@/data/artwork'
+import { activeRoomV2 } from '@/data/roomArt'
 import type { Artwork } from '@/data/artwork'
 import { wallFrameFor } from '@/data/wallFrames'
 import type { WallFrame } from '@/data/wallFrames'
@@ -55,6 +56,10 @@ const WOOD_EDGE = 6
 function hangPrint(obj: { rect: { w: number; h: number }; artwork?: string }, padL: number, padT: number): HTMLElement | null {
   const piece = obj.artwork ? artworkById(obj.artwork) : undefined
   if (!piece) return null
+  // The painted pastel garage (room-v2): every piece in a cream print with a
+  // pink edge, pinned to the ribbon — the felt and wood frames were cut for
+  // the first room and read as dark brown boxes on the pastel wall (11-26).
+  if (activeRoomV2()) return hangWood(piece, obj.rect, padL, padT, 'pastel')
   if (piece.mount === 'frame') {
     const frame = wallFrameFor(piece.id)
     return frame ? hangFrame(piece, frame, obj.rect, padL, padT) : null
@@ -153,7 +158,7 @@ function hangFrame(piece: Artwork, frame: WallFrame, rect: { w: number; h: numbe
  * aspect at least as big as the painted one both ways. The name goes on a
  * small memo pinned over its corner.
  */
-function hangWood(piece: Artwork, rect: { w: number; h: number }, padL: number, padT: number): HTMLElement {
+function hangWood(piece: Artwork, rect: { w: number; h: number }, padL: number, padT: number, look?: 'pastel'): HTMLElement {
   const project = getProject(piece.projectId)
   const edge = WOOD_EDGE
   const bleed = 4
@@ -172,7 +177,7 @@ function hangWood(piece: Artwork, rect: { w: number; h: number }, padL: number, 
   const h = imgH + edge * 2
 
   const sheet = document.createElement('span')
-  sheet.className = `print print--${piece.mount}`
+  sheet.className = `print print--${look ?? piece.mount}`
   sheet.dataset['artwork'] = piece.id
   sheet.dataset['mount'] = piece.mount
   sheet.dataset['aspect'] = aspect.toFixed(4)
@@ -324,6 +329,8 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
 
   const stage = scene.querySelector<HTMLElement>('[data-garage-stage]')
   const roomEl = scene.querySelector<HTMLElement>('[data-garage-room]')
+  // Styles that belong to the painted pastel room only (src/styles/garage.css).
+  if (roomEl && activeRoomV2()) roomEl.dataset['roomArt'] = 'room-v2'
   if (!stage || !roomEl) return null
 
   // The crew are off. Not hidden — never constructed: no spawn, no wander, no

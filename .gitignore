@@ -28,3 +28,6 @@ supabase/.local/
 
 # Any mode-specific local env (.env.production.local, .env.v2.local …)
 .env.*.local
+
+# Raw ElevenLabs output (large); the applied finals live in public/
+assets/brand-v2/generated/
