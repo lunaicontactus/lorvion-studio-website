@@ -38,3 +38,4 @@ assets/sfx-src/*.wav
 
 # The user's full-size pictures (11-27): kept outside git (copies in ~/Desktop/EUNGARAGE_사용자제작_1127 and ~/Developer/eungarage-backups/user-art-1127); the site uses the web copies in public/assets/images/crew-art
 assets/user-1127/
+dist-review/
