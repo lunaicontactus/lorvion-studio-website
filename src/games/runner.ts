@@ -470,7 +470,7 @@ export class GameRunner {
     this.#show(`
       <div class="game__card game__card--ready" data-game-ready>
         <div class="game__intro">
-          <img class="game__mark" src="/assets/images/brand/v2/mark.svg" alt="EUNGARAGE" width="56" height="56" decoding="async">
+          <img class="game__mark" src="/assets/images/brand/v3/icon-128.png" alt="EUNGARAGE" width="56" height="56" decoding="async">
           ${who}
           <p class="game__name">${def.title}</p>
         </div>

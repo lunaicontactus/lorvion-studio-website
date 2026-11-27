@@ -113,7 +113,7 @@ function html(): string {
       <h2 class="mh-profile__name" id="mh-name">EUNGARAGE <span aria-hidden="true">♡</span></h2>
       <p class="mh-profile__tag">Little Garage, Big Worlds.</p>
       <figure class="mh-profile__photo">${document.documentElement.dataset['entrance'] === 'v2'
-        ? `<img src="/assets/images/minihompy/profile_entrance_v2.webp" alt="${L('밤의 은가라지 — 핑크 셔터와 리본 간판', 'EUNGARAGE at night — pink shutter and ribbon sign')}" width="480" height="348" decoding="async">`
+        ? `<img src="/assets/images/minihompy/profile_crew_v3.webp" alt="${L('밤의 차고 앞에 모인 크루 여섯 — 가운데 모모', 'The six crew in front of the garage at night — MOMO in the middle')}" width="480" height="348" decoding="async">`
         : `<img src="/assets/images/minihompy/profile_shutter.webp" alt="${L('은가라지 셔터 앞', 'In front of the garage shutter')}" width="480" height="423" decoding="async">`}</figure>
       <p class="mh-profile__intro">${L('여섯 크루가 사는 작은 차고. 낮에는 평범한 차고, 밤에는 게임 세계를 만드는 곳이에요.', 'A little garage where six crew live. A plain garage by day; by night, where game worlds get made.')}</p>
       <section class="mh-today" aria-labelledby="mh-today-h">

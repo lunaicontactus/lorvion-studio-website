@@ -35,12 +35,12 @@ test('arrive: the 2.0 logo, the layered entrance, the shutter, REVEN and MOMO, t
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/', { waitUntil: 'load' })
-  // One brand: the new logo in the bar, on the tab, for the home screen.
-  await expect(page.locator('.site-nav .brand-logo')).toHaveAttribute('src', /brand\/v2\/lockup\.svg$/)
-  await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute('href', /brand\/v2\//)
-  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', /brand\/v2\//)
+  // One brand: the v3 logo (11-27: the user's REVEN-on-the-garage icon + board 06 wordmark) in the bar, on the tab, for the home screen.
+  await expect(page.locator('.site-nav .brand-logo')).toHaveAttribute('src', /brand\/v3\/lockup\.svg$/)
+  await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute('href', /brand\/v3\//)
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', /brand\/v3\//)
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest-v2.webmanifest')
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /og-image-v2\.jpg$/)
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /og-image-v3\.jpg$/)
   // The entrance in layers, never the old alley.
   await expect(page.locator('[data-alley-base]')).toHaveAttribute('src', /\/entrance\/base_/)
   await expect(page.locator('[data-e2-reven]')).toBeVisible()

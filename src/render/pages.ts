@@ -295,7 +295,20 @@ export function studioHtml(): string {
 export const PRESS_MAILTO = `mailto:${SITE_CONFIG.email}?subject=%5B%EC%96%B8%EB%A1%A0%5D%20`
 
 const B = '/assets/images/brand'
-export const BRAND_FILES: readonly { label: string; labelEn: string; note: string; noteEn: string; href: string; preview: string; dark: boolean }[] = [
+const B3 = '/assets/images/brand/v3'
+/** The 2.0 build (`--mode v2`): in the browser the page says so; at build time vite.config.ts sets EG_V2. */
+const isV2 = (): boolean =>
+  (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-v2')) ||
+  (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.['EG_V2'] === '1'
+/** 11-27: the v3 logo (the user's REVEN-on-the-garage icon + board 06 wordmark) for the press page. */
+const BRAND_FILES_V3: typeof BRAND_FILES_V1 = [
+  { label: '공식 로고 · 가로형', labelEn: 'Official logo · horizontal', note: 'PNG · 1600×548 · 투명 배경', noteEn: 'PNG · 1600×548 · transparent background', href: `${B3}/eungarage_logo_horizontal.png`, preview: `${B3}/eungarage_logo_horizontal_sm.webp`, dark: false },
+  { label: '공식 로고 · 세로형', labelEn: 'Official logo · vertical', note: 'PNG · 1000×1085 · 투명 배경', noteEn: 'PNG · 1000×1085 · transparent background', href: `${B3}/eungarage_logo_vertical.png`, preview: `${B3}/eungarage_logo_vertical_sm.webp`, dark: false },
+  { label: '워드마크', labelEn: 'Wordmark', note: 'SVG · 벡터', noteEn: 'SVG · vector', href: `${B3}/wordmark.svg`, preview: `${B3}/wordmark.svg`, dark: false },
+  { label: '작은 로고 · 픽셀 고양이', labelEn: 'Small logo · pixel cat', note: 'SVG · 벡터', noteEn: 'SVG · vector', href: `${B3}/logo_small_pixel.svg`, preview: `${B3}/logo_small_pixel.svg`, dark: false },
+  { label: '아이콘', labelEn: 'Icon', note: 'PNG · 1024×1024 · 투명 모서리', noteEn: 'PNG · 1024×1024 · transparent corners', href: `${B3}/icon-1024.png`, preview: `${B3}/icon-192.png`, dark: false },
+]
+const BRAND_FILES_V1: readonly { label: string; labelEn: string; note: string; noteEn: string; href: string; preview: string; dark: boolean }[] = [
   { label: '로고 · 밝은 바탕용', labelEn: 'Logo · for light backgrounds', note: 'PNG · 1871×360 · 투명 배경', noteEn: 'PNG · 1871×360 · transparent background', href: `${B}/eungarage_logo_lockup.png`, preview: `${B}/eungarage_logo_lockup_sm.webp`, dark: false },
   { label: '로고 · 어두운 바탕용', labelEn: 'Logo · for dark backgrounds', note: 'WEBP · 1871×360 · 투명 배경', noteEn: 'WEBP · 1871×360 · transparent background', href: `${B}/eungarage_logo_lockup_light.webp`, preview: `${B}/eungarage_logo_lockup_light_sm.webp`, dark: true },
   { label: '짧은 로고 · 밝은 바탕용', labelEn: 'Short logo · for light backgrounds', note: 'WEBP · 671×128 · 투명 배경', noteEn: 'WEBP · 671×128 · transparent background', href: `${B}/eungarage_logo_nav.webp`, preview: `${B}/eungarage_logo_nav.webp`, dark: false },
@@ -303,6 +316,9 @@ export const BRAND_FILES: readonly { label: string; labelEn: string; note: strin
   // The preview is the 192 px icon (the 512 px one is 265 KB for a 44 px picture).
   { label: '아이콘', labelEn: 'Icon', note: 'PNG · 512×512', noteEn: 'PNG · 512×512', href: '/assets/images/icon-512.png', preview: '/assets/images/icon-192.png', dark: false },
 ]
+export const BRAND_FILES = BRAND_FILES_V1
+/** The press page's logo files for the build in use (v3 on 2.0). */
+export const brandFiles = (): typeof BRAND_FILES_V1 => (isV2() ? BRAND_FILES_V3 : BRAND_FILES_V1)
 
 function pressWorks(): string {
   return PROJECTS.map((x) => localize(x)).map((p) => {
@@ -351,7 +367,7 @@ export function pressHtml(): string {
     </section>
     <section aria-labelledby="press-brand">
       <h2 id="press-brand">${L('로고와 브랜드', 'Logo and brand')}</h2>
-      <ul class="press-brand">${BRAND_FILES.map((f) => `
+      <ul class="press-brand">${brandFiles().map((f) => `
         <li class="press-brand__one">
           <span class="press-brand__pic${f.dark ? ' is-dark' : ''}"><img src="${f.preview}" alt="" loading="lazy" decoding="async"></span>
           <span><b>${esc(L(f.label, f.labelEn))}</b> <span class="press-brand__note">${esc(L(f.note, f.noteEn))}</span></span>

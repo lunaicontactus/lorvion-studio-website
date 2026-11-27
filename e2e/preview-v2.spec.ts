@@ -59,8 +59,8 @@ for (const [name, opt] of [
       await expect(page.locator('[data-alley-enter]')).toContainText('OPEN THE GARAGE')
       await expect(page.locator('[data-alley-tagline]')).toContainText('Little Garage, Big Worlds.')
       // The 2.0 logo in the bar and on the tab.
-      expect(await page.locator('.site-nav .brand-logo').getAttribute('src')).toBe('/assets/images/brand/v2/lockup.svg')
-      expect(await page.locator('link[rel~="icon"]').first().getAttribute('href')).toBe('/assets/images/brand/v2/favicon.svg')
+      expect(await page.locator('.site-nav .brand-logo').getAttribute('src')).toBe('/assets/images/brand/v3/lockup.svg')
+      expect(await page.locator('link[rel~="icon"]').first().getAttribute('href')).toBe('/assets/images/brand/v3/favicon.ico')
       // The mailbox is still the way to write.
       await expect(page.locator('[data-alley-mailbox]')).toHaveAttribute('href', '/contact.html')
 

@@ -10,9 +10,10 @@ import { colourHex, gradeRadius } from '@/ui/starsStyles'
 import { drawWorld, type Decor } from '@/ui/starsWorld'
 import { fromUnit, toScreen, type Box, type View } from '@/ui/starsView'
 
-export const LOGO = '/assets/images/brand/v2/lockup.svg'
+// a PNG, not the SVG: the bar's SVG carries its icon as an embedded image, which Safari will not draw onto a canvas it then lets you save
+export const LOGO = '/assets/images/brand/v3/lockup.png'
 /** The lockup's own shape (its viewBox). */
-const LOGO_W = 794
+const LOGO_W = 422
 const LOGO_H = 128
 
 /** The picture's size for a window of `box`: the same shape, about 1600 wide. */

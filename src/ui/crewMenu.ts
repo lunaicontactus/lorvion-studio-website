@@ -103,6 +103,11 @@ export function openCrewMenu(character: CharacterConfig, anchor: HTMLElement, o:
     items[next]?.focus()
     keep()
   }
+  // Safari does not focus a button it clicks, so after a press the menu may
+  // not have focus: Escape is heard on the whole page while it is open (11-27).
+  const onDocKey = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape' && !menu.contains(e.target as Node)) close(true)
+  }
   const onOutside = (e: PointerEvent): void => {
     if (!menu.contains(e.target as Node) && !anchor.contains(e.target as Node)) close()
   }
@@ -111,6 +116,7 @@ export function openCrewMenu(character: CharacterConfig, anchor: HTMLElement, o:
   menu.addEventListener('click', onClick)
   menu.addEventListener('keydown', onKey)
   document.addEventListener('pointerdown', onOutside, true)
+  document.addEventListener('keydown', onDocKey)
   window.addEventListener('resize', onScroll)
   menu.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
 
@@ -119,6 +125,7 @@ export function openCrewMenu(character: CharacterConfig, anchor: HTMLElement, o:
     menu.removeEventListener('click', onClick)
     menu.removeEventListener('keydown', onKey)
     document.removeEventListener('pointerdown', onOutside, true)
+    document.removeEventListener('keydown', onDocKey)
     window.removeEventListener('resize', onScroll)
     const hadFocus = menu.contains(document.activeElement)
     menu.remove()

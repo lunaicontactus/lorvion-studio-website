@@ -1,0 +1,2 @@
+Concept D3 "Arcade Marquee" — Y2K arcade / game cartridge label.
+Layout: a horizontal rounded-rectangle marquee badge. Left: a round cat-face icon with garage-door-stripe cheeks; right: "EUNGARAGE" in bold custom italic lettering with neon pink outline glow on a deep night-plum panel, small pixel stars, a thin cream frame with corner screws like a cartridge label, a tiny "studio" tag is NOT allowed (no other words). Palette: night plum #2A1631, neon pink #FF5FA2, cream #FFF1E0, mint #7FE0C2 accent.

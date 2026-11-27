@@ -27,11 +27,22 @@ const spent = () => rows().reduce((s, x) => s + Math.max(0, x.credits ?? 0), 0)
 
 const a = Object.fromEntries(process.argv.slice(2).reduce((acc, v, i, all) => (v.startsWith('--') ? [...acc, [v.slice(2), all[i + 1]]] : acc), []))
 if (!a.id || !a.prompt || !a.est) { console.error('need --id --prompt --est'); process.exit(2) }
-if (spent() + Number(a.est) > cap) { console.error(`STOP: ${spent()} spent + ~${a.est} would pass the approved cap ${cap}.`); process.exit(5) }
 const key = process.env.ELEVENLABS_API_KEY
 if (!key) { console.error('ELEVENLABS_API_KEY is not set'); process.exit(3) }
 const BASE = 'https://api.elevenlabs.io'
 const H = { 'xi-api-key': key }
+// What has really been spent on images since the approval: the account's own
+// usage by model (shared account → includes any other project's image use, so
+// this errs on the safe side). The ledger's per-call deltas overlap when calls
+// run in parallel and are kept only as a record.
+const { since } = JSON.parse(fs.readFileSync(budgetFile, 'utf8'))
+async function realSpent() {
+  const start = Date.parse(since ?? '2026-11-26T11:00:00Z')
+  const j = await (await fetch(`${BASE}/v1/usage/character-stats?start_unix=${start}&end_unix=${Date.now()}&breakdown_type=model&aggregation_interval=day`, { headers: H })).json()
+  return Object.entries(j.usage ?? {}).filter(([k]) => /image|seedream/.test(k)).reduce((s, [, v]) => s + v.reduce((x, y) => x + y, 0), 0)
+}
+const real = await realSpent()
+if (real + Number(a.est) > cap) { console.error(`STOP: ${real} really spent on images + ~${a.est} would pass the approved cap ${cap}.`); process.exit(5) }
 const used = async () => (await (await fetch(`${BASE}/v1/user/subscription`, { headers: H })).json()).character_count
 
 // References are uploaded once and their asset ids kept (same file → same id).

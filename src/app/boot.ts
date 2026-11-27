@@ -218,9 +218,9 @@ function useEntrance2(): void {
   set('[data-alley-base]', 'src', `${E}/base_desktop.webp`, 1672, 871)
   set('[data-alley-shutter-img], .alley__drum', 'src', `${E}/shutter.webp`, 614, 364)
   set('[data-alley-layer="sign"]', 'src', `${E}/sign.webp`, 458, 212)
-  set('.site-nav .brand-logo', 'src', '/assets/images/brand/v2/lockup.svg', 794, 128)
-  set('.footer-logo', 'src', '/assets/images/brand/v2/wordmark.svg', 778, 236)
-  for (const l of document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')) l.href = '/assets/images/brand/v2/favicon.svg'
+  set('.site-nav .brand-logo', 'src', '/assets/images/brand/v3/lockup.svg', 422, 128)
+  set('.footer-logo', 'src', '/assets/images/brand/v3/wordmark.svg', 544, 236)
+  for (const l of document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')) l.href = '/assets/images/brand/v3/favicon.ico'
   const enter = document.querySelector<HTMLElement>('[data-alley-enter]')
   if (enter) enter.innerHTML = '<span aria-hidden="true">♡</span> OPEN THE GARAGE <span aria-hidden="true">♡</span>'
   const line = document.querySelector<HTMLElement>('[data-alley-tagline]')
