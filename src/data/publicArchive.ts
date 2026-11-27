@@ -16,6 +16,7 @@
 import { PROJECTS, workPicture } from '@/data/projects'
 import { WORKBENCH_ENTRIES } from '@/data/garage/workbench'
 import { isEn } from '@/systems/i18n'
+import { isV2 } from '@/systems/edition'
 
 export type ArchiveCategoryId = 'concept' | 'characters' | 'development' | 'screenshots' | 'old' | 'sound'
 
@@ -203,7 +204,20 @@ const SOUND: readonly ArchiveTrack[] = [
   { id: 'track-parcel', title: '택배', titleEn: 'Parcels', note: '택배 정리 놀이.', noteEn: 'The parcel sorting game.', src: `${M}/parcel.m4a`, length: 114 },
 ].map((t) => ({ ...t, kind: 'track' as const, category: 'sound' as const }))
 
-export const PUBLIC_ARCHIVE: readonly ArchiveEntry[] = [...CONCEPT, ...CHARACTERS, ...DEVELOPMENT, ...SCREENSHOTS, ...OLD, ...SOUND]
+const ALL: readonly ArchiveEntry[] = [...CONCEPT, ...CHARACTERS, ...DEVELOPMENT, ...SCREENSHOTS, ...OLD, ...SOUND]
+/**
+ * EUNGARAGE 2.0 (11-28) keeps the games' own records and drops the first
+ * edition's own look, so the old crew, the old room and the old marks never
+ * turn up in the new site: the dokkaebi crew (characters, and the making-of
+ * pictures that are theirs — the ones with no game), the first 3D crew and the
+ * two old EUNGARAGE marks. They stay in the repository and in the first edition.
+ */
+const RETIRED_IN_V2 = new Set(['crew-first-3d', 'mark-symbol-v01', 'mark-saturn'])
+const keptInV2 = (e: ArchiveEntry): boolean =>
+  e.category !== 'characters' &&
+  !(e.kind === 'picture' && e.category === 'development' && !e.projectId) &&
+  !RETIRED_IN_V2.has(e.id)
+export const PUBLIC_ARCHIVE: readonly ArchiveEntry[] = isV2() ? ALL.filter(keptInV2) : ALL
 
 /** The shelves that have something on them, in order. */
 export function shelves(entries: readonly ArchiveEntry[] = PUBLIC_ARCHIVE): readonly { category: ArchiveCategory; entries: readonly ArchiveEntry[] }[] {

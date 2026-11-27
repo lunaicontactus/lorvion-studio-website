@@ -8,7 +8,7 @@
 import { L } from '@/systems/i18n'
 import { seededRandom } from '@/scenes/npc'
 import { MEMORY_SECONDS, MemoryRound, starsFor } from '@/games/memory/round'
-import { portrait, prop } from '@/games/v2/art'
+import { portrait } from '@/games/v2/art'
 import { seedFrom } from '@/games/v2/rand'
 import { chosen, flash, floatText, frameGame, warm } from '@/games/v2/ui'
 import type { GameHost, GameInstance } from '@/games/types'
@@ -22,11 +22,10 @@ const FACES: Readonly<Record<string, { readonly src: string; readonly ko: string
   poko: { src: portrait('poko'), ko: '포코', en: 'Poko' },
   yomi: { src: portrait('yomi'), ko: '요미', en: 'Yomi' },
   reven: { src: portrait('reven'), ko: '임레븐', en: 'Reven' },
-  radio: { src: prop('radio'), ko: '라디오', en: 'Radio' },
-  parcel: { src: prop('prop_parcel_closed'), ko: '택배 상자', en: 'Parcel' },
-  gear: { src: prop('prop_gear'), ko: '톱니바퀴', en: 'Gear' },
-  cup: { src: prop('prop_drink_cup'), ko: '음료 컵', en: 'Drink cup' },
-  car: { src: prop('prop_toycar_closed'), ko: '장난감 차', en: 'Toy car' },
+  // 11-28: the cards are the new garage's own pictures (the first garage's knitted props are gone from 2.0).
+  logo: { src: '/assets/images/brand/v3/icon-256.png', ko: '차고 아이콘', en: 'Garage icon' },
+  patch: { src: '/assets/images/crew-art/patch_sm.webp', ko: '자수 패치', en: 'Embroidered patch' },
+  ring: { src: '/assets/images/stars/eyepiece_ring.webp', ko: '망원경 링', en: 'Telescope ring' },
 }
 const POOL = Object.keys(FACES)
 const COLS = 4

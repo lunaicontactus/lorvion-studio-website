@@ -90,14 +90,12 @@ function html(): string {
       ${cover ? `<img src="${esc(cover)}" alt="" loading="lazy" decoding="async">` : '<span class="mh-game__blank" aria-hidden="true"></span>'}
       <span class="mh-game__text"><b>${esc(p.title)}</b><span>${esc(en ? p.tagline : p.taglineKo)}</span><em>${esc(STATE_LABEL[p.releaseState] ?? '')}</em></span></a></li>`
   }).join('')
-  const diaryLi = (d: typeof DIARY[number]): string => `<li><a href="/diary.html#${esc(d.id)}"><time datetime="${d.date}">${dot(d.date)}</time><span>${esc(diaryTitle(d))}</span></a></li>`
-  const diary = latestDiary(5).map(diaryLi).join('')
-  const notices = latestDiary(99).filter((d) => d.kind === '공지사항').slice(0, 3).map(diaryLi).join('')
-  const updates = latestDiary(99).filter((d) => d.kind === '업데이트').slice(0, 2).map((d) => `<li><a href="/diary.html#${esc(d.id)}"><span class="mh-tag">${en ? kindEn[d.kind] ?? d.kind : d.kind}</span><span>${esc(diaryTitle(d))}</span></a></li>`).join('')
+  // One list for the studio's news (11-28): notices, updates and diary entries were three lists saying the same things.
+  const news = latestDiary(4).map((d) => `<li><a href="/diary.html#${esc(d.id)}"><time datetime="${d.date}">${dot(d.date)}</time><span class="mh-tag">${esc(en ? kindEn[d.kind] ?? d.kind : d.kind)}</span><span>${esc(diaryTitle(d))}</span></a></li>`).join('')
   const crew = CHARACTERS.map((c) => `<li><a href="/crew.html#${c.id}"><img src="${esc(c.art.portrait ?? c.art.front)}" alt="" width="72" height="72" loading="lazy" decoding="async"><b>${esc(en ? c.name : c.nameKo)}</b><small>${esc((en ? c.role : c.roleKo) ?? '')}</small></a></li>`).join('')
   // A real album page, not the game covers again (they are in GAMES above):
   // the crew, the garage at night and a screen from three of the games.
-  const pick = ['crew-overview', 'garage-entrance', ...['lunai', 'liminal', 'wormup'].map((id) => PHOTOS.find((ph) => ph.album === 'games' && ph.href === `/works/${id}.html`)?.id)]
+  const pick = ['studio-hero', 'studio-workspace', 'studio-night', 'studio-garage', 'crew-overview']
   const photos = pick.map((id) => PHOTOS.find((ph) => ph.id === id)).filter((ph): ph is (typeof PHOTOS)[number] => !!ph)
     .map((ph) => `<li><a class="v2-polaroid" href="/photo.html#${esc(ph.id)}"><img src="${esc(ph.thumb)}" alt="${esc(en ? ph.titleEn : ph.title)}" loading="lazy" decoding="async"><span class="mh-photo__cap">${esc(en ? ph.titleEn : ph.title)}</span></a></li>`).join('')
   // The arcade's seven, each with the crew member it belongs to: one press
@@ -139,28 +137,20 @@ function html(): string {
         <div class="mh-slot" data-mh-slot></div>
         <button type="button" class="mh-stage__big" data-mh-big aria-pressed="false">⤢ ${L('크게 보기', 'Full view')}</button>
       </div>
-      <p class="mh-stage__hint">${L('크루를 눌러 말을 걸고, 가구를 눌러 보세요. 휴대폰은 좌우로 밀어 차고를 둘러봐요.', 'Tap the crew to talk and the furniture to look. On a phone, swipe sideways to look around.')}</p>
+      <p class="mh-stage__hint">${L('크루를 누르면 말을 걸 수 있어요. 포스터·컴퓨터·아케이드·망원경을 누르면 그곳으로 가요. 휴대폰은 좌우로 밀어 둘러봐요.', 'Tap the crew to talk. The posters, the computer, the arcade and the telescope take you there. On a phone, swipe sideways to look around.')}</p>
       <div class="mh-under">
-      <section class="mh-card mh-notice" aria-labelledby="mh-notice-h">
-        <h3 id="mh-notice-h" class="mh-chip mh-chip--yellow">📌 ${L('공지', 'NOTICE')}</h3>
-        <ul class="mh-list mh-list--tight">${notices}</ul>
-        <a class="mh-more mh-more--small" href="/diary.html?kind=notice">${L('공지 전체 →', 'All notices →')}</a>
+      <section class="mh-card mh-news" aria-labelledby="mh-news-h">
+        <h3 id="mh-news-h" class="mh-chip mh-chip--yellow">📌 ${L('스튜디오 소식', 'STUDIO NEWS')}</h3>
+        <ul class="mh-list mh-list--tight">${news}</ul>
+        <a class="mh-more mh-more--small" href="/diary.html">${L('소식 · 개발일지 전체 →', 'All news and the dev diary →')}</a>
       </section>
-        <section class="mh-card mh-updates" aria-labelledby="mh-up-h">
-        <h3 id="mh-up-h" class="mh-chip mh-chip--sky">✨ ${L('업데이트 소식', 'UPDATES')}</h3>
-        <ul class="mh-list mh-list--tight">${updates}</ul>
-      </section>
-        <section class="mh-card mh-stickers" aria-labelledby="mh-st-h">
-        <h3 id="mh-st-h" class="mh-chip mh-chip--lav">🎀 ${L('스티커북', 'STICKER BOOK')}</h3>
+      <section class="mh-card mh-keep" aria-labelledby="mh-keep-h">
+        <h3 id="mh-keep-h" class="mh-chip mh-chip--lav">🎀 ${L('스티커북 · 방문 도장', 'STICKERS · VISIT STAMPS')}</h3>
         <button type="button" class="mh-stickers__open" data-mh-stickers aria-haspopup="dialog">
           <span class="mh-stickers__row" aria-hidden="true">${STICKER_BOOK.slice(0, 5).map((s) => `<i style="--tint:${s.tint}">${stickers.has(s.id) ? s.glyph : '·'}</i>`).join('')}</span>
           <span data-mh-st-count>${L(`${nStickers} / ${STICKER_BOOK.length} 모았어요`, `${nStickers} / ${STICKER_BOOK.length} collected`)}</span>
         </button>
-      </section>
-        <section class="mh-card mh-stamps" aria-labelledby="mh-stamp-h">
-        <h3 id="mh-stamp-h" class="mh-chip mh-chip--pink">💮 ${L('방문 도장', 'VISIT STAMPS')}</h3>
-        <ol class="mh-stamps__days" data-mh-stamps aria-label="${L('최근 14일', 'The last 14 days')}">${stampStrip()}</ol>
-        <p class="mh-stamps__note">${L('들른 날에 도장이 찍혀요. 빠진 날이 있어도 괜찮아요.', 'A stamp for each day you drop by. Missing days is fine.')}</p>
+        <ol class="mh-stamps__days" data-mh-stamps aria-label="${L('최근 14일 방문 도장', 'Visit stamps, the last 14 days')}">${stampStrip()}</ol>
       </section>
       </div>
     </div>
@@ -169,9 +159,7 @@ function html(): string {
       <a class="mh-quick__tab mh-quick__tab--lav" href="/arcade.html"><span aria-hidden="true">🕹️</span><b>${L('미니게임룸', 'Mini Games')}</b><small>ARCADE</small></a>
       <a class="mh-quick__tab mh-quick__tab--yellow" href="/stars.html"><span aria-hidden="true">⭐</span><b>${L('별빛 서버', 'Starlight')}</b><small>STARS</small></a>
       <a class="mh-quick__tab mh-quick__tab--pink" href="/guestbook.html"><span aria-hidden="true">💌</span><b>${L('방명록', 'Guestbook')}</b><small>GUESTBOOK</small></a>
-      <button type="button" class="mh-quick__tab mh-quick__tab--mint" data-mh-open="radio"><span aria-hidden="true">📻</span><b>${L('라디오', 'Radio')}</b><small>RADIO</small></button>
-      <button type="button" class="mh-quick__tab mh-quick__tab--sky" data-mh-open="pc"><span aria-hidden="true">💻</span><b>${L('차고 PC', 'Garage PC')}</b><small>PLAY</small></button>
-      <a class="mh-quick__tab mh-quick__tab--cream" href="/stars.html#adopt"><span aria-hidden="true">🌟</span><b>${L('후원하기', 'Support us')}</b><small>${L('준비 중', 'SOON')}</small></a>
+      <a class="mh-quick__tab mh-quick__tab--mint" href="/radio.html"><span aria-hidden="true">📻</span><b>${L('라디오', 'Radio')}</b><small>RADIO</small></a>
     </nav>
   </div>
   <div class="mh-cards">
@@ -179,11 +167,6 @@ function html(): string {
       <h3 id="mh-games-h" class="mh-chip mh-chip--sky">🎮 ${L('주요 게임', 'GAMES')}</h3>
       <ul class="mh-games__list" data-mh-games>${works}</ul>
       <a class="mh-more" href="/works.html">${L('전체 보기 →', 'All games →')}</a>
-    </section>
-    <section class="mh-card mh-diary" aria-labelledby="mh-diary-h">
-      <h3 id="mh-diary-h" class="mh-chip mh-chip--yellow">✎ ${L('최신 개발일지', 'DEV DIARY')}</h3>
-      <ul class="mh-list">${diary}</ul>
-      <a class="mh-more" href="/diary.html">${L('더 보기 →', 'More →')}</a>
     </section>
     <section class="mh-card mh-crew" aria-labelledby="mh-crew-h">
       <h3 id="mh-crew-h" class="mh-chip mh-chip--mint">✿ ${L('크루 소개', 'THE CREW')}</h3>
@@ -359,17 +342,15 @@ export function mountMinihompy(o: MinihompyOptions): () => void {
         const when = root.querySelector<HTMLTimeElement>('.mh-today__date')
         if (when) { when.dateTime = status.day; when.textContent = dot(status.day) }
       }
-      const li = (p: { title: string; title_en: string | null; post_date: string; link: string | null }, tag?: string): string =>
-        `<li><a href="${esc(p.link ?? '/diary.html')}">${tag ? `<span class="mh-tag">${tag}</span>` : `<time datetime="${p.post_date}">${dot(p.post_date)}</time>`}<span>${esc(c.pick(p.title, p.title_en))}</span></a></li>`
-      if (notices.length) {
-        for (const ul of root.querySelectorAll('.mh-notice ul, .mh-notices ul')) {
-          const keep = [...ul.children].slice(0, Math.max(0, 3 - notices.length)).map((e) => e.outerHTML).join('')
-          ul.innerHTML = notices.map((p) => li(p)).join('') + keep
-        }
-      }
-      if (updates.length) {
-        const ul = root.querySelector('.mh-updates ul')
-        if (ul) ul.innerHTML = updates.map((p) => li(p, L('업데이트', 'Update'))).join('') + [...ul.children].slice(0, Math.max(0, 2 - updates.length)).map((e) => e.outerHTML).join('')
+      // The studio's own posts go on top of the one news list, newest first; the list stays four long.
+      const li = (p: { title: string; title_en: string | null; post_date: string; link: string | null }, tag: string): string =>
+        `<li><a href="${esc(p.link ?? '/diary.html')}"><time datetime="${p.post_date}">${dot(p.post_date)}</time><span class="mh-tag">${tag}</span><span>${esc(c.pick(p.title, p.title_en))}</span></a></li>`
+      const posts = [...notices.map((p) => ({ p, tag: L('공지사항', 'Notice') })), ...updates.map((p) => ({ p, tag: L('업데이트', 'Update') }))]
+        .sort((a, b) => b.p.post_date.localeCompare(a.p.post_date)).slice(0, 4)
+      const ul = root.querySelector('.mh-news ul')
+      if (ul && posts.length) {
+        const keep = [...ul.children].slice(0, Math.max(0, 4 - posts.length)).map((e) => e.outerHTML).join('')
+        ul.innerHTML = posts.map(({ p, tag }) => li(p, tag)).join('') + keep
       }
     }).catch(() => { /* the built-in copy stays */ })
   }

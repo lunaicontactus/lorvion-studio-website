@@ -1,5 +1,5 @@
 import { fileURLToPath, URL } from 'node:url'
-import { readdirSync } from 'node:fs'
+import { copyFileSync, existsSync, readdirSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createServer, defineConfig, type Plugin, type ViteDevServer } from 'vite'
 import { renderFooter, renderNav, renderPageIndex, sitemapXml } from './src/data/sitemap'
@@ -198,6 +198,12 @@ function v2Shell(on: boolean): Plugin {
           .replace(/\/assets\/images\/alley\/alley_base_mobile\.webp/g, '/assets/images/entrance/base_mobile.webp')
           .replace(/\/assets\/images\/alley\/alley_shutter\.webp/g, '/assets/images/entrance/shutter.webp')
           .replace(/\/assets\/images\/alley\/alley_sign\.webp/g, '/assets/images/entrance/sign.webp')
+          // The first entrance's props (parcels, shopping) are not part of the 2.0 entrance:
+          // out of the markup, so they are not even fetched (they were only hidden by CSS).
+          .replace(/\s*<img class="alley__cutout alley__prop"[^>]*>/g, '')
+          // …and nothing in the markup still names a first-edition picture (the secret storage's door, the old crew).
+          .replace(/\s*<img class="archive__doorArt"[^>]*>/g, '')
+          .replace(/\s*data-crew-v1="[^"]*"/g, '').replace(/\s*data-crew-v2="[^"]*"/g, '')
           // The loading screen: the 2.0 mark on cream until the page is in
           // (body.loading, cleared on load or after 4 s by src/app/boot.ts).
           .replace(/<body class="loading([^"]*)">/, (_m, rest: string) => `<body class="loading${rest}">\n<div class="v2-loading" aria-hidden="true"><picture class="v2-loading__art"><source media="(orientation: portrait)" srcset="/assets/images/crew-art/mobile_sm.webp 820w, /assets/images/crew-art/mobile.webp 1680w" sizes="100vw"><img src="/assets/images/crew-art/loading_sm.webp" srcset="/assets/images/crew-art/loading_sm.webp 820w, /assets/images/crew-art/loading.webp 1680w" sizes="100vw" alt=""></picture><span class="v2-loading__bar"><i></i></span></div>`)
@@ -209,12 +215,45 @@ function v2Shell(on: boolean): Plugin {
   }
 }
 
+/**
+ * EUNGARAGE 2.0 ships without the first edition's pictures (11-28): the first
+ * garage and its furniture, the first entrance, the first crews, the old worlds
+ * and the old marks are removed from the 2.0 output, so none of them can turn up
+ * by accident (a stale link, a fallback, a script). Addresses the outside world
+ * already has (the home-screen icon, the manifest, the old link-preview picture)
+ * stay where they are and carry the v3 look. The files remain in `public/` for
+ * the first edition's build and in the repository's history.
+ */
+function pruneLegacy(on: boolean): Plugin {
+  let out = ''
+  return {
+    name: 'eungarage-prune-legacy',
+    apply: 'build',
+    configResolved(c) { out = resolve(c.root, c.build.outDir) },
+    closeBundle() {
+      if (!on || !out) return
+      const img = resolve(out, 'assets/images')
+      for (const d of ['garage', 'alley', 'dokkaebi', 'dokkaebi-v2', 'dokka', 'playground', 'wip', 'archive']) rmSync(resolve(img, d), { recursive: true, force: true })
+      for (const f of existsSync(resolve(img, 'brand')) ? readdirSync(resolve(img, 'brand')) : []) if (f.startsWith('eungarage_logo_')) rmSync(resolve(img, 'brand', f), { force: true })
+      for (const f of existsSync(resolve(img, 'brand/v2')) ? readdirSync(resolve(img, 'brand/v2')) : []) if (f !== 'ribbon.svg') rmSync(resolve(img, 'brand/v2', f), { force: true })
+      const v3 = resolve(img, 'brand/v3')
+      const same: [string, string][] = [
+        ['apple-touch-icon.png', 'apple-touch-icon-180.png'], ['assets/images/og-image.jpg', 'og-image-v3.jpg'],
+        ['assets/images/favicon-48.png', 'icon-48.png'], ['assets/images/favicon.png', 'icon-512.png'],
+        ['assets/images/icon-192.png', 'pwa-192.png'], ['assets/images/icon-512.png', 'pwa-512.png'], ['assets/images/icon-maskable-512.png', 'pwa-maskable-512.png'],
+      ]
+      for (const [to, from] of same) if (existsSync(resolve(out, to)) && existsSync(resolve(v3, from))) copyFileSync(resolve(v3, from), resolve(out, to))
+      if (existsSync(resolve(out, 'manifest-v2.webmanifest'))) copyFileSync(resolve(out, 'manifest-v2.webmanifest'), resolve(out, 'manifest.webmanifest'))
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   // read by src/render/pages.ts while prerendering (the press page's logo files)
   process.env['EG_V2'] = mode === 'v2' ? '1' : ''
   return {
   appType: 'mpa',
-  plugins: [siteShell(), prerender(), preloadWorld(), v2Shell(mode === 'v2')],
+  plugins: [siteShell(), prerender(), preloadWorld(), v2Shell(mode === 'v2'), pruneLegacy(mode === 'v2')],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

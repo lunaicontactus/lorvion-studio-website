@@ -20,6 +20,7 @@
 import type { WorldLayout } from '@/types/world'
 import type { NavGraph } from '@/data/navigation'
 import type { Occluder } from '@/data/occlusion'
+import { L } from '@/systems/i18n'
 
 export interface RoomArtSet {
   readonly id: 'room-v2'
@@ -60,7 +61,7 @@ const FLOOR = { top: 900, bottom: 1225 } as const
 export const ROOM_V2: RoomArtSet = {
   id: 'room-v2',
   status: 'painted',
-  plate: { src: `${G2}/room_landscape.webp`, w: 2940, h: 1260, fallback: '/assets/images/garage/room_landscape.webp' },
+  plate: { src: `${G2}/room_landscape.webp`, w: 2940, h: 1260, fallback: `${G2}/room_landscape_sm.webp` },
   foreground: [],
   world: {
     width: 2940,
@@ -81,26 +82,31 @@ export const ROOM_V2: RoomArtSet = {
       { id: 'centreFloor', label: 'Floor', rect: { x: 0, y: FLOOR.top, w: 2940, h: FLOOR.bottom - FLOOR.top } },
       { id: 'posterWall', label: 'Frames', rect: { x: 890, y: 280, w: 520, h: 220 } },
     ],
+    // 11-28 — what a visitor can open, and why (docs/DESIGN_AUDIT_1128.md):
+    //   arcade → the mini games · telescope → the stars · the posters → that game's page ·
+    //   the computer → the works · the bookshelf → the studio's records · the workbench → the dev diary ·
+    //   the radio → the radio page.
+    // Everything else is the painted room: the crew still use it (passive), nobody opens it.
+    // No object here opens one of the first garage's furniture panels any more.
     objects: [
-      { id: 'outside-door', label: 'Outside door', zone: 'entry', kind: 'door', enabled: true, action: { kind: 'panel', panelId: 'outside' }, rect: { x: 20, y: 445, w: 190, h: 440 }, outline: 'arch' },
-      { id: 'parcel', label: 'Parcel', zone: 'entry', kind: 'storage', enabled: true, action: { kind: 'panel', panelId: 'parcel' }, rect: { x: 205, y: 770, w: 110, h: 100 }, outline: 'rect' },
-      { id: 'arcade', label: 'Arcade', zone: 'entry', kind: 'screen', enabled: true, action: { kind: 'panel', panelId: 'arcade' }, rect: { x: 305, y: 505, w: 200, h: 365 }, outline: 'rect', inMenu: true },
-      { id: 'shelf', label: 'Archive cabinet', zone: 'shelf', kind: 'storage', enabled: true, action: { kind: 'panel', panelId: 'shelf' }, rect: { x: 525, y: 245, w: 290, h: 625 }, outline: 'shelf' },
-      { id: 'secret-door', label: '비밀문', zone: 'secretDoor', kind: 'door', enabled: true, action: { kind: 'panel', panelId: 'archive' }, rect: { x: 815, y: 520, w: 160, h: 350 }, outline: 'arch' },
+      { id: 'outside-door', label: 'Door', zone: 'entry', kind: 'door', enabled: true, passive: true, action: { kind: 'panel', panelId: 'none' }, rect: { x: 20, y: 445, w: 190, h: 440 } },
+      { id: 'parcel', label: 'Parcel', zone: 'entry', kind: 'storage', enabled: true, passive: true, action: { kind: 'panel', panelId: 'none' }, rect: { x: 205, y: 770, w: 110, h: 100 } },
+      { id: 'arcade', label: L('아케이드 · 미니게임', 'Arcade · mini games'), zone: 'entry', kind: 'screen', enabled: true, action: { kind: 'panel', panelId: 'arcade' }, rect: { x: 305, y: 505, w: 200, h: 365 }, outline: 'rect', inMenu: true },
+      { id: 'shelf', label: L('책장 · 스튜디오 기록', 'Bookshelf · studio records'), zone: 'shelf', kind: 'storage', enabled: true, action: { kind: 'link', href: '/archive.html' }, rect: { x: 525, y: 245, w: 290, h: 625 }, outline: 'shelf', inMenu: true },
       // The studio's real key art hangs on the ribbon over the painted frames,
       // a little larger than them so each is a proper target on a phone too.
-      { id: 'poster-lunai', label: 'LUNAI', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'lunai' }, rect: { x: 902, y: 300, w: 110, h: 140 }, outline: 'frame', artwork: 'lunai-keyart' },
-      { id: 'poster-liminal', label: 'LIMINAL', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'liminal' }, rect: { x: 1020, y: 318, w: 110, h: 140 }, outline: 'frame', artwork: 'liminal-keyart' },
-      { id: 'poster-wormup', label: 'WORM UP!', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'wormup' }, rect: { x: 1138, y: 300, w: 110, h: 140 }, outline: 'frame', artwork: 'wormup-keyart' },
-      { id: 'poster-lumiora', label: 'LUMIORA', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'lumiora' }, rect: { x: 1256, y: 318, w: 110, h: 140 }, outline: 'frame', artwork: 'lumiora-keyart' },
-      { id: 'cabinet', label: 'Records', zone: 'archive', kind: 'storage', enabled: true, action: { kind: 'panel', panelId: 'cabinet' }, rect: { x: 970, y: 600, w: 315, h: 270 }, outline: 'cabinet', inMenu: true },
-      { id: 'workbench', label: 'Work in progress', zone: 'workbench', kind: 'desk', enabled: true, action: { kind: 'panel', panelId: 'building' }, rect: { x: 1295, y: 445, w: 285, h: 425 }, outline: 'rect' },
-      { id: 'pc', label: 'Works', zone: 'mainDesk', kind: 'screen', enabled: true, action: { kind: 'panel', panelId: 'pc' }, rect: { x: 1580, y: 545, w: 315, h: 325 }, outline: 'monitor', inMenu: true },
-      { id: 'picture-rubato', label: 'RUBATO', zone: 'mainDesk', kind: 'paper', enabled: true, action: { kind: 'project', projectId: 'rubato' }, rect: { x: 1630, y: 355, w: 200, h: 140 }, outline: 'poster', artwork: 'rubato-opera' },
-      { id: 'telescope', label: 'Telescope', zone: 'restArea', kind: 'appliance', enabled: true, action: { kind: 'link', href: '/stars.html?from=telescope' }, rect: { x: 2300, y: 565, w: 160, h: 300 }, outline: 'rect', inMenu: true },
-      { id: 'tv', label: 'EUNGARAGE TV', zone: 'tvArea', kind: 'screen', enabled: true, action: { kind: 'panel', panelId: 'tv' }, rect: { x: 2480, y: 385, w: 165, h: 170 }, outline: 'tv' },
-      { id: 'radio', label: 'Night radio', zone: 'tvArea', kind: 'appliance', enabled: true, action: { kind: 'panel', panelId: 'radio' }, rect: { x: 2465, y: 595, w: 185, h: 110 }, outline: 'rect' },
-      { id: 'fridge', label: 'Fridge', zone: 'fridgeArea', kind: 'appliance', enabled: true, action: { kind: 'panel', panelId: 'fridge' }, rect: { x: 2690, y: 365, w: 240, h: 530 }, outline: 'fridge' },
+      { id: 'poster-lunai', label: 'LUNAI', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'link', href: '/works/lunai.html' }, rect: { x: 902, y: 300, w: 110, h: 140 }, outline: 'frame', artwork: 'lunai-keyart' },
+      { id: 'poster-liminal', label: 'LIMINAL', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'link', href: '/works/liminal.html' }, rect: { x: 1020, y: 318, w: 110, h: 140 }, outline: 'frame', artwork: 'liminal-keyart' },
+      { id: 'poster-wormup', label: 'WORM UP!', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'link', href: '/works/wormup.html' }, rect: { x: 1138, y: 300, w: 110, h: 140 }, outline: 'frame', artwork: 'wormup-keyart' },
+      { id: 'poster-lumiora', label: 'LUMIORA', zone: 'posterWall', kind: 'paper', enabled: true, action: { kind: 'link', href: '/works/lumiora.html' }, rect: { x: 1256, y: 318, w: 110, h: 140 }, outline: 'frame', artwork: 'lumiora-keyart' },
+      { id: 'cabinet', label: 'Drawers', zone: 'archive', kind: 'storage', enabled: true, passive: true, action: { kind: 'panel', panelId: 'none' }, rect: { x: 970, y: 600, w: 315, h: 270 } },
+      { id: 'workbench', label: L('작업대 · 개발일지', 'Workbench · dev diary'), zone: 'workbench', kind: 'desk', enabled: true, action: { kind: 'link', href: '/diary.html' }, rect: { x: 1295, y: 445, w: 285, h: 425 }, outline: 'rect', inMenu: true },
+      { id: 'pc', label: L('컴퓨터 · 만드는 게임', 'Computer · our games'), zone: 'mainDesk', kind: 'screen', enabled: true, action: { kind: 'link', href: '/works.html' }, rect: { x: 1580, y: 545, w: 315, h: 325 }, outline: 'monitor', inMenu: true },
+      { id: 'picture-rubato', label: 'RUBATO', zone: 'mainDesk', kind: 'paper', enabled: true, action: { kind: 'link', href: '/works/rubato.html' }, rect: { x: 1630, y: 355, w: 200, h: 140 }, outline: 'poster', artwork: 'rubato-opera' },
+      { id: 'telescope', label: L('망원경 · 별 보기', 'Telescope · the stars'), zone: 'restArea', kind: 'appliance', enabled: true, action: { kind: 'link', href: '/stars.html?from=telescope' }, rect: { x: 2300, y: 565, w: 160, h: 300 }, outline: 'rect', inMenu: true },
+      { id: 'tv', label: 'TV', zone: 'tvArea', kind: 'screen', enabled: true, passive: true, action: { kind: 'panel', panelId: 'none' }, rect: { x: 2480, y: 385, w: 165, h: 170 } },
+      { id: 'radio', label: L('라디오 · 차고 라디오', 'Radio · garage radio'), zone: 'tvArea', kind: 'appliance', enabled: true, action: { kind: 'link', href: '/radio.html' }, rect: { x: 2465, y: 595, w: 185, h: 110 }, outline: 'rect', inMenu: true },
+      { id: 'fridge', label: 'Fridge', zone: 'fridgeArea', kind: 'appliance', enabled: true, passive: true, action: { kind: 'panel', panelId: 'none' }, rect: { x: 2690, y: 365, w: 240, h: 530 } },
     ],
   },
   nav: {

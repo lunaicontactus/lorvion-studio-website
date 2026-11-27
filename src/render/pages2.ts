@@ -14,6 +14,7 @@ import { DIARY, DIARY_KINDS } from '@/data/diary'
 import { ARCADE, playHref } from '@/data/arcade'
 import { PUBLIC_ARCHIVE } from '@/data/publicArchive'
 import { L, isEn } from '@/systems/i18n'
+import { isV2 } from '@/systems/edition'
 
 /**
  * CREW (EUNGARAGE 2.0, PART 18): a badge per character that turns over — the
@@ -195,11 +196,11 @@ export function arcadeHtml(): string {
       <ul class="carts">${arcade.map(card).join('')}
       </ul>
     </section>
-    <section class="arcade-shelf" aria-labelledby="arcade-h-yard">
+    ${isV2() ? '' /* 2.0 (11-28): the playground and its three games belong to the first edition */ : `<section class="arcade-shelf" aria-labelledby="arcade-h-yard">
       <h2 class="arcade-shelf__h" id="arcade-h-yard">${L('차고 뒤 놀이터', 'The playground out back')} <small>${yard.length}</small></h2>
       <ul class="carts">${yard.map((g, i) => card(g, i + 3)).join('')}
       </ul>
-    </section>
+    </section>`}
     <p class="arcade-note">${L('점수는 이 브라우저에만 저장돼요. 온라인 랭킹은 아직 없어요.', 'Scores are kept in this browser only. There is no online ranking yet.')}</p>`
 }
 

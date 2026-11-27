@@ -158,7 +158,7 @@ export const DECOR: Readonly<Record<'landscape' | 'portrait', readonly { readonl
  * aria-labels above stay as they are for the tests and the screen readers
  * that already know them. One line per thing, naming what it opens.
  */
-export const CAPTIONS: Readonly<Record<string, string>> = {
+export const CAPTIONS: Readonly<Record<string, string>> = V2 ? {} /* the 2.0 room's labels are its objects' own (src/data/roomArt.ts) */ : {
   pc: L('PC · 작품 라이브러리', 'PC · the works library'),
   workbench: L('작업대 · 만드는 중', 'Workbench · in the making'),
   tv: L('TV · 채널 돌리기', 'TV · flip the channels'),

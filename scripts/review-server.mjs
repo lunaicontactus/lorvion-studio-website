@@ -12,12 +12,13 @@
  *   with visit_counts (a read), so the counters show without counting anyone.
  */
 import { createServer, request } from 'node:http'
-import { createReadStream, statSync } from 'node:fs'
+import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
 
 const port = Number(process.argv[2] ?? 4400)
 const root = process.argv[3] ?? 'dist-review'
 const STAND_IN = { host: '127.0.0.1', port: 54330 }
+const PLACEHOLDER = 'https://review-origin.invalid'
 const READ_RPC = new Set(['guestbook_list', 'guestbook_mine', 'stars_list', 'star_find', 'visit_counts', 'posts_list', 'status_current', 'character_lines_list', 'game_overrides_list'])
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png',
@@ -60,6 +61,18 @@ createServer((req, res) => {
   }
   try { statSync(file) } catch { res.writeHead(404); return res.end('Not found') }
   res.setHeader('content-type', TYPES[extname(file)] ?? 'application/octet-stream')
+  // the build names its data server https://review-origin.invalid: answer with the address
+  // this request came through (any tunnel, and a tunnel whose domain rotates, all work)
+  if (extname(file) === '.js') {
+    const js = readFileSync(file, 'utf8')
+    if (js.includes(PLACEHOLDER)) {
+      const host = String(req.headers['x-forwarded-host'] ?? req.headers.host ?? '').split(',')[0].trim()
+      const origin = /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? (host.startsWith('localhost') ? `http://${host}` : `https://${host}`) : ''
+      res.setHeader('cache-control', 'no-cache')
+      res.setHeader('x-robots-tag', 'noindex, nofollow')
+      return res.end(js.replaceAll(PLACEHOLDER, origin))
+    }
+  }
   res.setHeader('cache-control', extname(file) === '.html' ? 'no-cache' : 'max-age=600')
   res.setHeader('x-robots-tag', 'noindex, nofollow')
   createReadStream(file).pipe(res)

@@ -20,6 +20,7 @@ import { CHARACTERS } from '@/data/characters'
 import type { ProjectConfig } from '@/types/project'
 import { DIARY } from '@/data/diary'
 import { L, isEn } from '@/systems/i18n'
+import { isV2 } from '@/systems/edition'
 
 export const esc = (t: string): string =>
   t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
@@ -296,10 +297,6 @@ export const PRESS_MAILTO = `mailto:${SITE_CONFIG.email}?subject=%5B%EC%96%B8%EB
 
 const B = '/assets/images/brand'
 const B3 = '/assets/images/brand/v3'
-/** The 2.0 build (`--mode v2`): in the browser the page says so; at build time vite.config.ts sets EG_V2. */
-const isV2 = (): boolean =>
-  (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-v2')) ||
-  (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.['EG_V2'] === '1'
 /** 11-27: the v3 logo (the user's REVEN-on-the-garage icon + board 06 wordmark) for the press page. */
 const BRAND_FILES_V3: typeof BRAND_FILES_V1 = [
   { label: '공식 로고 · 가로형', labelEn: 'Official logo · horizontal', note: 'PNG · 1600×548 · 투명 배경', noteEn: 'PNG · 1600×548 · transparent background', href: `${B3}/eungarage_logo_horizontal.png`, preview: `${B3}/eungarage_logo_horizontal_sm.webp`, dark: false },

@@ -601,6 +601,8 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
     // Zones are grouping in the data (src/data/world.ts), not elements: they
     // carry no pixels and no hit area, so nothing is built for them here.
     for (const obj of world.objects) {
+      // Part of the painting and of the crew's day, not something to open (src/types/world.ts).
+      if (obj.passive) continue
       const el = document.createElement('button')
       el.type = 'button'
       el.className = `thing thing--${obj.id}`
@@ -1060,7 +1062,8 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
         // it sweeps is chosen when it fires, from where the crew are, and if
         // nowhere is clear it stays put. While it is out it is a body in the
         // crowd, so anyone walking that way goes round it.
-        if (ambient) {
+        // (First garage only: the broom and the gear are its knitted props — 11-28.)
+        if (ambient && !activeRoomV2()) {
           const h = portrait ? BROOM_HEIGHT.portrait : BROOM_HEIGHT.landscape
           const w = Math.round(h * (260 / 622))
           const el = document.createElement('img')
@@ -1128,7 +1131,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
           })
         }
         // The bench drops something now and then, and whoever is near jumps.
-        if (!portrait && ambient) {
+        if (!portrait && ambient && !activeRoomV2()) {
           const bench = pointNamed(navFor(false), 'workbench-a') ?? { x: 2116, y: 1006 }
           const gear = document.createElement('img')
           gear.className = 'garage__gear'

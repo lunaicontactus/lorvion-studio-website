@@ -34,6 +34,7 @@ import { log } from '@/systems/log'
 import { save } from '@/systems/storage'
 import { loadImage } from '@/systems/assets'
 import type { WorldObject } from '@/types/world'
+import { isV2 } from '@/systems/edition'
 
 /** What each thing sounds like when it answers a touch. */
 const REACT_SFX: Readonly<Record<string, { readonly name: string; readonly volume: number }>> = {
@@ -1034,8 +1035,10 @@ export function mountWorld(): () => void {
         // Someone arrived on /#pc: open it once the room is up. Or on
         // /#playground: through the door, without the ceremony.
         const wanted = location.hash.replace('#', '')
-        if (wanted === 'playground') setTimeout(() => goOutside({ fromHistory: true, instant: true }), 300)
-        else if (wanted === 'archive') setTimeout(() => goArchive({ fromHistory: true, instant: true }), 300)
+        // 2.0 (11-28) has no way out to the first edition's playground or its secret
+        // storage — not by the doors (they are just the painted room now) and not by an old link.
+        if (wanted === 'playground' && !isV2()) setTimeout(() => goOutside({ fromHistory: true, instant: true }), 300)
+        else if (wanted === 'archive' && !isV2()) setTimeout(() => goArchive({ fromHistory: true, instant: true }), 300)
         else if (wanted && objectById(wanted)) setTimeout(() => goTo(wanted, { fromHistory: true }), 240)
         // And /?play=<id> opens a game straight away. It is how the shell is
         // walked end to end in a test, and until the Dokkaebi Playground is
@@ -1052,6 +1055,9 @@ export function mountWorld(): () => void {
             else setTimeout(open, 80)
           }
           setTimeout(open, 300)
+        } else if (def && isV2()) {
+          // One of the first edition's three playground games: 2.0 offers the arcade's seven instead.
+          setTimeout(() => games.pick(ARCADE_GAMES), 300)
         } else if (def) {
           // The games live outside (WORLD 2.1): out first, without the
           // ceremony, then straight into the game.

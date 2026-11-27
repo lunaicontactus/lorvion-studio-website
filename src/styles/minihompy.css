@@ -76,7 +76,7 @@ a.mh-quick__tab:hover,button.mh-quick__tab:hover{transform:translateY(-2px)}
 
 /* ── below: the cards ── */
 .mh-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1560px;margin:18px auto 0;align-items:start;
-  grid-template-areas:"games games crew" "diary guest arcade" "photo photo photo"}
+  grid-template-areas:"games games crew" "guest guest arcade" "photo photo photo"}
 .mh-games{grid-area:games}.mh-crew{grid-area:crew}.mh-diary{grid-area:diary}.mh-guest{grid-area:guest}.mh-arcade{grid-area:arcade}.mh-photo{grid-area:photo}
 .mh-cards .mh-card > .mh-more{margin-top:auto}
 .mh-games,.mh-crew{align-self:stretch}.mh-diary,.mh-guest,.mh-arcade{align-self:stretch}
@@ -139,7 +139,7 @@ a.mh-quick__tab:hover,button.mh-quick__tab:hover{transform:translateY(-2px)}
 .mh-stamps__days li.is-stamped span{color:#b8325e;font-weight:900}
 .mh-stamps__note{margin:4px 0 0;font-size:.68rem;color:var(--mh-soft)}
 .mh-stage__hint{margin:10px 6px 0;font-size:.78rem;color:var(--mh-soft)}
-.mh-under{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}
+.mh-under{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;margin-top:14px}
 .mh-under > .mh-card{display:flex;flex-direction:column;gap:10px;padding:18px 16px 16px;min-width:0}
 .mh-games__list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}
 .mh-games__list .mh-game{min-width:0}
@@ -177,7 +177,7 @@ a.mh-quick__tab:hover,button.mh-quick__tab:hover{transform:translateY(-2px)}
   .mh-profile__intro{grid-area:intro;text-align:left}.mh-today{grid-area:today}.mh-bgm{grid-area:bgm}.mh-visits{grid-area:visits}
   .mh-arcade__list{grid-template-columns:minmax(0,1fr)}
   .mh-bgm__tape{display:none}
-  .mh-cards{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"games games" "crew diary" "guest arcade" "photo photo"}
+  .mh-cards{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"games games" "crew arcade" "guest guest" "photo photo"}
   .mh-under{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:700px){
@@ -201,7 +201,7 @@ a.mh-quick__tab:hover,button.mh-quick__tab:hover{transform:translateY(-2px)}
   .mh-quick{position:static;flex-direction:row;overflow-x:auto;gap:8px;padding:2px 2px 6px}
   .mh-quick__tab{flex:0 0 auto;flex-direction:row;gap:6px;padding:8px 14px;border-radius:999px}
   .mh-quick__tab span{font-size:1.1rem}.mh-quick__tab small{display:none}
-  .mh-cards{grid-template-columns:minmax(0,1fr);gap:12px;grid-template-areas:"games" "crew" "diary" "guest" "arcade" "photo"}
+  .mh-cards{grid-template-columns:minmax(0,1fr);gap:12px;grid-template-areas:"games" "crew" "guest" "arcade" "photo"}
   .mh-under{grid-template-columns:minmax(0,1fr);gap:12px}
   .mh-games__list{display:flex;overflow-x:auto}
   .mh-games__list .mh-game{flex:0 0 78%}
@@ -230,3 +230,9 @@ html.is-minihompy body.is-inside .mh-under > *,html.is-minihompy body.is-inside 
 @keyframes mh-rise{from{opacity:0;transform:translateY(18px)}}
 @media (prefers-reduced-motion:reduce){html.is-minihompy body.is-inside :is(.mh-profile,.mh-quick > *,.mh-under > *,.mh-cards > *){animation:none}}
 html[data-motion="reduced"].is-minihompy body.is-inside :is(.mh-profile,.mh-quick > *,.mh-under > *,.mh-cards > *){animation:none}
+
+/* 11-28: one news card, one keepsake card (stickers + stamps) */
+.mh-news .mh-list a{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;align-items:baseline}
+.mh-keep .mh-stamps__days{margin-top:4px;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px}
+.mh-keep .mh-stamps__days li{border-radius:6px;font-size:.6rem}
+@media (max-width:1100px){.mh-keep .mh-stamps__days{grid-template-columns:repeat(7,minmax(0,1fr))}}

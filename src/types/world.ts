@@ -66,6 +66,12 @@ export interface WorldObject {
   readonly inMenu?: boolean
   /** Locked things say so instead of opening. */
   readonly locked?: boolean
+  /**
+   * Part of the painted room and of the crew's day (they still walk to it,
+   * look at it), but not a thing a visitor opens: no button, no label
+   * (2.0, 11-28 — not every piece of furniture needs a popup).
+   */
+  readonly passive?: boolean
   /** Drawn into the room. Only for things the painting does not already show. */
   readonly art?: string
   /**

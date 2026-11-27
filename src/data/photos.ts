@@ -10,6 +10,7 @@
 import { CHARACTERS } from '@/data/characters'
 import { PROJECTS, workPicture } from '@/data/projects'
 import { PUBLIC_ARCHIVE, type ArchivePicture } from '@/data/publicArchive'
+import { isV2 } from '@/systems/edition'
 
 export type PhotoAlbum = 'games' | 'crew' | 'garage' | 'making' | 'concept'
 
@@ -55,7 +56,7 @@ const CREW: readonly Photo[] = [
 
 const GARAGE: readonly Photo[] = [
   { id: 'garage-entrance', album: 'garage', title: '밤의 차고 앞 — 핑크 셔터', titleEn: 'The garage at night — pink shutter', date: '2026.11.19',
-    thumb: '/assets/images/minihompy/profile_entrance_v2.webp', full: '/assets/images/entrance/base_desktop.webp', w: 1672, h: 871, href: '/' },
+    thumb: '/assets/images/minihompy/profile_entrance_v2.webp', full: '/assets/images/entrance/base_desktop.webp', w: 3344, h: 1742, href: '/' },
   { id: 'garage-room', album: 'garage', title: '지금의 차고 안 (새 그림 준비 중)', titleEn: 'Inside the garage today (new painting on the way)', date: '2026.09.18',
     thumb: '/assets/images/garage/room_landscape_backdrop.webp', full: '/assets/images/garage/room_landscape.webp', w: 3600, h: 1200, href: '/#garage' },
   { id: 'garage-shutter', album: 'garage', title: '예전 셔터 앞', titleEn: 'The old shutter', date: '2026.09.18',
@@ -68,10 +69,23 @@ const fromArchive = (album: PhotoAlbum, e: ArchivePicture): Photo => ({
 })
 const pictures = PUBLIC_ARCHIVE.filter((e): e is ArchivePicture => e.kind === 'picture')
 
+const CA = '/assets/images/crew-art'
+/** 2.0 (11-28): the studio's own pictures — the user's crew art — in place of the first garage's room and shutter. */
+const STUDIO: readonly Photo[] = [
+  { id: 'studio-hero', album: 'garage', title: '차고 앞에 모인 크루 — 가운데 모모', titleEn: 'The crew in front of the garage — MOMO in the middle', date: '2026.11.27', thumb: `${CA}/hero_sign_sm.webp`, full: `${CA}/hero_sign.webp`, w: 1672, h: 941, href: '/crew.html' },
+  { id: 'studio-workspace', album: 'garage', title: '밤의 작업실', titleEn: 'The workshop at night', date: '2026.11.27', thumb: `${CA}/workspace_sm.webp`, full: `${CA}/workspace.webp`, w: 1672, h: 941, href: '/studio.html' },
+  { id: 'studio-group', album: 'garage', title: '크루 단체 사진', titleEn: 'The crew, all six', date: '2026.11.27', thumb: `${CA}/group_studio_sm.webp`, full: `${CA}/group_studio.webp`, w: 1448, h: 1086, href: '/crew.html' },
+  { id: 'studio-night', album: 'garage', title: '작업 끝, 밤의 휴식', titleEn: 'After work, a night off', date: '2026.11.27', thumb: `${CA}/night_rest_sm.webp`, full: `${CA}/night_rest.webp`, w: 1672, h: 941 },
+  { id: 'studio-garage', album: 'garage', title: '밤하늘 아래 분홍 차고', titleEn: 'The pink garage under the night sky', date: '2026.11.27', thumb: `${CA}/garage_wide_sm.webp`, full: `${CA}/garage_wide.webp`, w: 1672, h: 941 },
+  { id: 'studio-square', album: 'garage', title: '차고 문 앞에서', titleEn: 'At the garage door', date: '2026.11.27', thumb: `${CA}/group_square_sm.webp`, full: `${CA}/group_square.webp`, w: 1254, h: 1254 },
+  { id: 'studio-plush', album: 'garage', title: '크루 인형 (콘셉트 그림 — 판매 상품 아님)', titleEn: 'Crew plush (a concept picture — not for sale)', date: '2026.11.27', thumb: `${CA}/plush_sm.webp`, full: `${CA}/plush.webp`, w: 1448, h: 1086 },
+  GARAGE[0]!,
+]
+
 export const PHOTOS: readonly Photo[] = [
   ...SHOTS,
   ...CREW,
-  ...GARAGE,
+  ...(isV2() ? STUDIO : GARAGE),
   ...pictures.filter((e) => e.category === 'development').map((e) => fromArchive('making', e)),
   ...pictures.filter((e) => e.category === 'concept').map((e) => fromArchive('concept', e)),
 ]
