@@ -224,6 +224,16 @@ function useEntrance2(): void {
   const enter = document.querySelector<HTMLElement>('[data-alley-enter]')
   if (enter) enter.innerHTML = '<span aria-hidden="true">♡</span> OPEN THE GARAGE <span aria-hidden="true">♡</span>'
   const line = document.querySelector<HTMLElement>('[data-alley-tagline]')
-  if (line) line.innerHTML = `<span class="alley__tagline-en" lang="en">Little Garage, Big Worlds.</span>${L('낮에는 평범한 차고, 밤에는 세계를 만드는 곳', 'A plain garage by day, a place where worlds are made by night')}`
+  // What this place is, said plainly (11-28): a studio that makes games and apps.
+  if (line) line.innerHTML = `<span class="alley__tagline-en" lang="en">Little Garage, Big Worlds.</span>${L('여섯 크루가 게임과 앱을 만드는 작은 스튜디오', 'A little studio where a crew of six makes games and apps')}`
+  // Not everybody came for the garage: the games are one press away, without the door, the walk in or the room.
+  if (enter && !document.querySelector('[data-alley-direct]')) {
+    const direct = document.createElement('a')
+    direct.className = 'alley__direct'
+    direct.dataset['alleyDirect'] = ''
+    direct.href = '/works.html'
+    direct.textContent = L('게임 바로 보기 →', 'Straight to the games →')
+    enter.after(direct)
+  }
 }
 

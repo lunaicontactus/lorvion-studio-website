@@ -104,15 +104,10 @@ for (const [name, opt] of [
       await expect(now).not.toHaveText(first!)
       await press(page, '[data-mh-bgm="play"]', touch)
       await expect(now).toContainText('꺼짐')
-      // 게임하기 is the PC in the room; 라디오 is the room's radio.
-      await press(page, '[data-mh-open="pc"]', touch)
-      await expect(page.locator('[data-game]')).toHaveCount(5, { timeout: 8000 })
-      await page.keyboard.press('Escape')
-      await expect(page.locator('[data-panel-root]')).toBeHidden({ timeout: 5000 })
-      await press(page, '[data-mh-open="radio"]', touch)
-      await expect.poll(() => page.evaluate(() => location.hash), { timeout: 8000 }).toBe('#radio')
-      await page.keyboard.press('Escape')
-      await expect(page.locator('[data-panel-root]')).toBeHidden({ timeout: 5000 })
+      // The shortcuts are five plain links now (11-28): the first garage's PC and radio panels are
+      // not opened from here any more, and there is no button that only says "soon".
+      await expect(page.locator('[data-mh-open]')).toHaveCount(0)
+      expect(await page.$$eval('.mh-quick a', (as) => as.map((a) => a.getAttribute('href')))).toEqual(['/works.html', '/arcade.html', '/stars.html', '/guestbook.html', '/radio.html'])
       // Big view fills the screen under the bar, and comes back.
       await press(page, '[data-mh-big]', touch)
       const big = await page.locator('[data-garage]').boundingBox()

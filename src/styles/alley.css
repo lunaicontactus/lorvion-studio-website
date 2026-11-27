@@ -433,3 +433,11 @@ html[data-entrance="v2"] .alley__peek{bottom:0;height:36%}
 html[data-entrance="v2"] .alley__inside{background:#fff8ee}
 html[data-entrance="v2"] .alley__peek{z-index:2}
 html[data-entrance="v2"] .alley[data-phase="entering"] .alley__enter{opacity:0;pointer-events:none}
+
+/* 2.0 (11-28): the quiet link under the door's button — straight to the games. */
+html[data-entrance="v2"] .alley__direct{position:absolute;left:50%;transform:translate(-50%,0);z-index:6;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;
+  color:#6b3a5a;font:800 .86rem "SF Pro Rounded",ui-rounded,"Apple SD Gothic Neo",sans-serif;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(107,58,90,.45);
+  text-shadow:0 1px 0 rgba(255,255,255,.75),0 0 16px rgba(255,240,236,.95);white-space:nowrap;transition:opacity 300ms ease}
+html[data-entrance="v2"] .alley__direct:hover{text-decoration-color:#6b3a5a}
+html[data-entrance="v2"] .alley__direct:focus-visible{outline:3px solid #7a1f57;outline-offset:2px;border-radius:999px}
+.alley:not(.alley--dressed) .alley__direct,.alley[data-phase="entering"] .alley__direct,.alley[data-phase="inside"] .alley__direct{opacity:0;pointer-events:none}

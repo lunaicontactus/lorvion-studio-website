@@ -185,6 +185,9 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
     const plateTop = (r.height - h) / 2
     const plateLeft = (r.width - w) / 2
     if (enterBtn) enterBtn.style.top = `${plateTop + (h * plate.enterY) / 100}px`
+    // 2.0: the quiet way straight to the games, just under the door's button (src/app/boot.ts adds it).
+    const direct = scene.querySelector<HTMLElement>('[data-alley-direct]')
+    if (direct) direct.style.top = `${plateTop + (h * plate.enterY) / 100 + (enterBtn ? enterBtn.offsetHeight / 2 : 28) + 10}px`
     // The line that says what this is sits just above the button — below it
     // on a tall screen, where the pavement above is the parcels' and the
     // shopping's and the open pavement is under the button.
