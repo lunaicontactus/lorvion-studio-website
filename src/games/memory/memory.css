@@ -1,0 +1,27 @@
+/* 루키의 짝 맞추기 — stages, streak, RUKI's reshuffle (11-28). The base card look is in ../v2/arcade2.css. */
+.memory__chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;align-items:center}
+.memory__chip{display:inline-block;padding:6px 12px;border-radius:999px;font-weight:800;font-size:.82rem;white-space:nowrap;line-height:1.2}
+.memory__chip--stage{background:#e7ddff;color:#4c3a86}
+.memory__chip--mult{background:#f3eef6;color:#8a7b84;min-width:3.2em;text-align:center}
+.memory__chip--mult[data-on="true"]{background:#ffe3ee;color:#b5336e}
+.memory__chip--mult[data-hot="true"]{background:#ffd84d;color:#7a4a00;box-shadow:0 0 0 2px #fff6b8}
+.memory__chips .memory__tries{font-size:.82rem}
+
+.v2g .memory__grid{position:relative;grid-template-columns:repeat(var(--cols,4),1fr);grid-template-rows:repeat(var(--rows,4),1fr);aspect-ratio:var(--ratio,1/1.1)}
+@media (max-height:560px){.v2g .memory__grid{aspect-ratio:var(--ratio-short,1.5/1)}}
+.memory__grid[data-n="20"]{gap:6px}
+.memory__grid[data-phase="peek"] .memory__face{box-shadow:inset 0 0 0 3px #b9a6f2,0 3px 0 #b9a6f2}
+.memory__grid[aria-busy="true"] .memory__card{cursor:default}
+.memory__grid[data-n="20"] .memory__face span{font-size:.64rem}
+.memory__grid.is-eureka{animation:memEureka .7s ease-out}
+@keyframes memEureka{30%{filter:drop-shadow(0 0 10px #ffd84d)}to{filter:none}}
+
+/* RUKI's two cards on the move: above the others, with a mint glow. */
+.memory__card.is-swapping{z-index:4}
+.memory__card.is-swapping .memory__back{box-shadow:inset 0 0 0 3px #4fbf8f,0 0 0 4px #b8f0d6,0 8px 14px rgba(47,141,100,.35)}
+/* Reduced motion: no travel — the two cards glow (the game takes the class off after 1.4 s). */
+.memory__card.is-swapped .memory__back{box-shadow:inset 0 0 0 4px #2f8d64,0 0 0 5px #8fe0bb}
+
+.v2g__float.memory__big{top:40%;font-size:1.3rem;z-index:5}
+.v2g.is-reduced .memory__card.is-pair{animation:none}
+@media (max-width:560px){.memory__chip{padding:5px 9px;font-size:.74rem}.memory__chips .memory__tries{font-size:.74rem}}

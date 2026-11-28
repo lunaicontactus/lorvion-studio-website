@@ -1,7 +1,10 @@
 /**
  * 요미의 리듬 게임 (EUNGARAGE 2.0). The rules are ./round.ts.
  *
- * Three lanes; notes fall to the line on the beat of the garage's own song.
+ * Three lanes; notes fall to the line on the beat of the garage's own song,
+ * faster and denser as it goes, with a life gauge, a combo multiplier and
+ * YOMI's headphone drop (the lane line pulses on every half beat while it
+ * lasts).
  * The song starts only when the round does — after the visitor has pressed
  * 시작 and the countdown has run — and only if the site's sound is on. With
  * the sound off the round is the same round: the notes and YOMI's beat lamp
@@ -10,11 +13,12 @@
 import { L } from '@/systems/i18n'
 import { audio } from '@/systems/audio'
 import { seededRandom } from '@/scenes/npc'
-import { LANES, LEAD, RHYTHM_SECONDS, RhythmRound, SONG, chart, starsFor } from '@/games/rhythm/round'
+import { FEVER, LANES, LIFE, RHYTHM_SECONDS, RhythmRound, SONG, chart, starsFor } from '@/games/rhythm/round'
 import { NOTE } from '@/games/v2/icons'
 import { frame } from '@/games/v2/art'
 import { seedFrom } from '@/games/v2/rand'
-import { flash, frameGame, warm } from '@/games/v2/ui'
+import './rhythm.css'
+import { flash, floatText, frameGame, warm } from '@/games/v2/ui'
 import type { GameHost, GameInstance } from '@/games/types'
 import type { GameInputEvent } from '@/games/input'
 
@@ -42,6 +46,15 @@ class RhythmGame implements GameInstance {
   readonly #dancer: HTMLImageElement
   readonly #lamp: HTMLElement
   readonly #sound: HTMLElement
+  readonly #stage: HTMLElement
+  readonly #line: HTMLElement
+  readonly #say: HTMLElement
+  readonly #mult: HTMLElement
+  readonly #life: HTMLElement
+  readonly #lifeFill: HTMLElement
+  readonly #toast: HTMLElement
+  #half = -1
+  #fever = false
   #running = false
   #ended = false
   /** The song's own time, in seconds. */
@@ -60,14 +73,22 @@ class RhythmGame implements GameInstance {
     this.#wrap = frameGame(host, 'rhythm', `
       <div class="v2g__top">
         <img class="rhythm__yomi" src="${DANCE[0]}" alt="" width="78" height="70" decoding="async">
-        <p class="v2g__line"><b>${L('요미', 'YOMI')}</b> ${L('“이 장면엔 이런 음악이 어때~?” 음표가 선에 닿을 때 눌러요.', '“How about this tune~?” Press as each note reaches the line.')}</p>
+        <p class="v2g__line"><b>${L('요미', 'YOMI')}</b> <span data-say>${L('“이 장면엔 이런 음악이 어때~?” 음표가 선에 닿을 때 눌러요.', '“How about this tune~?” Press as each note reaches the line.')}</span></p>
         <p class="rhythm__sound" data-sound></p>
+      </div>
+      <div class="rhythm__meters">
+        <div class="rhythm__life" role="meter" aria-label="${L('체력', 'Life')}" aria-valuemin="0" aria-valuemax="${LIFE.max}" aria-valuenow="${LIFE.max}">
+          <span class="rhythm__heart" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="currentColor"/></svg></span>
+          <span class="rhythm__bar"><i data-life-fill></i></span>
+        </div>
+        <span class="rhythm__mult" data-mult data-on="false">×1</span>
       </div>
       <div class="rhythm__stage">
         <span class="rhythm__lamp" aria-hidden="true"></span>
         <img class="rhythm__dancer" src="${DANCE[0]}" alt="" width="180" height="162" decoding="async">
         <div class="rhythm__lanes" style="--line:${LINE * 100}%">
           ${Array.from({ length: LANES }, (_, i) => `<div class="rhythm__lane" data-lane="${i}"><span class="rhythm__target" aria-hidden="true">${NOTE}</span></div>`).join('')}
+          <span class="rhythm__line" aria-hidden="true"></span>
         </div>
         <p class="rhythm__judge" aria-live="off"></p>
         <p class="rhythm__combo" aria-live="off"></p>
@@ -75,7 +96,7 @@ class RhythmGame implements GameInstance {
       <div class="rhythm__pads">
         ${Array.from({ length: LANES }, (_, i) => `<button type="button" class="rhythm__pad" data-control="l${i}" data-lane="${i}" aria-label="${L(`${i + 1}번 줄`, `Lane ${i + 1}`)}"><b aria-hidden="true">${KEYS[i]}</b></button>`).join('')}
       </div>
-      <p class="v2g__toast visually-hidden" role="status"></p>`)
+      <p class="v2g__toast rhythm__toast" role="status"></p>`)
     this.#lanes = [...this.#wrap.querySelectorAll<HTMLElement>('.rhythm__lane')]
     this.#pads = [...this.#wrap.querySelectorAll<HTMLButtonElement>('.rhythm__pad')]
     this.#judge = this.#wrap.querySelector('.rhythm__judge')!
@@ -84,7 +105,15 @@ class RhythmGame implements GameInstance {
     this.#dancer = this.#wrap.querySelector('.rhythm__dancer')!
     this.#lamp = this.#wrap.querySelector('.rhythm__lamp')!
     this.#sound = this.#wrap.querySelector('[data-sound]')!
+    this.#stage = this.#wrap.querySelector('.rhythm__stage')!
+    this.#line = this.#wrap.querySelector('.rhythm__line')!
+    this.#say = this.#wrap.querySelector('[data-say]')!
+    this.#mult = this.#wrap.querySelector('[data-mult]')!
+    this.#life = this.#wrap.querySelector('.rhythm__life')!
+    this.#lifeFill = this.#wrap.querySelector('[data-life-fill]')!
+    this.#toast = this.#wrap.querySelector('.rhythm__toast')!
     this.#paintSound()
+    this.#paintMeters()
     this.#draw()
   }
 
@@ -166,22 +195,64 @@ class RhythmGame implements GameInstance {
     if (e.kind !== 'PRESS' || !e.control?.startsWith('l')) return
     const lane = Number(e.control.slice(1))
     if (!(lane >= 0 && lane < LANES)) return
-    const ev = this.#round.press(lane, this.#now())
+    const r = this.#round
+    const ev = r.press(lane, this.#now())
     flash(this.#pads[lane], 'is-pressed')
     if (ev.kind === 'hit') {
       this.#notes.get(ev.note)?.remove()
       this.#notes.delete(ev.note)
       flash(this.#lanes[lane], ev.judgement === 'perfect' ? 'is-perfect' : 'is-good')
-      this.#say(ev.judgement === 'perfect' ? 'PERFECT' : 'GOOD', ev.judgement)
+      this.#judgeText(ev.judgement === 'perfect' ? 'PERFECT' : 'GOOD', ev.judgement)
       this.#host.sfx('rhythm_hit', 0.16)
+      if (ev.mult >= 4 && !this.#fever) this.#feverOn()
+    } else if (ev.kind === 'miss') {
+      this.#notes.get(ev.note)?.classList.add('is-missed')
+      this.#missed(lane, ev.early ? L('너무 빨라요', 'Too early') : '')
+    } else {
+      // A press with no note near: a little life, so mashing never pays.
+      flash(this.#pads[lane], 'is-empty')
     }
-    this.#host.hud(this.#round.score, this.#secondsLeft)
+    this.#paintMeters()
+    this.#host.hud(r.score, this.#secondsLeft)
+    if (r.out) this.#finish()
   }
 
-  #say(text: string, kind: string): void {
+  #judgeText(text: string, kind: string): void {
     this.#judge.textContent = text
     this.#judge.dataset['kind'] = kind
     flash(this.#judge, 'is-on')
+  }
+
+  #missed(lane: number, why: string): void {
+    this.#judgeText(why ? `MISS · ${why}` : 'MISS', 'miss')
+    flash(this.#lanes[lane], 'is-miss')
+    flash(this.#life, 'is-hurt')
+    if (this.#fever) this.#feverOff()
+  }
+
+  #feverOn(): void {
+    this.#fever = true
+    this.#stage.classList.add('is-fever')
+    this.#toast.textContent = L(`FEVER! ${FEVER}콤보 — 점수 ×4`, `FEVER! ${FEVER} combo — points ×4`)
+    floatText(this.#stage, 'FEVER ×4', 'is-gold rhythm__big', 1000)
+    this.#host.sfx('star_get', 0.22)
+  }
+
+  #feverOff(): void {
+    this.#fever = false
+    this.#stage.classList.remove('is-fever')
+  }
+
+  #paintMeters(): void {
+    const r = this.#round
+    const life = Math.round(r.life)
+    this.#lifeFill.style.width = `${(life / LIFE.max) * 100}%`
+    this.#life.setAttribute('aria-valuenow', String(life))
+    this.#life.dataset['low'] = String(life <= 30)
+    this.#mult.textContent = `×${r.mult}`
+    this.#mult.dataset['on'] = String(r.mult > 1)
+    this.#mult.dataset['hot'] = String(r.mult >= 4)
+    this.#host.root.dataset['life'] = String(life)
   }
 
   step(dt: number, secondsLeft: number): void {
@@ -201,7 +272,34 @@ class RhythmGame implements GameInstance {
     for (const ev of this.#round.advance(this.#t)) {
       if (ev.kind === 'miss') {
         this.#notes.get(ev.note)?.classList.add('is-missed')
-        this.#say('MISS', 'miss')
+        this.#missed(ev.lane, '')
+      } else if (ev.kind === 'dropStart') {
+        this.#stage.classList.add('is-drop')
+        this.#say.textContent = L('“앗, 헤드폰이…!” 음표가 훨씬 빨라져요. 버텨요!', '“Oh no, my headphones…!” The notes speed up. Hang on!')
+        this.#toast.textContent = L('헤드폰 드롭! 끝까지 버티면 보너스', 'Headphone drop! Survive it for a bonus')
+        this.#host.sfx('round_tick', 0.3)
+      } else if (ev.kind === 'dropEnd') {
+        this.#stage.classList.remove('is-drop')
+        this.#say.textContent = L('“휴, 다시 썼다~” 끝까지 가 봐요!', '“Phew, got them back on~” Keep going!')
+        const text = ev.clean ? L(`완벽한 드롭! +${ev.bonus}`, `Clean drop! +${ev.bonus}`) : L(`드롭 통과! +${ev.bonus}`, `Drop survived! +${ev.bonus}`)
+        this.#toast.textContent = text
+        floatText(this.#stage, text, 'is-gold rhythm__big', 1200)
+        this.#host.sfx('star_get', 0.26)
+      }
+    }
+    this.#paintMeters()
+    if (this.#round.out) {
+      this.#draw()
+      this.#finish()
+      return
+    }
+    const half = Math.floor((this.#t - SONG.offset) / (BEAT / 2))
+    if (half !== this.#half && this.#t >= SONG.offset) {
+      this.#half = half
+      if (this.#round.drop === 'on') {
+        // Reduced motion: no pulse, the line changes colour on every half beat instead.
+        if (this.#host.reduced) this.#line.classList.toggle('is-alt', half % 2 === 0)
+        else flash(this.#line, 'is-pulse')
       }
     }
     const beat = Math.floor((this.#t - SONG.offset) / BEAT)
@@ -226,7 +324,7 @@ class RhythmGame implements GameInstance {
       let el = this.#notes.get(n.id)
       if (!el) {
         el = document.createElement('span')
-        el.className = 'rhythm__note'
+        el.className = `rhythm__note${n.drop ? ' is-fast' : ''}${n.chord ? ' is-chord' : ''}`
         el.innerHTML = NOTE
         el.dataset['note'] = String(n.id)
         el.dataset['time'] = n.time.toFixed(3)
@@ -234,7 +332,7 @@ class RhythmGame implements GameInstance {
         this.#notes.set(n.id, el)
       }
       // 0 at the top, LINE at the line, a little past it after.
-      const y = (1 - (n.time - t) / LEAD) * LINE
+      const y = (1 - (n.time - t) / n.lead) * LINE
       el.style.top = `${(y * 100).toFixed(2)}%`
     }
     for (const [id, el] of this.#notes) {
@@ -244,6 +342,7 @@ class RhythmGame implements GameInstance {
     }
     const c = this.#round.combo
     this.#combo.textContent = c >= 3 ? `${c} COMBO` : ''
+    this.#combo.dataset['hot'] = String(c >= FEVER)
   }
 
   #finish(): void {
@@ -252,12 +351,22 @@ class RhythmGame implements GameInstance {
     this.#running = false
     this.#stopSong()
     const r = this.#round
+    const out = r.out
+    if (out) {
+      this.#host.sfx('game_fail', 0.24)
+      this.#say.textContent = L('“헉, 박자를 놓쳤어…” 다시 해 봐요!', '“Oops, I lost the beat…” Try again!')
+    }
+    const tally = L(`PERFECT ${r.perfect} · GOOD ${r.good} · MISS ${r.missed} · 최고 ${r.bestCombo}콤보`, `PERFECT ${r.perfect} · GOOD ${r.good} · MISS ${r.missed} · best combo ${r.bestCombo}`)
+    const drop = r.dropBonus ? L(` · 드롭 +${r.dropBonus}`, ` · drop +${r.dropBonus}`) : ''
+    this.#host.hud(r.score, out ? this.#secondsLeft : 0)
     this.#host.end({
       score: r.score,
-      reason: 'time',
-      detail: L(`PERFECT ${r.perfect} · GOOD ${r.good} · MISS ${r.missed} · 최고 ${r.bestCombo}콤보`, `PERFECT ${r.perfect} · GOOD ${r.good} · MISS ${r.missed} · best combo ${r.bestCombo}`),
-      stars: starsFor(r.score, r.max),
-      success: true,
+      reason: out ? 'caught' : 'time',
+      detail: out
+        ? L(`체력이 바닥났어요 · ${tally}`, `Out of life · ${tally}`)
+        : `${tally}${drop}`,
+      stars: starsFor(r.score, r.max, out),
+      success: !out,
     })
   }
 }

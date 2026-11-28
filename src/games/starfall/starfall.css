@@ -1,0 +1,3 @@
+/* 별똥별 받기 — 11-28 fast cut: the one extra line on the pad (what to dodge, what pulls). */
+.starfall .starfall__rule{font-size:.74rem;font-weight:700;color:#ffb3cd;white-space:nowrap}
+@media (max-width:560px){.starfall .starfall__rule{white-space:normal;text-align:right}}

@@ -9,12 +9,13 @@ export const IDEAS_GAME = lazyGame({
   id: 'ideas',
   title: L('모모의 아이디어 모으기', 'Momo’s Idea Catch'),
   hint: L(
-    '모모 머리 위로 떠오르는 전구와 별을 눌러 모아요. 쉬지 않고 이어 잡으면 콤보 점수가 두 배, 세 배! 졸음 구름은 누르지 마세요.',
-    'Tap the bulbs and stars that pop up over Momo’s desk. Keep catching for a double and triple combo! Don’t tap the sleepy cloud.',
+    '아이디어가 사라지기 전에 빨리 눌러요! 황금 아이디어를 놓치거나 보통 아이디어를 4개 놓치거나 졸음 구름을 누르면 배터리가 한 칸 닳고(4칸), 12연속이면 FEVER ×3!',
+    'Tap the ideas before they fade! Miss a golden one or any four, or tap the sleepy cloud, and the battery loses a spark (4 in all) — 12 in a row is FEVER ×3!',
   ),
   controls: [
     { keys: L('1–9 / 마우스', '1–9 / mouse'), touch: L('누르기', 'Tap'), does: L('아이디어 잡기', 'Catch an idea') },
-    { keys: L('연속으로', 'In a row'), touch: L('연속으로', 'In a row'), does: L('5연속 ×2 · 10연속 ×3', '5 in a row ×2 · 10 ×3') },
+    { keys: L('연속으로', 'In a row'), touch: L('연속으로', 'In a row'), does: L('5연속 ×2 · 12연속 FEVER ×3', '5 in a row ×2 · 12 is FEVER ×3') },
+    { keys: L('배터리 4칸', 'Battery: 4 sparks'), touch: L('배터리 4칸', 'Battery: 4 sparks'), does: L('다 닳으면 끝!', 'Empty ends the round!') },
   ],
   // The round's own length (IDEAS_SECONDS in ./round.ts; test/arcade-crew.test.ts
   // keeps the two equal). Not imported: that would pull the rules into the

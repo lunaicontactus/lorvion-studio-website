@@ -593,7 +593,7 @@ export class GameRunner {
     }
     this.#show(`
       <div class="game__card" data-game-result data-reason="${r.reason}" data-stars="${stars}" data-score="${r.score}" data-best="${best}">
-        <p class="game__reason"><b>${REASON_LABEL[r.reason]}</b> · ${r.detail}</p>
+        <p class="game__reason"><b>${r.reason === 'caught' && ARCADE.some((g) => g.id === def.id && g.where === 'arcade') ? L('게임 오버', 'Game over') : REASON_LABEL[r.reason]}</b> · ${r.detail}</p>
         <p class="game__score"><b data-result-score>${r.score}</b><span>${L('점', 'pts')}</span></p>
         ${stars ? `<p class="game__stars" aria-label="${L(`별 ${stars}개`, `${stars} of 3 stars`)}">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</p>` : ''}
         <p class="game__meta">${isRecord && r.reason !== 'quit' ? L('신기록!', 'New best!') : L(`최고 ${best}점`, `Best ${best}`)}${persistent() ? '' : L(' · 이 브라우저는 기록을 저장하지 않습니다', ' · this browser keeps no records')}</p>

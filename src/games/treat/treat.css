@@ -1,0 +1,38 @@
+/* 임레븐의 간식 찾기 — fun pass 11-28 (the base look is in src/games/v2/arcade2.css). */
+.v2g--treat .treat__status{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 10px;white-space:normal}
+.v2g--treat .treat__status p{margin:0;display:flex;align-items:center;gap:2px}
+.v2g--treat .treat__status.is-hit .treat__hearts{animation:treatHit .45s ease-out}
+.v2g--treat .treat__heart svg{display:block;width:22px;height:22px;fill:#ff4f8b;stroke:#b8336b;stroke-width:1.2}
+.v2g--treat .treat__heart.is-gone svg{fill:#eadde4;stroke:#cdbcc5}
+.v2g--treat .treat__sniffs b{display:grid;place-items:center;min-width:22px;height:22px;margin-right:2px;border-radius:999px;background:#4b3a7a;color:#fff;font-size:.72rem}
+.v2g--treat .treat__paw{color:#a678d8}
+.v2g--treat .treat__paw svg{display:block;width:20px;height:20px}
+.v2g--treat .treat__paw.is-used{color:#d9cdea;opacity:.55}
+.v2g--treat .treat__cold{font-size:.9rem;line-height:1;color:#c9d6e6;filter:grayscale(1);opacity:.5}
+.v2g--treat .treat__cold.is-on{color:#4a8fd6;filter:none;opacity:1}
+.v2g--treat .treat__streak{padding:2px 8px;border-radius:999px;background:var(--v-yellow,#fff1b8);color:#6a4c00;font-weight:900;font-size:.84rem}
+.v2g--treat .treat__streak[data-fever="on"]{background:linear-gradient(90deg,#ff8fbd,#ffb86b);color:#fff;animation:treatFever .8s ease-in-out infinite alternate}
+
+.v2g--treat .treat__speed{position:relative;height:14px;border-radius:999px;background:#f1e8f7;overflow:hidden;flex:none;box-shadow:inset 0 0 0 2px #e7ddff}
+.v2g--treat .treat__speed i{position:absolute;inset:0;transform-origin:left center;transform:scaleX(var(--left,0));border-radius:inherit;background:#ffd84d}
+.v2g--treat .treat__speed[data-zone="x2"] i{background:linear-gradient(90deg,#ff8fbd,#ffd84d)}
+.v2g--treat .treat__speed span{position:absolute;left:10px;top:50%;translate:0 -50%;font-size:.66rem;font-weight:900;color:#6a4c00;white-space:nowrap}
+
+/* Far and nearly: prints in a little pile, pointing nowhere. Next to it: a trail that points. */
+.v2g--treat .treat__paws[data-dir=""]{flex-direction:row;flex-wrap:wrap;gap:0}
+.v2g--treat .treat__paws[data-dir=""] svg{width:40%;translate:none!important}
+.v2g--treat .treat__cell.is-stale .treat__paws{color:#bdb3c8!important;opacity:.6}
+.v2g--treat .treat__cell.is-stale{background:rgba(255,255,255,.5);box-shadow:0 0 0 2px #e6e1ec}
+.v2g--treat .treat__room.is-pounce{animation:treatPounce .5s ease-out}
+.v2g--treat.is-reduced .treat__room.is-pounce{background-color:#ffe3ea}
+.v2g--treat .treat__room .v2g__float{top:45%;font-size:1.4rem}
+
+@keyframes treatHit{30%{transform:scale(1.25)}to{transform:none}}
+@keyframes treatFever{to{box-shadow:0 0 0 3px #ffb86b}}
+@keyframes treatPounce{0%{background-color:#ffe3ea}25%{transform:translate(-5px,3px)}55%{transform:translate(5px,-3px)}to{transform:none}}
+
+@media (max-width:560px){
+  .v2g--treat .treat__heart svg{width:18px;height:18px}
+  .v2g--treat .treat__paw svg{width:16px;height:16px}
+  .v2g--treat .treat__status{padding:3px 8px;gap:4px}
+}

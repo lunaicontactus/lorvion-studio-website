@@ -1,0 +1,49 @@
+/* 김로드의 버그 잡기 — 11-28 fast cut: hearts, the build bar, runner and boss bugs, BUILD PASSED. */
+.bug-game__head{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;min-height:0}
+.bug-game__head .bug-game__legend{flex:1 1 100%}
+.bug-game__hearts{display:flex;gap:4px;margin:0}
+.bug-game__hearts i{display:block;width:26px;height:24px;color:#ff5d73;transition:color .2s,transform .2s}
+.bug-game__hearts svg{display:block;width:100%;height:100%;fill:currentColor;stroke:#a8243d;stroke-width:1.6}
+.bug-game__hearts i.is-lost{color:#e8dde3}
+.bug-game__hearts i.is-lost svg{stroke:#c8b8c0}
+.bug-game__bar{position:relative;flex:1 1 180px;max-width:320px;height:26px;margin:0;border-radius:999px;background:#2b2840;box-shadow:inset 0 0 0 2px #e7c6d6;overflow:hidden}
+.bug-game__fill{position:absolute;inset:0;transform-origin:left center;transform:scaleX(var(--fill,0));background:linear-gradient(90deg,#9fd9bd,#4fc08d);transition:transform .15s ease-out}
+.bug-game__bartext{position:relative;display:block;text-align:center;font:900 .74rem/26px ui-monospace,monospace;letter-spacing:.05em;color:#fff;text-shadow:0 1px 0 #1d5a40}
+.bug-game__bar[data-mult="2"] .bug-game__fill{background:linear-gradient(90deg,#ffe99a,#ffc21f)}
+.bug-game__bar[data-mult="3"] .bug-game__fill{background:linear-gradient(90deg,#ffb3d1,#ff5d9e)}
+.bug-game__legend i + i{margin-left:-2px}
+
+/* The runner and the boss on their screens. */
+.game-layer[data-skin="v2"] .bug-cell[data-kind="runner"]{border-color:#7fb8ff;box-shadow:0 0 0 3px #d4e6ff,0 4px 0 #4a8cff}
+.game-layer[data-skin="v2"] .bug-cell[data-kind="boss"]{border-color:#ff5d9e;box-shadow:0 0 0 4px #ffd0e4,0 4px 0 #b0306a;background:#3a1f3a}
+.bug-cell[data-kind="runner"] .bug-cell__tag{background:#4a8cff;color:#fff}
+.bug-cell[data-kind="boss"] .bug-cell__tag{background:#ffc21f;color:#4b1a00}
+.bug-cell[data-kind="runner"] .bug-cell__icon{animation:bug-pop 180ms cubic-bezier(.3,.9,.4,1.4),bug-jitter .22s steps(2) infinite}
+.bug-cell[data-kind="boss"] .bug-cell__icon{width:min(74%,92px);animation:bug-pop 260ms cubic-bezier(.3,.9,.4,1.4),bug-throb .5s ease-in-out infinite alternate}
+.bug-cell.is-hit .bug-cell__icon{animation:bug-hit .18s ease-out}
+.bug-cell.is-hop{animation:bug-hop .3s ease-out}
+@keyframes bug-jitter{50%{translate:2px -1px}}
+@keyframes bug-throb{to{scale:1.07}}
+@keyframes bug-hit{40%{scale:.82;filter:brightness(1.6)}to{scale:1}}
+@keyframes bug-hop{40%{background:#203a66}to{background:inherit}}
+
+/* A wrong tap: the whole game jolts (a red frame instead, for less motion). */
+.bug-game.is-hurt{animation:bug-hurt .4s ease-out}
+@keyframes bug-hurt{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}to{transform:none}}
+/* BUILD PASSED: the screens go green for a moment. */
+.bug-game__grid.is-pass{animation:bug-pass .7s ease-out}
+@keyframes bug-pass{25%{box-shadow:0 0 0 6px #4fc08d;background:rgba(79,192,141,.18)}to{box-shadow:none;background:transparent}}
+.bug-game__grid{border-radius:18px}
+
+.bug-game.is-reduced *,.bug-game.is-reduced{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.bug-game *,.bug-game{animation:none!important;transition:none!important}}
+.bug-game.is-reduced.is-hurt{box-shadow:inset 0 0 0 4px #ff5d73}
+@media (prefers-reduced-motion:reduce){.bug-game.is-hurt{box-shadow:inset 0 0 0 4px #ff5d73}.bug-game__grid.is-pass{box-shadow:0 0 0 6px #4fc08d}.bug-cell.is-squashed{background:#ff91c8!important}.bug-cell.is-oops{background:#5a1f2a!important}}
+.bug-game.is-reduced .bug-game__grid.is-pass{box-shadow:0 0 0 6px #4fc08d}
+.bug-game.is-reduced .bug-cell.is-squashed{background:#ff91c8!important}
+.bug-game.is-reduced .bug-cell.is-oops{background:#5a1f2a!important}
+@media (max-width:560px){
+  .bug-game__legend{font-size:.72rem}
+  .bug-game__hearts i{width:22px;height:20px}
+}
+@media (max-height:600px){.bug-game__head .bug-game__legend{display:none}}

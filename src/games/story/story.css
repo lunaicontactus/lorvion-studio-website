@@ -1,0 +1,45 @@
+/* 포코의 이야기 퍼즐 — fun pass 11-28 (the base look is in src/games/v2/arcade2.css). */
+.v2g--story .story__hearts{display:flex;gap:2px;margin:0}
+.v2g--story .story__heart svg{display:block;width:24px;height:24px;fill:#ff4f8b;stroke:#b8336b;stroke-width:1.2}
+.v2g--story .story__heart.is-gone svg{fill:#eadde4;stroke:#cdbcc5}
+.v2g--story .story__hearts.is-hit{animation:storyHit .45s ease-out}
+.v2g--story .story__streak{margin:0;padding:6px 12px;border-radius:999px;background:var(--v-yellow,#fff1b8);color:#6a4c00;font-weight:900;white-space:nowrap}
+.v2g--story .story__streak span{font-size:.7rem;font-weight:800;margin-left:2px}
+.v2g--story .story__streak[data-fever="on"]{background:linear-gradient(90deg,#ff8fbd,#ffb86b);color:#fff;box-shadow:0 0 0 2px #ff4f8b;animation:storyFever .8s ease-in-out infinite alternate}
+.v2g--story .story__streak b{letter-spacing:.08em}
+
+.v2g--story .story__timer{position:relative;height:18px;border-radius:999px;background:#f1e8f7;overflow:hidden;box-shadow:inset 0 0 0 2px #e7ddff;flex:none}
+.v2g--story .story__timer i{position:absolute;inset:0;transform-origin:left center;transform:scaleX(var(--left,1));background:linear-gradient(90deg,#8fd1b2,#b8e6a2);border-radius:inherit}
+.v2g--story .story__timer.is-low i{background:linear-gradient(90deg,#ff4f8b,#ff9cc4);animation:storyLow .5s ease-in-out infinite alternate}
+.v2g--story .story__timer span{position:absolute;right:10px;top:50%;translate:0 -50%;font-size:.72rem;font-weight:900;color:#4b3a7a}
+
+.v2g--story .story__panels[data-n="5"],.v2g--story .story__panels[data-n="6"]{--cols:3}
+.v2g--story .story__panel[aria-disabled="true"]{cursor:default}
+.v2g--story .story__panel.is-wrong{animation:storyShake .35s ease-out;background:#ffe3ea;box-shadow:0 0 0 3px #ff4f8b}
+.v2g--story .story__panel[data-twist]:not([data-twist=""]){background:#f3ecff;box-shadow:0 0 0 3px #a678d8;opacity:.8}
+.v2g--story .story__panel[data-twist="hit"]:not([data-twist=""]){background:#ffe3ea;box-shadow:0 0 0 3px #ff4f8b}
+.v2g--story .story__panel[data-twist]:not([data-twist=""]) .story__text{text-decoration:line-through;text-decoration-color:#a678d8}
+.v2g--story .story__panel[data-twist]:not([data-twist=""]) .story__badge{background:#a678d8}
+.v2g--story .story__panels.is-solved .story__panel[data-twist]:not([data-twist=""]){box-shadow:0 0 0 3px #a678d8;background:#f3ecff}
+.v2g--story .story__panels.is-flop .story__panel{opacity:.55}
+.v2g--story .v2g__wrap.is-fever{background:radial-gradient(circle at 50% 0,#ffe3f0 0,transparent 60%)}
+.v2g--story .story__panel .v2g__float{top:10%}
+
+@keyframes storyHit{30%{transform:scale(1.25)}to{transform:none}}
+@keyframes storyFever{to{box-shadow:0 0 0 4px #ffb86b}}
+@keyframes storyLow{to{opacity:.6}}
+
+/* Reduced motion: colour, never movement. */
+.v2g--story.is-reduced .story__hearts.is-hit .story__heart svg{fill:#b8336b}
+
+@media (max-width:700px){
+  .v2g--story .story__panels[data-n="5"],.v2g--story .story__panels[data-n="6"]{--cols:2}
+  .v2g--story .story__panel{padding:8px 6px;gap:4px}
+  .v2g--story .story__pic img{max-height:64px}
+  .v2g--story .story__title{font-size:.8rem;padding:4px 10px}
+  .v2g--story .story__heart svg{width:20px;height:20px}
+  .v2g--story .story__streak{padding:4px 10px;font-size:.84rem}
+}
+@media (max-height:560px){
+  .v2g--story .story__panels[data-n="5"],.v2g--story .story__panels[data-n="6"]{--cols:3}
+}
