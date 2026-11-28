@@ -484,6 +484,18 @@ export function mountNpc(
   /** Being nudged out of somebody's way while standing (PHASE E). */
   let shuffling = false
   let shuffleRate = 0
+  /**
+   * 11-28 — "they sometimes spin round and round very fast". Two or three of them standing close
+   * pushed each other so that stepping aside (facing sideways) and looking round (facing front)
+   * took turns every frame: POKO changed direction 343 times in a minute. So a step aside keeps
+   * the way it started, may not start again straight after one ended, and no one turns more than
+   * once in TURN_HOLD — a turn asked for sooner waits and is made when it may be.
+   */
+  let shuffleDir: SpriteDirection | null = null
+  let shuffleCooldown = 0
+  const TURN_HOLD = 600
+  let lastTurnAt = -Infinity
+  let pendingDir: SpriteDirection | null = null
   /** What is showing, so a still room can put it back after looking up. */
   let showing: SpriteAction = 'idle'
   /** One place decides what is on screen: an action and a direction. */
@@ -503,8 +515,23 @@ export function mountNpc(
     if (t < 4000) return false
     return playCat(t < 14_000 ? 'loaf' : 'sleep')
   }
-  const pose = (action: SpriteAction, next: SpriteDirection = direction): void => {
+  const pose = (action: SpriteAction, wanted?: SpriteDirection): void => {
     showing = action
+    const now = performance.now()
+    let next = wanted ?? direction
+    // "Keep facing as you are" lets a turn that had to wait happen once it may;
+    // asking for the way it already faces is the newest wish, and the waiting turn is dropped.
+    if (wanted === undefined && pendingDir && pendingDir !== direction && now - lastTurnAt >= TURN_HOLD) next = pendingDir
+    else if (wanted !== undefined && wanted === direction) pendingDir = null
+    if (next !== direction) {
+      if (now - lastTurnAt < TURN_HOLD) {
+        pendingDir = next
+        next = direction
+      } else {
+        lastTurnAt = now
+        pendingDir = null
+      }
+    }
     // Front and back are two drawings with nothing between them, so swapping
     // one for the other is a cut: the figure is simply inside out on the next
     // frame, which reads as a glitch rather than as a turn. A quarter second
@@ -1020,9 +1047,10 @@ export function mountNpc(
     // Only while standing about. A dokkaebi at the fridge has that place
     // booked and nobody else can be there, so shuffling would only walk it
     // off the thing it came to use.
+    if (shuffleCooldown > 0) shuffleCooldown -= dt
     if (crowd && (state === 'IDLE' || state === 'LOOK' || state === 'CHOOSE_TARGET')) {
       const sep = crowd.separation(id, x, y)
-      if ((sep.x !== 0 || sep.y !== 0) && crowd.mayShuffle(id)) {
+      if ((sep.x !== 0 || sep.y !== 0) && (shuffling || shuffleCooldown <= 0) && crowd.mayShuffle(id)) {
         // Brisk enough to be out of the way before a walker arrives. At 26
         // a second a dokkaebi took most of a second to clear its own width,
         // which is long enough to be photographed standing inside somebody.
@@ -1048,15 +1076,21 @@ export function mountNpc(
         shuffling = true
         // The feet keep to the ground: frames at the rate it is moving.
         shuffleRate = Math.min(1, Math.hypot(sep.x, sep.y)) * 44 / pace
-        pose('walk', faceFor(sep.x * 50, sep.y * 50))
+        // the way it starts stepping is the way it keeps stepping
+        shuffleDir ??= faceFor(sep.x * 50, sep.y * 50)
+        pose('walk', shuffleDir)
         place()
       } else if (shuffling) {
         shuffling = false
+        shuffleDir = null
+        shuffleCooldown = 700
         crowd.endShuffle(id)
         pose('idle')
       }
     } else if (shuffling) {
       shuffling = false
+      shuffleDir = null
+      shuffleCooldown = 700
       crowd?.endShuffle(id)
     }
 
