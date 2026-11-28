@@ -231,7 +231,11 @@ export function mountAdmin(): (() => void) | undefined {
         try { sessionStorage.setItem(TOKEN, token) } catch { /* this tab only */ }
         await panel()
       } catch (err) {
-        say(err instanceof BackendError && err.status === 403 ? L('코드가 맞지 않거나 시간이 지났어요.', 'Wrong or expired code.') : friendly(err), true)
+        // 11-28: the free mailer sends at most two sign-in e-mails an hour for the whole project; say so
+        // instead of "something went wrong", so the owner uses the e-mail already sent or waits.
+        const tooMany = err instanceof BackendError && err.status === 429
+        say(tooMany ? L('로그인 메일은 한 시간에 2통까지만 보낼 수 있어요. 이미 받은 메일의 링크를 10분 안에 누르거나, 한 시간쯤 뒤에 다시 보내 주세요.', 'At most two sign-in e-mails an hour can be sent. Use the link in the e-mail you already have within 10 minutes, or send again in about an hour.')
+          : err instanceof BackendError && err.status === 403 ? L('코드가 맞지 않거나 시간이 지났어요.', 'Wrong or expired code.') : friendly(err), true)
       }
     })
   }

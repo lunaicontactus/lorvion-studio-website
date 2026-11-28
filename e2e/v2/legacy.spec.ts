@@ -48,7 +48,10 @@ test('every page, scrolled to its end: no first-edition picture is fetched', asy
   test.setTimeout(240_000)
   const seen = watch(page)
   for (const path of PAGES) {
-    await page.goto(path, { waitUntil: 'load' })
+    // Firefox on CI never reported `load` for the preview server's 404 answer (11-28, the 25 pages
+    // before it all loaded): the document is enough to read what it asks for; its pictures get 10 s.
+    await page.goto(path, { waitUntil: 'domcontentloaded' })
+    await page.waitForLoadState('load', { timeout: 10_000 }).catch(() => undefined)
     const h = await page.evaluate(() => document.documentElement.scrollHeight)
     for (let y = 0; y < h; y += 900) { await page.evaluate((yy) => scrollTo(0, yy), y); await page.waitForTimeout(60) }
     // the pictures a page shows are the ones it names, too (lazy ones that never scrolled in)
