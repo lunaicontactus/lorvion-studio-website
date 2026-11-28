@@ -17,6 +17,7 @@ import { PROJECTS, workPicture } from '@/data/projects'
 import { WORKBENCH_ENTRIES } from '@/data/garage/workbench'
 import { isEn } from '@/systems/i18n'
 import { isV2 } from '@/systems/edition'
+import { WORKS2_PICTURES } from '@/data/projects2'
 
 export type ArchiveCategoryId = 'concept' | 'characters' | 'development' | 'screenshots' | 'old' | 'sound'
 
@@ -180,7 +181,8 @@ const OLD: readonly ArchivePicture[] = [
 
 /** Each work's gallery, by its first picture and the way to it. */
 const SCREENSHOTS: readonly ArchiveGallery[] = PROJECTS.flatMap((p) => {
-  const first = p.gallery[0]
+  // 2.0: a work's first gallery picture is its key visual; the card shows a real screen.
+  const first = p.gallery.find((g) => g.name !== 'keyvisual') ?? p.gallery[0]
   return first
     ? [{
         kind: 'gallery' as const, id: `gallery-${p.id}`, category: 'screenshots' as const, projectId: p.id,
@@ -213,8 +215,11 @@ const ALL: readonly ArchiveEntry[] = [...CONCEPT, ...CHARACTERS, ...DEVELOPMENT,
  * two old EUNGARAGE marks. They stay in the repository and in the first edition.
  */
 const RETIRED_IN_V2 = new Set(['crew-first-3d', 'mark-symbol-v01', 'mark-saturn'])
+// …and (11-28) the four main works' summer pictures: LUNAI's and LIMINAL's old key art, LIMINAL's
+// Three.js greyboxes and WORM UP!'s mobile-runner prototype are not what those works are now.
 const keptInV2 = (e: ArchiveEntry): boolean =>
   e.category !== 'characters' &&
+  !(e.kind === 'picture' && !!e.projectId && WORKS2_PICTURES.has(e.projectId)) &&
   !(e.kind === 'picture' && e.category === 'development' && !e.projectId) &&
   !RETIRED_IN_V2.has(e.id)
 export const PUBLIC_ARCHIVE: readonly ArchiveEntry[] = isV2() ? ALL.filter(keptInV2) : ALL

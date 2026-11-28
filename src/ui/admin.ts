@@ -261,9 +261,34 @@ export function mountAdmin(): (() => void) | undefined {
         ${SECTIONS.map(([id, ko, en]) => `<button type="button" data-section="${id}" aria-pressed="${id === section}">${L(ko, en)}</button>`).join('')}
         <button type="button" class="adm-nav__out" data-act="logout">${L('로그아웃', 'Sign out')}</button>
       </nav>
+      <ul class="adm-glance" data-glance aria-label="${L('한눈에 보기', 'At a glance')}"></ul>
       <p class="adm-status" data-adm-status role="status" aria-live="polite"></p>
       <section class="adm-sec adm-card" data-sec aria-live="off"></section>`
+    void glance()
     await show(section)
+  }
+
+  /**
+   * At a glance (11-28): what is waiting for the owner, from the functions the sections already
+   * use — a count each, and a press goes to that section. Nothing new on the server.
+   */
+  const glance = async (): Promise<void> => {
+    const el = host.querySelector<HTMLElement>('[data-glance]')
+    if (!el) return
+    const n = async <T,>(fn: string, args: Record<string, unknown> = {}): Promise<T[] | null> => { try { return await call<T[]>(fn, args) } catch { return null } }
+    const [pending, reports, visits, stars] = await Promise.all([
+      n<GbRow>('admin_guestbook', { p_status: 'pending', p_limit: 200 }), n<unknown>('admin_reports', { p_status: 'open', p_limit: 500 }),
+      n<{ today: number; total: number }>('visit_counts'), n<unknown>('admin_stars'),
+    ])
+    const item = (sectionId: Section, label: string, value: string, hot = false): string =>
+      `<li><button type="button" data-section="${sectionId}" class="adm-glance__i${hot ? ' is-hot' : ''}"><b>${esc(value)}</b><span>${esc(label)}</span></button></li>`
+    const v0 = visits?.[0]
+    el.innerHTML = [
+      item('guestbook', L('승인 기다리는 방명록', 'Notes waiting'), pending ? String(pending.length) : '–', !!pending?.length),
+      item('reports', L('처리 안 한 신고', 'Open reports'), reports ? String(reports.length) : '–', !!reports?.length),
+      item('visits', L('오늘 · 전체 방문', 'Visits today · total'), v0 ? `${v0.today} · ${v0.total}` : '–'),
+      item('stars', L('밤하늘의 별', 'Stars in the sky'), stars ? String(stars.length) : '–'),
+    ].join('')
   }
 
   const sec = (): HTMLElement => host.querySelector<HTMLElement>('[data-sec]')!

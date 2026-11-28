@@ -8,11 +8,11 @@
  * server is connected (src/systems/content.ts → photos); those join these.
  */
 import { CHARACTERS } from '@/data/characters'
-import { PROJECTS, workPicture } from '@/data/projects'
+import { MAIN_PROJECTS, PROJECTS, workPicture } from '@/data/projects'
 import { PUBLIC_ARCHIVE, type ArchivePicture } from '@/data/publicArchive'
 import { isV2 } from '@/systems/edition'
 
-export type PhotoAlbum = 'games' | 'crew' | 'garage' | 'making' | 'concept'
+export type PhotoAlbum = 'posters' | 'games' | 'crew' | 'garage' | 'making' | 'concept'
 
 export interface Photo {
   readonly id: string
@@ -30,16 +30,20 @@ export interface Photo {
   readonly href?: string
 }
 
-export const ALBUMS: readonly { readonly id: PhotoAlbum; readonly ko: string; readonly en: string; readonly glyph: string }[] = [
+const ALBUMS_ALL: readonly { readonly id: PhotoAlbum; readonly ko: string; readonly en: string; readonly glyph: string }[] = [
+  // 2.0 (11-28): the official posters and key visuals have a shelf of their own, apart from real screens.
+  { id: 'posters', ko: '공식 포스터', en: 'Official posters', glyph: '🖼' },
   { id: 'games', ko: '게임 스크린샷', en: 'Game screens', glyph: '🎮' },
   { id: 'crew', ko: '캐릭터', en: 'The crew', glyph: '✿' },
   { id: 'garage', ko: '차고 일상', en: 'Garage life', glyph: '🏠' },
   { id: 'making', ko: '제작 과정', en: 'Making of', glyph: '🛠' },
   { id: 'concept', ko: '콘셉트 아트', en: 'Concept art', glyph: '🎨' },
 ]
+export const ALBUMS = ALBUMS_ALL.filter((a) => a.id !== 'posters' || isV2())
 
 const SHOTS: readonly Photo[] = PROJECTS.flatMap((p) => p.gallery.map((g, i) => ({
-  id: `shot-${p.id}-${g.name}`, album: 'games' as const, title: `${p.title} · ${g.caption}`, titleEn: `${p.title} · ${p.en.gallery[i] ?? g.caption}`,
+  // a key visual is a promotional picture, not a screen: it goes with the posters
+  id: `shot-${p.id}-${g.name}`, album: g.name === 'keyvisual' ? 'posters' as const : 'games' as const, title: `${p.title} · ${g.caption}`, titleEn: `${p.title} · ${p.en.gallery[i] ?? g.caption}`,
   thumb: workPicture(p.id, g.name, 'thumb'), full: workPicture(p.id, g.name, 'full'), w: g.w, h: g.h, href: `/works/${p.id}.html`,
 })))
 
@@ -82,8 +86,27 @@ const STUDIO: readonly Photo[] = [
   GARAGE[0]!,
 ]
 
+const K = '/assets/images/key'
+const A = '/assets/images/artwork'
+const I = '/assets/images/crew-icons'
+/** 2.0 (11-28): the official posters, the banner and the crew's profile icons (scripts/final_art_1128.py). */
+const OFFICIAL: readonly Photo[] = [
+  { id: 'official-poster', album: 'posters', title: 'EUNGARAGE 공식 포스터', titleEn: 'EUNGARAGE official poster', date: '2026.11.28', thumb: `${K}/eungarage_poster_sm.webp`, full: `${K}/eungarage_poster.webp`, w: 1400, h: 2095, href: '/studio.html' },
+  { id: 'official-banner', album: 'posters', title: 'EUNGARAGE 공식 배너 — 가운데 모모', titleEn: 'EUNGARAGE official banner — MOMO in the middle', date: '2026.11.28', thumb: `${K}/eungarage_banner_sm.webp`, full: `${K}/eungarage_banner.webp`, w: 2400, h: 800, href: '/crew.html' },
+  ...MAIN_PROJECTS.filter((p) => p.keyArt?.includes('-poster-')).map((p) => ({
+    id: `official-${p.id}`, album: 'posters' as const, title: `${p.title} 공식 포스터`, titleEn: `${p.title} official poster`, date: '2026.11.28',
+    thumb: `${A}/${p.id}-poster-wall.webp`, full: `${A}/${p.id}-poster-full.webp`, w: 1200, h: 1800, href: `/works/${p.id}.html`,
+  })),
+]
+const ICONS: readonly Photo[] = CHARACTERS.map((c) => ({
+  id: `crew-icon-${c.id}`, album: 'crew' as const, title: `${c.nameKo} 프로필`, titleEn: `${c.name} profile`, date: '2026.11.28',
+  thumb: `${I}/${c.id}_sm.webp`, full: `${I}/${c.id}.webp`, w: 512, h: 512, href: `/crew.html#${c.id}`,
+}))
+
 export const PHOTOS: readonly Photo[] = [
+  ...(isV2() ? OFFICIAL : []),
   ...SHOTS,
+  ...(isV2() ? ICONS : []),
   ...CREW,
   ...(isV2() ? STUDIO : GARAGE),
   ...pictures.filter((e) => e.category === 'development').map((e) => fromArchive('making', e)),

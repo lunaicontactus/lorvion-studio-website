@@ -94,7 +94,7 @@ WM_PNG = min((K / L / 'png').glob('b06_워드마크*.png'), key=lambda f: Image.
 guide = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>EUNGARAGE 공식 브랜드 가이드</title><style>{CSS}</style></head><body>
 <div class="page cover"><img src="../{thumb(L + '/png/b06_공식로고_세로형_투명.png')}" style="max-width:55%">
 <h1 style="margin-top:30px">EUNGARAGE 공식 브랜드 가이드</h1><p>v3 · 2026-11-27 · Little Garage, Big Worlds.</p>
-<img src="../{thumb('03_홈페이지이미지/대표이미지_차고간판_모모가운데.webp')}" style="max-width:90%;border-radius:16px;margin-top:20px"></div>
+<img src="../{thumb('20_공식포스터_작품포스터/EUNGARAGE_공식포스터_세로.png')}" style="max-width:52%;border-radius:16px;margin-top:20px"></div>
 
 <div class="sec"><h2>1. 브랜드 콘셉트</h2>
 <p><b>밤의 차고 × 갸루 × 키치.</b> 낮에는 평범한 크림색 차고, 밤이 되면 분홍 셔터 안에서 여섯 크루가 게임과 앱을 만드는 서울의 독립 창작 스튜디오.
@@ -132,6 +132,17 @@ guide = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>EU
 <li>레븐은 스튜디오 고양이 — 공식 아이콘의 주인공(지붕 위).</li>
 <li>인형 그림은 <b>콘셉트</b> — 실제 판매 굿즈처럼 표시하지 않기.</li></ul></div>
 
+<div class="sec page"><h2>5-1. 공식 포스터 · 배너 · 크루 프로필 (11-28)</h2>
+<div class="grid">{img('20_공식포스터_작품포스터/EUNGARAGE_공식포스터_세로.png', '공식 포스터(세로)', '모모 가운데 · 여섯 명 각각 한 번')}{img('20_공식포스터_작품포스터/EUNGARAGE_공식배너.png', '공식 와이드 배너', '왼쪽 하늘에 로고 · 크루는 가운데')}</div>
+<div class="grid">{''.join(img(f'05_SNS프로필/크루프로필_6종/{n}_원형_1024.png', n.upper()) for n in ('momo', 'nunu', 'ruki', 'poko', 'yomi', 'reven'))}</div>
+<ul><li>포스터·배너의 그림에는 글자를 생성하지 않았어요. 로고와 문구는 공식 파일을 얹은 것이에요(로고를 다시 그리지 않기).</li>
+<li>배너를 자를 때 크루 여섯이 잘리거나 로고 판에 가리면 안 돼요 — 06 SNS배너는 그 규칙으로 만들었어요.</li></ul></div>
+
+<div class="sec page"><h2>5-2. 작품 공식 포스터 (11-28)</h2>
+<div class="grid">{''.join(img(f'20_공식포스터_작품포스터/{n}_공식포스터.png', t, u) for n, t, u in (('LUNAI', 'LUNAI', '홍보용 그림 · 앱의 반려먼지 렌더 기준'), ('WORM_UP', 'WORM UP!', '게임 공식 도트 원화'), ('CODETTA', 'CODETTA', '게임 공식 도트 원화'), ('LIMINAL_3D', 'LIMINAL 3D', '홍보용 그림 · 실제 3D 공간 기준')))}</div>
+<ul><li>작품마다 그 작품의 그림체를 지켜요. EUNGARAGE 크루나 분홍색을 억지로 넣지 않아요.</li>
+<li>홍보용 그림을 게임 화면이라고 소개하지 않아요. 실제 화면은 작품 페이지의 ‘게임 화면’에 따로 있어요.</li></ul></div>
+
 <div class="sec"><h2>6. 그림체 · 이미지 기준</h2>
 <ul><li>부드러운 파스텔 3D 일러스트, 밤의 보랏빛 하늘과 분홍 차고, 따뜻한 전구 불빛, 별.</li>
 <li>SNS: 프로필은 원형으로 잘려도 핵심이 가운데 80% 안. 배너는 플랫폼 안전 영역 안에 로고·캐릭터. 글자는 최소로.</li>
@@ -146,7 +157,8 @@ guide = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>EU
 # ── gallery: every picture in the kit, by folder ────────────────────────────
 parts = [f'<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>EUNGARAGE 공식 브랜드 — 전체 미리보기</title><style>{CSS}</style></head><body><h1>EUNGARAGE 공식 브랜드 — 전체 미리보기</h1><p>폴더별 모든 이미지와 크기. 이미지를 누르면 원본이 열려요.</p>']
 for d in sorted(p for p in K.iterdir() if p.is_dir() and p.name[:2].isdigit() and p.name[:2] not in ('16', '17')):
-    files = sorted(f for f in d.rglob('*') if f.suffix.lower() in ('.png', '.jpg', '.webp', '.svg') and '/png/' not in f.as_posix().replace(str(d), '') or (f.suffix.lower() in ('.png',) and ('_512' in f.name or '1024' in f.name or 'x' in f.stem)))
+    files = sorted(f for f in d.rglob('*') if '_이전판' not in f.as_posix())
+    files = sorted(f for f in files if f.suffix.lower() in ('.png', '.jpg', '.webp', '.svg') and '/png/' not in f.as_posix().replace(str(d), '') or (f.suffix.lower() in ('.png',) and ('_512' in f.name or '1024' in f.name or 'x' in f.stem)))
     files = [f for f in files if f.suffix.lower() in ('.png', '.jpg', '.webp', '.svg')]
     if not files:
         continue
@@ -162,7 +174,7 @@ parts.append('</body></html>')
 (K / '16_전체미리보기/갤러리.html').write_text(''.join(parts))
 
 # ── READMEs ─────────────────────────────────────────────────────────────────
-(K / '00_README/README.md').write_text("""# EUNGARAGE 공식 브랜드 키트 (v3 · 2026-11-27)
+(K / '00_README/README.md').write_text("""# EUNGARAGE 공식 브랜드 키트 (v3.1 · 2026-11-28)
 
 처음 볼 것: `16_전체미리보기/갤러리.html`(브라우저로 열기) 또는 `EUNGARAGE_공식브랜드_전체미리보기.pdf`, 그리고 `15_브랜드가이드/EUNGARAGE_공식브랜드가이드.pdf`.
 바로 쓸 파일만 모은 곳: `19_최종선택본/`.
@@ -184,7 +196,10 @@ parts.append('</body></html>')
 | 16_전체미리보기 | 갤러리 HTML/PDF |
 | 17_생성원본 | 원본(로고 마스터, 인형 사진, 12종 로고 초안) |
 | 18_라이선스_제작기록 | 라이선스·제작 기록 |
-| 19_최종선택본 | 바로 쓰는 최종 파일 |
+| 19_최종선택본 | 바로 쓰는 최종 파일 (11-28: 공식 포스터·와이드 배너 추가) |
+| 20_공식포스터_작품포스터 | **11-28 새로 만든 공식 그림**: EUNGARAGE 포스터·배너, LUNAI·WORM UP!·CODETTA·LIMINAL 3D 포스터와 가로 대표 이미지 |
+
+11-28 바뀐 것: 06 SNS배너를 새 공식 배너(모모 가운데)로 다시 만들었고, 11-27 판은 `06_SNS배너/_이전판_1127_보관/` 에 있어요. 05 SNS프로필에 `크루프로필_6종`, 04 링크공유이미지에 작품별 공유 카드, 14 프레스킷에 포스터·배너·`작품/` 을 더했어요.
 
 이메일·SNS 계정의 실제 프로필 변경은 직접 해 주세요(02·05 폴더 안내 참고).
 """)

@@ -71,3 +71,25 @@
 :root[data-v2] .work-next__home{padding:0 18px !important;border-radius:999px;background:var(--v2-pink)}
 /* English (KO/EN): the longer kinds sit in the pill with tighter tracking. */
 :root[data-v2][lang="en"] .record__kind{letter-spacing:.05em}
+
+/* ── 11-28: the four main works, their official posters, and the two kept small ── */
+/* a poster is 2:3 and is never cropped */
+:root[data-v2] .record__photo img{aspect-ratio:2/3;object-fit:cover}
+:root[data-v2] .records__more{grid-column:1/-1;margin-top:6px;padding:18px 20px;border-radius:18px;background:rgba(255,255,255,.66);border:1.5px dashed var(--v2-line,#f3c9d6)}
+:root[data-v2] .records__more-h{margin:0 0 12px;font:800 .82rem/1.2 var(--sans);letter-spacing:.04em;color:var(--v2-ink-soft,#7a6a86)}
+:root[data-v2] .records__more-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 12px}
+:root[data-v2] .records__more-list a{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:8px 14px;border-radius:999px;background:#fff;border:1.5px solid var(--v2-line,#f3c9d6);color:var(--v2-ink);text-decoration:none}
+:root[data-v2] .records__more-list a:hover,:root[data-v2] .records__more-list a:focus-visible{border-color:var(--v2-pink,#f09eb4);transform:translateY(-1px)}
+:root[data-v2] .records__more-list b{font-weight:800}
+:root[data-v2] .records__more-list span{font-size:.82rem;color:var(--v2-ink-soft,#7a6a86)}
+:root[data-v2] .records__more-list .record__status{font-style:normal}
+/* which pictures are promotional and which are the real thing */
+:root[data-v2] .work-gallery__note{margin:-4px 0 18px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.7);border:1.5px dashed var(--v2-line,#f3c9d6);font-size:.86rem;line-height:1.6;color:var(--v2-ink-soft,#7a6a86);word-break:keep-all}
+/* a phone screen is tall: show it from its top, in a tall tile */
+:root[data-v2] .work-gallery li.is-tall .work-shot img{aspect-ratio:3/4;object-position:50% 0}
+/* pixel art stays pixels */
+:root[data-v2] :is([data-works-detail="codetta"],[data-works-detail="wormup"]) :is(.work-shot img,.work-hero__frame img){image-rendering:pixelated}
+:root[data-v2] :is(.record--codetta,.record--wormup) .record__photo img{image-rendering:pixelated}
+/* the wide official banner on the works page */
+:root[data-v2] .crew-art--banner img{aspect-ratio:3/1;object-fit:cover}
+@media (max-width:640px){:root[data-v2] .crew-art--banner img{aspect-ratio:4/3}}

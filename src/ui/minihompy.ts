@@ -20,7 +20,7 @@ import '@/styles/minihompy.css'
 import { foldNav } from '@/ui/navMore'
 import { CHARACTERS } from '@/data/characters'
 import { DIARY } from '@/data/diary'
-import { PROJECTS, STATE_LABEL, coverOf, workHref } from '@/data/projects'
+import { STATE_LABEL, coverOf, workHref, MAIN_PROJECTS } from '@/data/projects'
 import { MOODS, STATUS } from '@/data/status'
 import { STATIONS, type StationId } from '@/data/garage/radio'
 import { audio } from '@/systems/audio'
@@ -84,7 +84,7 @@ function html(): string {
   const who = crewOfTheDay()
   const mood = MOODS[STATUS.mood]
   const en = isEn
-  const works = PROJECTS.map((p) => {
+  const works = MAIN_PROJECTS.map((p) => {
     const cover = coverOf(p)
     return `<li class="mh-game"><a href="${workHref(p.id)}">
       ${cover ? `<img src="${esc(cover)}" alt="" loading="lazy" decoding="async">` : '<span class="mh-game__blank" aria-hidden="true"></span>'}

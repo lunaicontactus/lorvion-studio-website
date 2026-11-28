@@ -23,8 +23,8 @@ import type { Page } from '@playwright/test'
  */
 const LEGACY = /\/assets\/images\/(garage\/|alley\/|dokkaebi\/|dokkaebi-v2\/|dokka\/|playground\/|wip\/|archive\/|brand\/eungarage_|brand\/v2\/(?!ribbon\.svg)|og-image\.jpg|favicon|icon-\d)|\/apple-touch-icon\.png|\/manifest\.webmanifest/
 
-const PAGES = ['/', '/crew.html', '/studio.html', '/works.html', '/works/lunai.html', '/works/liminal.html', '/works/wormup.html', '/works/lumiora.html', '/works/rubato.html',
-  '/arcade.html', '/stars.html', '/stars.html?from=telescope', '/guestbook.html', '/photo.html', '/diary.html', '/archive.html', '/radio.html', '/press.html', '/settings.html',
+const PAGES = ['/', '/crew.html', '/studio.html', '/works.html', '/works/lunai.html', '/works/wormup.html', '/works/codetta.html', '/works/liminal.html', '/works/lumiora.html', '/works/rubato.html',
+  '/arcade.html', '/stars.html', '/stars.html?from=telescope', '/guestbook.html', '/photo.html', '/diary.html', '/radio.html', '/press.html', '/settings.html',
   '/contact.html', '/support.html', '/privacy.html', '/terms.html', '/community-guidelines.html', '/account-deletion.html', '/admin.html', '/no-such-page.html']
 
 function watch(page: Page): string[] {
@@ -56,6 +56,9 @@ test('every page, scrolled to its end: no first-edition picture is fetched', asy
       [...document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"], meta[property="og:image"]')].map((e) => e.getAttribute('href') ?? e.getAttribute('content') ?? '')))
     for (const n of named) { try { const u = new URL(n, 'http://x'); if (LEGACY.test(u.pathname)) seen.push(`${path} names ${u.pathname}`) } catch { /* not a url */ } }
   }
+  // the album and the archive are one page now: the archive's old address takes its visitor there
+  await page.goto('/archive.html')
+  await page.waitForURL('**/photo.html')
   expect(seen).toEqual([])
 })
 
@@ -65,7 +68,7 @@ test('the garage: every thing a visitor can press goes somewhere new, and no fur
   await enter(page)
   const ids = await page.$$eval('[data-object]', (els) => els.map((e) => (e as HTMLElement).dataset['object'] ?? ''))
   // What is pressable is decided, not accidental (src/data/roomArt.ts).
-  expect(ids.sort()).toEqual(['arcade', 'pc', 'picture-rubato', 'poster-liminal', 'poster-lumiora', 'poster-lunai', 'poster-wormup', 'radio', 'shelf', 'telescope', 'workbench'])
+  expect(ids.sort()).toEqual(['arcade', 'pc', 'picture-crew', 'poster-codetta', 'poster-liminal', 'poster-lunai', 'poster-wormup', 'radio', 'shelf', 'telescope', 'workbench'])
   const went: Record<string, string> = {}
   for (const id of ids) {
     await enter(page)
@@ -80,8 +83,9 @@ test('the garage: every thing a visitor can press goes somewhere new, and no fur
     went[id] = st.game ? 'games' : st.path
   }
   expect(went).toEqual({
-    arcade: 'games', telescope: '/stars.html', pc: '/works.html', shelf: '/archive.html', workbench: '/diary.html', radio: '/radio.html',
-    'poster-lunai': '/works/lunai.html', 'poster-liminal': '/works/liminal.html', 'poster-wormup': '/works/wormup.html', 'poster-lumiora': '/works/lumiora.html', 'picture-rubato': '/works/rubato.html',
+    arcade: 'games', telescope: '/stars.html', pc: '/works.html', shelf: '/photo.html', workbench: '/diary.html', radio: '/radio.html',
+    // 11-28: the four main works' official posters, and the crew's picture in the wooden frame
+    'poster-lunai': '/works/lunai.html', 'poster-wormup': '/works/wormup.html', 'poster-codetta': '/works/codetta.html', 'poster-liminal': '/works/liminal.html', 'picture-crew': '/crew.html',
   })
   expect(seen).toEqual([])
 })

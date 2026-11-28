@@ -16,6 +16,8 @@
  * visitor clicks it, and is fetched then rather than on the way in.
  */
 
+import { isV2 } from '@/systems/edition'
+
 export type ArtworkKind = 'keyart' | 'still'
 
 /**
@@ -45,13 +47,32 @@ export interface Artwork {
 
 const ART = '/assets/images/artwork'
 
-const PIECES: readonly Artwork[] = [
+const PIECES_V1: readonly Artwork[] = [
   { id: 'lunai-keyart', projectId: 'lunai', kind: 'keyart', width: 1024, height: 1536, mount: 'frame', tilt: 0 },
   { id: 'liminal-keyart', projectId: 'liminal', kind: 'keyart', width: 1024, height: 1536, mount: 'frame', tilt: 0 },
   { id: 'wormup-keyart', projectId: 'wormup', kind: 'keyart', width: 529, height: 941, mount: 'frame', tilt: 0 },
   { id: 'rubato-opera', projectId: 'rubato', kind: 'still', width: 1920, height: 1080, mount: 'wood', tilt: 0 },
   { id: 'lumiora-keyart', projectId: 'lumiora', kind: 'keyart', width: 941, height: 1672, mount: 'frame', tilt: 0 },
 ] as const
+
+/**
+ * EUNGARAGE 2.0 (11-28): the four works' official posters (2:3), the studio's own
+ * poster, and the crew picture for the wooden frame over the desk
+ * (scripts/final_art_1128.py, scripts/works2_images.py). The two that are not main
+ * works keep the pictures they had.
+ */
+const PIECES_V2: readonly Artwork[] = [
+  { id: 'lunai-poster', projectId: 'lunai', kind: 'keyart', width: 1200, height: 1800, mount: 'frame', tilt: 0 },
+  { id: 'wormup-poster', projectId: 'wormup', kind: 'keyart', width: 1200, height: 1800, mount: 'frame', tilt: 0 },
+  { id: 'codetta-poster', projectId: 'codetta', kind: 'keyart', width: 1200, height: 1800, mount: 'frame', tilt: 0 },
+  { id: 'liminal-poster', projectId: 'liminal', kind: 'keyart', width: 1200, height: 1800, mount: 'frame', tilt: 0 },
+  { id: 'eungarage-crew', projectId: 'eungarage', kind: 'still', width: 1200, height: 900, mount: 'wood', tilt: 0 },
+  { id: 'eungarage-poster', projectId: 'eungarage-poster', kind: 'keyart', width: 1200, height: 1796, mount: 'frame', tilt: 0 },
+  { id: 'rubato-opera', projectId: 'rubato', kind: 'still', width: 1920, height: 1080, mount: 'wood', tilt: 0 },
+  { id: 'lumiora-keyart', projectId: 'lumiora', kind: 'keyart', width: 941, height: 1672, mount: 'frame', tilt: 0 },
+] as const
+
+const PIECES: readonly Artwork[] = isV2() ? PIECES_V2 : PIECES_V1
 
 export const ARTWORK: readonly Artwork[] = PIECES
 

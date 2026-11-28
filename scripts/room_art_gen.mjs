@@ -23,7 +23,6 @@ if (!fs.existsSync(budgetFile)) { console.error('No ART_BUDGET.json: ask the use
 const { cap } = JSON.parse(fs.readFileSync(budgetFile, 'utf8'))
 const LEDGER = path.join(DIR, 'art_ledger.jsonl')
 const rows = () => (fs.existsSync(LEDGER) ? fs.readFileSync(LEDGER, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [])
-const spent = () => rows().reduce((s, x) => s + Math.max(0, x.credits ?? 0), 0)
 
 const a = Object.fromEntries(process.argv.slice(2).reduce((acc, v, i, all) => (v.startsWith('--') ? [...acc, [v.slice(2), all[i + 1]]] : acc), []))
 if (!a.id || !a.prompt || !a.est) { console.error('need --id --prompt --est'); process.exit(2) }
@@ -41,7 +40,11 @@ async function realSpent() {
   const j = await (await fetch(`${BASE}/v1/usage/character-stats?start_unix=${start}&end_unix=${Date.now()}&breakdown_type=model&aggregation_interval=day`, { headers: H })).json()
   return Object.entries(j.usage ?? {}).filter(([k]) => /image|seedream/.test(k)).reduce((s, [, v]) => s + v.reduce((x, y) => x + y, 0), 0)
 }
-const real = await realSpent()
+const real0 = await realSpent()
+// …and usage is booked late: never trust it alone. Every call of this round counts for at
+// least its estimate, whatever the account says so far.
+const booked = rows().filter((x) => Date.parse(x.t) >= Date.parse(since ?? 0)).reduce((s, x) => s + Math.max(x.credits ?? 0, x.ok === false ? 0 : x.est ?? 0), 0)
+const real = Math.max(real0, booked)
 if (real + Number(a.est) > cap) { console.error(`STOP: ${real} really spent on images + ~${a.est} would pass the approved cap ${cap}.`); process.exit(5) }
 const used = async () => (await (await fetch(`${BASE}/v1/user/subscription`, { headers: H })).json()).character_count
 
@@ -104,4 +107,4 @@ const out = path.join(DIR, 'generated', `${a.id}.png`)
 fs.mkdirSync(path.dirname(out), { recursive: true })
 fs.writeFileSync(out, buf)
 fs.appendFileSync(LEDGER, JSON.stringify({ ...row, gen, ok: true, credits, used_after: c1, file: out, bytes: buf.length, mime: st.content_mime_type }) + '\n')
-console.log(JSON.stringify({ out, gen, credits, total: spent(), cap }))
+console.log(JSON.stringify({ out, gen, credits, round_before: real, cap }))

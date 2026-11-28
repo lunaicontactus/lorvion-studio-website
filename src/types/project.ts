@@ -76,6 +76,7 @@ export interface ProjectEn {
   /** One label per link, in order. */
   readonly links: readonly string[]
   readonly heroCaption?: string
+  readonly galleryNote?: string
 }
 
 export interface ProjectConfig {
@@ -120,6 +121,10 @@ export interface ProjectConfig {
   readonly characters?: readonly { readonly name: string; readonly role: string; readonly picture: string; readonly w: number; readonly h: number }[]
   /** The picture the work's page opens on, if not the key art. */
   readonly hero?: { readonly name: string; readonly w: number; readonly h: number; readonly caption: string }
+  /** 2.0: one line under GALLERY saying which pictures are promotional and which are real screens. */
+  readonly galleryNote?: string
+  /** 2.0: not one of the four main works — listed small, under them. */
+  readonly minor?: boolean
   /** The same, in English. */
   readonly en: ProjectEn
 }

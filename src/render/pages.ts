@@ -12,7 +12,7 @@
  * Pure: strings in, strings out, no DOM. Studio (src/ui/fallback.ts), press
  * (src/ui/press.ts), works (src/ui/works.ts), records (src/ui/records.ts).
  */
-import { PROJECTS, STATE_LABEL, coverOf, localize, updatesOf, workHref, workPicture } from '@/data/projects'
+import { MAIN_PROJECTS, PROJECTS, STATE_LABEL, coverOf, localize, updatesOf, workHref, workPicture } from '@/data/projects'
 import { artworkFor, fullSrc, wallSrc } from '@/data/artwork'
 import { developmentOf, entryText, shelves, type ArchiveEntry } from '@/data/publicArchive'
 import { SITE_CONFIG, contactRows } from '@/data/site'
@@ -71,11 +71,24 @@ const TRIMS: Readonly<Record<string, { kind: string; kindEn: string; label: stri
   },
 }
 
+/**
+ * EUNGARAGE 2.0 (11-28): what each of the four is now. The first edition's trims
+ * (a worm's life on paper, a rabbit's diary) describe works that have changed.
+ */
+const TRIMS_V2: typeof TRIMS = {
+  lunai: { kind: '감정일기 앱', kindEn: 'Emotion diary app', label: 'DIARY', bits: '' },
+  wormup: { kind: '시골 생활 게임', kindEn: 'Country life game', label: 'COUNTRY LIFE', bits: '' },
+  codetta: { kind: '편지와 섬 생활', kindEn: 'Letters & island life', label: 'LETTERS', bits: '' },
+  liminal: { kind: '1인칭 3D 미스터리', kindEn: 'First-person 3D mystery', label: 'CASE FILE', bits: '' },
+}
+
 /** works.html: each work as its own object on the table. */
 export function worksIndexHtml(): string {
-  return PROJECTS.map((raw, i) => {
+  const v2 = isV2()
+  const others = v2 ? PROJECTS.filter((p) => p.minor).map((x) => localize(x)) : []
+  return MAIN_PROJECTS.map((raw, i) => {
     const p = localize(raw)
-    const t0 = TRIMS[p.id] ?? { kind: '', kindEn: '', label: '', bits: '' }
+    const t0 = (v2 ? TRIMS_V2[p.id] : undefined) ?? TRIMS[p.id] ?? { kind: '', kindEn: '', label: '', bits: '' }
     const t = { ...t0, kind: L(t0.kind, t0.kindEn), bits: isEn ? t0.bitsEn ?? t0.bits : t0.bits }
     return `
     <li class="records__item" style="--i:${i}">
@@ -94,7 +107,13 @@ export function worksIndexHtml(): string {
       <p class="record__links">${p.links.filter((l) => l.href).map((l) => `<a class="record__link" href="${l.href}">${esc(l.label)} <span aria-hidden="true">↗</span></a>`).join('')
         || `<span class="record__link record__link--none">${p.links.length ? esc(p.links[0]!.label) : L('공개된 플레이 링크 없음 · 개발 중', 'No public play link · in development')}</span>`}</p>
     </li>`
-  }).join('')
+  }).join('') + (others.length ? `
+    <li class="records__more">
+      <h2 class="records__more-h">${L('준비 중인 다른 프로젝트', 'Other projects in preparation')}</h2>
+      <ul class="records__more-list">${others.map((p) => `
+        <li><a href="${workHref(p.id)}" data-record-minor="${p.id}"><b>${esc(p.title)}</b><span>${esc(p.genre)}</span><em class="record__status" data-state="${p.releaseState}">${STATE_LABEL[p.releaseState]}</em></a></li>`).join('')}
+      </ul>
+    </li>` : '')
 }
 
 /** The pieces a work's page adds to the title and lines in its own markup. */
@@ -179,8 +198,9 @@ export function workBodyHtml(raw: ProjectConfig): string {
 
     <section class="work-sec" aria-labelledby="gallery-h">
       <h2 class="work-sec__h" id="gallery-h">GALLERY</h2>
+      ${p.galleryNote ? `<p class="work-gallery__note">${esc(p.galleryNote)}</p>` : ''}
       <ul class="work-gallery">${p.gallery.map((g, k) => `
-        <li><button class="work-shot" type="button" data-shot="${k}" aria-label="${esc(L(`${g.caption} 크게 보기`, `View larger: ${g.caption}`))}">
+        <li${g.h > g.w ? ' class="is-tall"' : ''}><button class="work-shot" type="button" data-shot="${k}" aria-label="${esc(L(`${g.caption} 크게 보기`, `View larger: ${g.caption}`))}">
           <img src="${workPicture(p.id, g.name, 'thumb')}" alt="" loading="lazy" decoding="async">
           <span class="work-shot__cap">${esc(g.caption)}</span>
         </button></li>`).join('')}
@@ -229,7 +249,7 @@ export function workBodyHtml(raw: ProjectConfig): string {
       ${p.links.filter((l) => !l.href).map((l) => `<p class="work-plan">${esc(l.label)}</p>`).join('')}
       <p class="work-traces">${traces.length ? `<button class="work-traces__go" type="button" data-traces>
         ${L('작업 흔적 보기', 'Traces of the work')} <span class="work-traces__n">${L(`${traces.length}장`, String(traces.length))}</span></button>` : ''}
-        <a class="work-traces__archive" href="/archive.html#${traces.length ? 'development' : 'concept'}">${L('기록실에서 보기', 'See it in the archive')} <span aria-hidden="true">→</span></a></p>
+        <a class="work-traces__archive" href="${isV2() ? '/photo.html' : `/archive.html#${traces.length ? 'development' : 'concept'}`}">${isV2() ? L('사진첩 · 기록실에서 보기', 'See it in the album & archive') : L('기록실에서 보기', 'See it in the archive')} <span aria-hidden="true">→</span></a></p>
     </section>
 
     <nav class="work-next" aria-label="${L('다른 작품', 'Other works')}">
@@ -251,7 +271,7 @@ const face = (id: string): string => `/assets/images/crew-mochi/${id}/${id}_port
  * and nothing that is not true — no team size, no founding year, no dates.
  */
 export function studioHtml(): string {
-  const making = PROJECTS.map((x) => localize(x)).map((p) => `
+  const making = MAIN_PROJECTS.map((x) => localize(x)).map((p) => `
       <li class="studio-work"><a href="${workHref(p.id)}">
         <b class="studio-work__t">${esc(p.title)}</b>
         <span class="studio-work__g">${esc(p.genre)}</span>
@@ -318,7 +338,7 @@ export const BRAND_FILES = BRAND_FILES_V1
 export const brandFiles = (): typeof BRAND_FILES_V1 => (isV2() ? BRAND_FILES_V3 : BRAND_FILES_V1)
 
 function pressWorks(): string {
-  return PROJECTS.map((x) => localize(x)).map((p) => {
+  return MAIN_PROJECTS.map((x) => localize(x)).map((p) => {
     const art = artworkFor(p.id)
     const cover = art ? wallSrc(art) : p.hero ? workPicture(p.id, p.hero.name, 'thumb') : null
     return `
@@ -335,7 +355,7 @@ function pressWorks(): string {
         </dl>
         <p class="link-list press-work__links">
           ${art ? `<a href="${fullSrc(art)}" download>${L('키아트 받기', 'Download key art')} <span aria-hidden="true">↓</span></a>` : ''}
-          <a href="${workHref(p.id)}#gallery-h">${L(`게임 화면 ${p.gallery.length}장`, `${p.gallery.length} game screens`)} <span aria-hidden="true">→</span></a>
+          <a href="${workHref(p.id)}#gallery-h">${isV2() ? L(`화면 ${p.gallery.length - 1}장`, `${p.gallery.length - 1} screens`) : L(`게임 화면 ${p.gallery.length}장`, `${p.gallery.length} game screens`)} <span aria-hidden="true">→</span></a>
           <a href="${workHref(p.id)}">${L('작품 페이지', 'Work page')} <span aria-hidden="true">→</span></a>
         </p>
       </div>
@@ -358,7 +378,7 @@ export function pressHtml(): string {
     </section>
     <section aria-labelledby="press-works">
       <h2 id="press-works">${L('작품', 'Works')}</h2>
-      <p>${L('지금 공개된 다섯 작품입니다. 모두 개발 중입니다.', 'The five works shown so far. All of them are in development.')}</p>
+      <p>${isV2() ? L('지금 만들고 있는 네 작품입니다. 아직 출시된 작품은 없어요.', 'The four works we are making now. None of them is out yet.') : L('지금 공개된 다섯 작품입니다. 모두 개발 중입니다.', 'The five works shown so far. All of them are in development.')}</p>
       <ul class="press-works">${pressWorks()}
       </ul>
     </section>

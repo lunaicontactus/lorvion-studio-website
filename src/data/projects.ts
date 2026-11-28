@@ -15,6 +15,8 @@
  */
 import { artworkFor, fullSrc } from '@/data/artwork'
 import { isEn } from '@/systems/i18n'
+import { isV2 } from '@/systems/edition'
+import { WORKS2_PICTURES, WORKS_V2 } from '@/data/projects2'
 import type { ProjectConfig, UpdateNote } from '@/types/project'
 
 function art(projectId: string): string | null {
@@ -22,7 +24,7 @@ function art(projectId: string): string | null {
   return piece ? fullSrc(piece) : null
 }
 
-export const PROJECTS: readonly ProjectConfig[] = [
+const PROJECTS_V1: readonly ProjectConfig[] = [
   {
     id: 'lunai',
     title: 'LUNAI',
@@ -444,6 +446,19 @@ export const PROJECTS: readonly ProjectConfig[] = [
 ] as const
 
 /**
+ * EUNGARAGE 2.0 (11-28): the four main works as they are now (src/data/projects2.ts),
+ * then the two that are not main works, kept small and reachable. The first edition's
+ * build keeps its own five records, untouched.
+ */
+const OTHERS_V2: readonly string[] = ['lumiora', 'rubato']
+export const PROJECTS: readonly ProjectConfig[] = isV2()
+  ? [...WORKS_V2, ...PROJECTS_V1.filter((p) => OTHERS_V2.includes(p.id)).map((p) => ({ ...p, minor: true }))]
+  : PROJECTS_V1
+
+/** The four the studio leads with (2.0); every work, in the first edition. */
+export const MAIN_PROJECTS: readonly ProjectConfig[] = PROJECTS.filter((p) => !p.minor)
+
+/**
  * The work as the visitor reads it: the Korean record, or the same record
  * with its English laid over every line a visitor sees (`p.en`). Ids,
  * pictures, sizes and links stay the record's own. `taglineKo` becomes the
@@ -467,10 +482,14 @@ export function localize(p: ProjectConfig, en: boolean = isEn): ProjectConfig {
     ...(p.lists ? { lists: e.lists ?? p.lists } : {}),
     ...(p.characters ? { characters: p.characters.map((c, i) => ({ ...c, name: e.characters?.[i]?.name ?? c.name, role: e.characters?.[i]?.role ?? c.role })) } : {}),
     gallery: p.gallery.map((g, i) => ({ ...g, caption: e.gallery[i] ?? g.caption })),
+    ...(p.galleryNote ? { galleryNote: e.galleryNote ?? p.galleryNote } : {}),
     links: p.links.map((l, i) => ({ ...l, label: e.links[i] ?? l.label })),
     ...(p.hero ? { hero: { ...p.hero, caption: e.heroCaption ?? p.hero.caption } } : {}),
   }
 }
+
+/** What the build config needs of a work (vite.config.ts). */
+export type ProjectLike = ProjectConfig
 
 export function getProject(id: string): ProjectConfig | undefined {
   return PROJECTS.find((p) => p.id === id)
@@ -483,7 +502,7 @@ export function workHref(id: string): string {
 
 /** A work's picture, by its stem and size. */
 export function workPicture(id: string, name: string, size: 'thumb' | 'full'): string {
-  return `/assets/images/works/${id}/${name}-${size}.webp`
+  return `/assets/images/${isV2() && WORKS2_PICTURES.has(id) ? 'works2' : 'works'}/${id}/${name}-${size}.webp`
 }
 
 /** What the page and the PC open on: the key art, or the work's own hero picture. */

@@ -123,7 +123,10 @@ test('the pages: games and a game, diary, photo album, crew badges, radio, guest
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/works.html')
-  await expect(page.locator('.record')).toHaveCount(5)
+  // 11-28: the four main works as cards, the two others small underneath
+  await expect(page.locator('.record')).toHaveCount(4)
+  await expect(page.locator('[data-record]')).toHaveText([/LUNAI/, /WORM UP!/, /CODETTA/, /LIMINAL 3D/])
+  await expect(page.locator('[data-record-minor]')).toHaveCount(2)
   await expect(page.locator('.record__links').first()).toBeVisible()
   await page.locator('.record').first().click()
   await expect(page).toHaveURL(/\/works\/[a-z]+\.html$/)
@@ -147,8 +150,12 @@ test('the pages: games and a game, diary, photo album, crew badges, radio, guest
   await page.keyboard.press('Escape')
 
   await page.goto('/crew.html')
+  // the side facing away is not drawn (Safari showed the back mirrored over the front, 11-28)
+  await expect(page.locator('.badge__back').first()).toHaveCSS('visibility', 'hidden')
   await page.locator('[data-badge-flip]').first().click()
   await expect(page.locator('[data-badge]').first()).toHaveClass(/is-flipped/)
+  await expect(page.locator('.badge__front').first()).toHaveCSS('visibility', 'hidden')
+  await expect(page.locator('.badge__back').first()).toHaveCSS('visibility', 'visible')
 
   await page.goto('/radio.html')
   await expect(page.locator('[data-track]')).toHaveCount(6)

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { FOOTER, groupOf, NAV, NAV_UTIL, renderFooter, renderNav, renderPageIndex, ROUTES, sitemapXml } from '@/data/sitemap'
 import { PROJECTS } from '@/data/projects'
+import { WORKS_V2 } from '@/data/projects2'
 
 /**
  * The site map (SITE UPGRADE PHASE B): one table for the nav, the footer and
@@ -13,7 +14,9 @@ const workPages = readdirSync('works').filter((f) => f.endsWith('.html'))
 describe('the site map', () => {
   it('knows every page at the root, and every work has its page', () => {
     for (const f of pages) expect(ROUTES.map((r) => r.path), f).toContain(f === 'index.html' ? '/' : `/${f}`)
-    expect(workPages.map((f) => f.replace('.html', '')).sort()).toEqual(PROJECTS.map((p) => p.id).sort())
+    // CODETTA's page is built by the 2.0 edition only (vite.config.ts V2_ONLY): its record is in src/data/projects2.ts.
+    expect(workPages.map((f) => f.replace('.html', '')).filter((id) => id !== 'codetta').sort()).toEqual(PROJECTS.map((p) => p.id).sort())
+    expect(WORKS_V2.map((p) => p.id).every((id) => workPages.includes(`${id}.html`))).toBe(true)
   })
 
   it('links only pages that exist', () => {

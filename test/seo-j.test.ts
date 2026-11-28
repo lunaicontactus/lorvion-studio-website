@@ -16,7 +16,7 @@ const PAGES = [
 ]
 /** Pages that are not for search: the not-found page, and the old /games.html that forwards to /works.html. */
 const NOINDEX = ['404.html', 'games.html', 'admin.html']
-const INDEXED = PAGES.filter((p) => !NOINDEX.includes(p))
+const INDEXED = PAGES.filter((p) => !NOINDEX.includes(p) && p !== 'works/codetta.html')
 const route = (p: string): string => (p === 'index.html' ? `${B}/` : `${B}/${p}`)
 
 const read = (p: string): string => readFileSync(p, 'utf8')
@@ -84,6 +84,7 @@ describe('canonical, robots and the sitemap', () => {
   })
 
   it('the sitemap lists exactly the indexed pages, with absolute addresses', () => {
+    // the sitemap of the build these records describe: CODETTA's page is the 2.0 edition's only
     const ids = PROJECTS.map((p) => p.id)
     const locs = [...sitemapXml(ids).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort()
     expect(locs).toEqual(INDEXED.map(route).sort())

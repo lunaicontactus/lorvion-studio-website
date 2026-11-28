@@ -39,10 +39,17 @@
 .crew:not(.is-live) .badge__flip{display:none}
 /* With it: a card that turns. */
 .crew.is-live .badge__side{backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform 520ms cubic-bezier(.3,.8,.3,1);cursor:pointer}
-.crew.is-live .badge__back{transform:rotateY(180deg)}
+/* 11-28: Safari (Mac and iPhone) ignored backface-visibility here and showed the back, mirrored,
+   over the front. So the side facing away is not drawn at all: it is hidden from the middle of
+   the turn (when the card is edge-on) — the same in every browser. */
+.crew.is-live .badge__side{transition:transform 520ms cubic-bezier(.3,.8,.3,1),visibility 0s linear 260ms}
+.crew.is-live .badge__back{transform:rotateY(180deg);visibility:hidden}
+.crew.is-live .badge__card.is-flipped .badge__front{visibility:hidden}
+.crew.is-live .badge__card.is-flipped .badge__back{visibility:visible}
 .crew.is-live .badge__card.is-flipped .badge__front{transform:rotateY(-180deg)}
 .crew.is-live .badge__card.is-flipped .badge__back{transform:rotateY(0deg)}
 @media (prefers-reduced-motion:reduce){.crew.is-live .badge__side{transition:none}}
+/* without its script nothing turns: both sides show (above) */
 
 .crew-detail{margin:0 0 28px;padding:22px clamp(16px,3vw,32px) 26px;border-radius:24px;background:var(--crew-warm);color:var(--crew-ink);border:2px solid var(--crew-baby);box-shadow:0 6px 18px rgba(0,0,0,.18);scroll-margin-top:84px}
 .crew-detail a{color:#8a2d63}
