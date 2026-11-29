@@ -217,6 +217,18 @@ export function mountAdmin(): (() => void) | undefined {
       const f = new FormData(form)
       const email = String(f.get('email') ?? '').trim()
       try {
+        if (!sent && !backend.local) {
+          // 11-29: the real mail has no code — only a "Sign in" button that opens this page signed in.
+          // A code box here only confused the owner, so on the real server there is none: the page says
+          // where to press, and the button sends the mail again after a minute if it is needed.
+          const send = form.querySelector<HTMLButtonElement>('[data-step="send"]')!
+          await auth.sendCode(email)
+          send.disabled = true
+          say(L(`메일을 보냈어요. ${email} 메일함에서 ‘Sign in’ 버튼을 누르면 관리자 페이지가 바로 열려요. (10분 안에, 한 번만 쓸 수 있어요)`, `Sent. In ${email}'s inbox, press “Sign in” and the admin page opens signed in. (Within 10 minutes, once.)`))
+          send.textContent = L('1분 뒤에 다시 보낼 수 있어요', 'You can send again in a minute')
+          setTimeout(() => { send.disabled = false; send.textContent = L('로그인 메일 다시 받기', 'E-mail me again') }, 60_000)
+          return
+        }
         if (!sent) {
           await auth.sendCode(email)
           sent = true
