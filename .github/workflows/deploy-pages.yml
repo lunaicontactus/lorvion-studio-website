@@ -48,6 +48,14 @@ jobs:
         with:
           name: e2e-screenshots
           path: e2e/shots/
+      - name: Keep what a failed test saw (trace and last screen)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failures-${{ github.run_attempt }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
           if-no-files-found: warn
       - name: Check the artifact still contains every frozen URL
         run: scripts/check-frozen.sh dist
@@ -86,6 +94,14 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit firefox
       - run: npx playwright test -c playwright.v2.config.ts
+      - name: Keep what a failed 2.0 test saw (trace and last screen)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-v2-failures-${{ github.run_attempt }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
       - name: The server's public address and key are set (required for main)
         if: ${{ github.event_name != 'pull_request' && (vars.VITE_SUPABASE_URL == '' || vars.VITE_SUPABASE_ANON_KEY == '') }}
         run: |

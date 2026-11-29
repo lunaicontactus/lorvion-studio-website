@@ -15,7 +15,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
-  use: { baseURL: 'http://localhost:4175', trace: 'off' },
+  // 11-29: a failure leaves its trace and last screen in test-results/ (uploaded by CI)
+  use: { baseURL: 'http://localhost:4175', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   webServer: {
     command: 'npx vite build --mode v2 --outDir dist-v2 --emptyOutDir && npx vite preview --outDir dist-v2 --port 4175 --strictPort',
     url: 'http://localhost:4175',
