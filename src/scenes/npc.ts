@@ -496,6 +496,8 @@ export function mountNpc(
   const TURN_HOLD = 600
   let lastTurnAt = -Infinity
   let pendingDir: SpriteDirection | null = null
+  /** A cat pose (REVEN) is on, not one of pose()'s drawings — a waiting turn leaves it be. */
+  let catShowing = false
   /** What is showing, so a still room can put it back after looking up. */
   let showing: SpriteAction = 'idle'
   /** One place decides what is on screen: an action and a direction. */
@@ -506,6 +508,7 @@ export function mountNpc(
     const anim = catPose(id, which)
     if (!anim || !animator) return false
     showing = 'sit'
+    catShowing = true
     animator.play(`cat:${which}`, anim)
     return true
   }
@@ -515,10 +518,14 @@ export function mountNpc(
     if (t < 4000) return false
     return playCat(t < 14_000 ? 'loaf' : 'sleep')
   }
-  const pose = (action: SpriteAction, wanted?: SpriteDirection): void => {
+  const pose = (action: SpriteAction, wanted?: SpriteDirection, urgent = false): void => {
     showing = action
+    catShowing = false
     const now = performance.now()
     let next = wanted ?? direction
+    // The room's last resort (turnToCamera) is never kept waiting: it asks only when nobody's face
+    // is on screen, and 11-29 a held turn there left the phone room all backs for half a second.
+    if (urgent) lastTurnAt = -Infinity
     // "Keep facing as you are" lets a turn that had to wait happen once it may;
     // asking for the way it already faces is the newest wish, and the waiting turn is dropped.
     if (wanted === undefined && pendingDir && pendingDir !== direction && now - lastTurnAt >= TURN_HOLD) next = pendingDir
@@ -1032,6 +1039,11 @@ export function mountNpc(
     // Standing about is never standing still. Not while calm, though: a
     // figure fidgeting behind an open panel is a distraction.
     if (facingHold > 0) facingHold -= dt
+    // 11-29: a turn that had to wait (TURN_HOLD) used to wait for the next pose() that named no
+    // way to face, and a one-off "turn back to the room" might never get one — the figure kept
+    // its back to the visitor, and on a phone the whole room could end up all backs. Made here,
+    // on the frame it is allowed, whatever else is or is not asking.
+    if (pendingDir && pendingDir !== direction && !catShowing && performance.now() - lastTurnAt >= TURN_HOLD) pose(showing, pendingDir)
     if (
       !calm && onscreen
       && (state === 'IDLE' || state === 'INTERACT' || state === 'SIT' || state === 'WORK')
@@ -2131,7 +2143,7 @@ export function mountNpc(
         // room only asks for this when it would otherwise show no face at
         // all, and only one waypoint leads into the back lane, so it is both
         // rare and short.
-        if (direction === 'back') pose('walk', facingRight ? 'right' : 'left')
+        if (direction === 'back') pose('walk', facingRight ? 'right' : 'left', true)
         return
       }
       facingHold = Math.max(facingHold, ms)
@@ -2141,8 +2153,8 @@ export function mountNpc(
       if (direction !== 'back') return
       // Now, not on the next state tick: the room asks for this because the
       // visitor is looking at the screen at this moment.
-      if (state === 'WORK') pose('work', 'front')
-      else pose('idle', 'front')
+      if (state === 'WORK') pose('work', 'front', true)
+      else pose('idle', 'front', true)
     },
     get state(): NpcState {
       return state

@@ -172,14 +172,35 @@ export function boot(): Teardown {
     // chunk on the home page (vite.config.ts preloadWorld).
     let off: Teardown | undefined
     let gone = false
+    // The door is on the page before its script (11-29): ENTER pressed in that
+    // moment — by keyboard, or a click on a slow line once the picture is in —
+    // was lost and the door never opened. Held, and pressed again once the
+    // room's script has mounted, the same as the pages' early buttons above.
+    let early: HTMLElement | null = null
+    const hold = (ev: MouseEvent): void => {
+      const b = (ev.target as Element | null)?.closest<HTMLElement>('[data-alley-enter]')
+      if (!b) return
+      ev.preventDefault()
+      ev.stopPropagation()
+      early = b
+    }
+    document.addEventListener('click', hold, true)
+    const release = (): void => {
+      document.removeEventListener('click', hold, true)
+      const b = early
+      early = null
+      if (b?.isConnected && !gone) b.click()
+    }
     void import('@/app/world')
       .then((m) => { if (!gone) off = guard('world', () => m.mountWorld()) })
+      .finally(release)
       .catch((err: unknown) => {
         log.error('"world" failed to load', err)
         document.documentElement.dataset['bootError'] = 'world'
       })
     teardowns.push(() => {
       gone = true
+      document.removeEventListener('click', hold, true)
       off?.()
     })
   }

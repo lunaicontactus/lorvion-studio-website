@@ -15,7 +15,9 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
-  use: { baseURL: 'http://localhost:4175', trace: 'off' },
+  // 11-29: a failure leaves its last screen in test-results/ (uploaded by CI). No trace: recording
+  // one for every test slows WebKit enough to break the timing tests (playwright.config.ts).
+  use: { baseURL: 'http://localhost:4175', trace: 'off', screenshot: 'only-on-failure' },
   webServer: {
     command: 'npx vite build --mode v2 --outDir dist-v2 --emptyOutDir && npx vite preview --outDir dist-v2 --port 4175 --strictPort',
     url: 'http://localhost:4175',

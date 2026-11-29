@@ -227,3 +227,22 @@ test('the room is already here when the shutter goes up', async ({ page }) => {
   await expect.poll(() => asked.length, { timeout: 5000 }).toBe(1)
   await expect(page.locator('[data-garage]')).toBeHidden()
 })
+
+test('ENTER pressed before the room’s script has arrived still opens the door', async ({ page, browserName }) => {
+  // 11-29: the door is on the page before its script. A keyboard user (or a
+  // click on a slow line once the picture is in) pressed it in that moment and
+  // nothing happened, ever. Hold the script back, press, then let it come.
+  const TAB = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  let release!: () => void
+  const gate = new Promise<void>((r) => { release = r })
+  await page.route(/\/assets\/world-[^/]+\.js$/, async (route) => { await gate; await route.continue() })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('[data-alley]')).toHaveClass(/alley--dressed/, { timeout: 10_000 }).catch(() => undefined)
+  let ok = false
+  for (let i = 0; i < 30 && !ok; i++) { await page.keyboard.press(TAB); ok = await page.evaluate(() => !!document.activeElement?.matches('[data-alley-enter]')) }
+  expect(ok, 'ENTER can be reached by keyboard before the script').toBe(true)
+  await expect(page.locator('[data-garage]')).toBeHidden()
+  await page.keyboard.press('Enter')
+  release()
+  await expect(page.locator('[data-garage]')).toBeVisible({ timeout: 20_000 })
+})
