@@ -32,9 +32,10 @@ import { behaviourFor } from '@/data/behaviour'
 import { routinesFor, type RoutineStep } from '@/data/routines'
 import { chooseRoutine, detour, insideObstacle, resolveStep, tendencyFor, type Origin } from '@/systems/routine'
 import { clock } from '@/systems/clock'
-import { chatterFor } from '@/data/chatter'
+import { VISITOR_MOODS, chatterFor } from '@/data/chatter'
+import { bubbleMs, type DialogueDirector } from '@/systems/dialogue'
 import { depthOf } from '@/data/occlusion'
-import { HIT_BOX, allFrames, durationOf, idleFrames, metricsFor, spritesFor } from '@/data/sprites'
+import { HIT_BOX, allFrames, catPose, durationOf, idleFrames, metricsFor, mochiCrew, sinkFor, spritesFor, type CatPose } from '@/data/sprites'
 import { SpriteAnimator, preloadFrames } from '@/systems/spriteAnimator'
 import type { Crowd, CrowdMember } from '@/systems/crowd'
 import type { CharacterConfig, ChatterMood, SpriteAction, SpriteDirection } from '@/types/character'
@@ -70,8 +71,9 @@ export interface NpcOptions {
   readonly random?: () => number
   /** Debug overlay. Off unless asked for. */
   readonly debug?: boolean
-  /** Someone touched the dokkaebi. It has already stopped and looked up. */
-  readonly onTouch?: (character: CharacterConfig) => void
+  /** Someone touched the character. It has already stopped and looked up.
+   *  `anchor` is its hit box, for anything the room shows beside it. */
+  readonly onTouch?: (character: CharacterConfig, anchor: HTMLElement) => void
   /**
    * CSS pixels per world unit. The room is scaled by the camera, so a hit box
    * sized in world units shrinks with it: at 360px wide a dokkaebi is 58 CSS
@@ -106,6 +108,12 @@ export interface NpcOptions {
    */
   readonly onStep?: (onscreen: boolean) => void
   /**
+   * Settled into something (11-26 sound): 'work' at a thing (its object id),
+   * or 'sit'. Only while the visitor can see it; the room decides whether a
+   * sound fits and how often.
+   */
+  readonly onSettle?: (kind: 'work' | 'sit', objectId: string | undefined) => void // work: the object; sit: the seat id
+  /**
    * The middle of every thing in the room, in world units (SITE UPGRADE
    * PHASE E). Wherever this one is standing, a finger on one of these
    * reaches the thing and not the dokkaebi in front of it: on a phone the
@@ -113,6 +121,11 @@ export interface NpcOptions {
    * the radio covered a third of every minute of it.
    */
   readonly keepClear?: readonly { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }[]
+  /**
+   * Which line, and conversations between the crew (src/systems/dialogue.ts).
+   * Without one, lines are picked plainly and nobody converses.
+   */
+  readonly dialogue?: DialogueDirector
 }
 
 export interface NpcHandle {
@@ -160,6 +173,8 @@ export interface NpcHandle {
    * doing. False when it is busy with something it should not be pulled off.
    */
   glanceAt(point: { x: number; y: number }, ms?: number): boolean
+  /** Walk over to stand at a floor point to talk; ms it will take, or -1. */
+  stepNear(to: { x: number; y: number }): number
   /** Stay where it is sitting a while longer. False unless it is sitting. */
   linger(ms: number): boolean
   /** Whether the visitor can see its face from where the camera is. */
@@ -168,6 +183,30 @@ export interface NpcHandle {
   readonly mayTurn: boolean
   /** Look over at the room for a moment, then back to the job. */
   turnToCamera(ms?: number): void
+  /**
+   * The visitor's menu (EUNGARAGE 2.0): say something, be petted (the body
+   * presses down and springs back, eyes on the visitor), or be picked up
+   * (lifted where it stands, legs dangling, and set back down on the same
+   * spot — always floor it can stand on). False when it is away or the
+   * room is paused.
+   */
+  act(kind: 'talk' | 'pet' | 'lift' | 'heart'): boolean
+  /**
+   * Picked up to be carried somewhere else (EUNGARAGE 2.0, PART 9.2): held
+   * in the air, legs dangling, following `carryTo` until `drop` puts it
+   * down where the room says it may stand. False when it cannot be picked up.
+   */
+  carry(): boolean
+  /** While carried: over this floor point (feet), `ok` = it may land here. */
+  carryTo(x: number, y: number, ok: boolean): void
+  /** Put down at this floor point, with a squashy landing. */
+  drop(x: number, y: number): void
+  /**
+   * Put a line up over its head for `ms` — a line of a conversation the
+   * dialogue director is running. False when it is away or the screen has
+   * no room for another bubble.
+   */
+  speak(text: string, ms: number): boolean
   readonly id: string
   readonly state: NpcState
   /** On the move. The room drops its ambience while this is true. */
@@ -194,8 +233,6 @@ const GREET_MS = 2600
 const ARRIVED = 4
 /** The same floor every other hit area in this room stands on. */
 const MIN_TOUCH = 44
-/** How long a bubble stays up. */
-const BUBBLE_MS = 2800
 /**
  * No progress for this long while walking means something is in the way that
  * politeness will not solve — usually two of them wanting the same gap. Rather
@@ -254,10 +291,13 @@ export function mountNpc(
   // the room's front-to-back order, and a bubble has to clear all of them.
   const bubble = document.createElement('p')
   bubble.className = 'npc__bubble'
+  bubble.dataset['for'] = id
   bubble.hidden = true
 
   const sprites = spritesFor(id)
   const metrics = metricsFor(id)
+  const sink = sinkFor(id)
+  const useMochiCrew = mochiCrew()
   const animator = sprites ? new SpriteAnimator(art, opts.phase ?? 0) : null
   // The same offset the frames use, handed to CSS: the breathing and the
   // working bob are one animation each, and five of them starting together
@@ -302,6 +342,12 @@ export function mountNpc(
   // ── The figure ───────────────────────────────────────────────────────────
   let x = 0
   let y = 0
+  /** While passing somebody coming the other way: the depth to walk at. */
+  let laneY: number | null = null
+  /** How long a shuffle aside has been pushing without getting anywhere. */
+  let shuffleStuck = 0
+  /** How long the feet have been going the opposite way to the walk (pushed). */
+  let backwards = 0
   let facingRight = true
   let view: 'front' | 'side' | 'back' = 'front'
   /** Which rendered direction is showing. Kept when walking stops, so a
@@ -368,12 +414,15 @@ export function mountNpc(
     art.style.height = `${frameHeight}px`
     // Real left and right frames exist, so nothing is mirrored at runtime.
     const flip = !sprites && view === 'side' && !facingRight ? ' scaleX(-1)' : ''
-    art.style.transform = `translate(-50%, -100%)${flip}`
+    art.style.transform = `translate(-50%, calc(-100% + ${(frameHeight * sink).toFixed(1)}px))${flip}`
     // Sized from the dokkaebi, not from its frame. The frame is taller than
     // the character by that character's own headroom, so taking the shadow
     // from it would give whoever has the most hair the biggest feet.
-    shadow.style.width = `${graph.height * 0.42}px`
-    shadow.style.height = `${graph.height * 0.125}px`
+    // The mochi are wider than they are tall (2.0): the shadow is as wide
+    // as the body that stands on it, from that character's own measurements.
+    const bodyW = metrics && useMochiCrew ? frameHeight * metrics.aspect * metrics.bodyWidth * 0.86 : graph.height * 0.42
+    shadow.style.width = `${bodyW}px`
+    shadow.style.height = `${Math.max(bodyW * 0.2, graph.height * 0.11)}px`
     // Over the head: the dokkaebi's own height above its feet, plus a little
     // clearance for the horns. Only while there is something to read — the
     // rest of the time this is five transforms a frame writing nothing.
@@ -435,11 +484,54 @@ export function mountNpc(
   /** Being nudged out of somebody's way while standing (PHASE E). */
   let shuffling = false
   let shuffleRate = 0
+  /**
+   * 11-28 — "they sometimes spin round and round very fast". Two or three of them standing close
+   * pushed each other so that stepping aside (facing sideways) and looking round (facing front)
+   * took turns every frame: POKO changed direction 343 times in a minute. So a step aside keeps
+   * the way it started, may not start again straight after one ended, and no one turns more than
+   * once in TURN_HOLD — a turn asked for sooner waits and is made when it may be.
+   */
+  let shuffleDir: SpriteDirection | null = null
+  let shuffleCooldown = 0
+  const TURN_HOLD = 600
+  let lastTurnAt = -Infinity
+  let pendingDir: SpriteDirection | null = null
   /** What is showing, so a still room can put it back after looking up. */
   let showing: SpriteAction = 'idle'
   /** One place decides what is on screen: an action and a direction. */
-  const pose = (action: SpriteAction, next: SpriteDirection = direction): void => {
+  /** When it sat down: 임레븐 settles from sitting to a loaf to asleep. */
+  let sitSince = 0
+  /** 임레븐's own cat poses (src/data/sprites.ts catPose); false when there are none. */
+  const playCat = (which: CatPose): boolean => {
+    const anim = catPose(id, which)
+    if (!anim || !animator) return false
+    showing = 'sit'
+    animator.play(`cat:${which}`, anim)
+    return true
+  }
+  const sitLikeACat = (): boolean => {
+    if (id !== 'reven' || motion.reduced) return false
+    const t = performance.now() - sitSince
+    if (t < 4000) return false
+    return playCat(t < 14_000 ? 'loaf' : 'sleep')
+  }
+  const pose = (action: SpriteAction, wanted?: SpriteDirection): void => {
     showing = action
+    const now = performance.now()
+    let next = wanted ?? direction
+    // "Keep facing as you are" lets a turn that had to wait happen once it may;
+    // asking for the way it already faces is the newest wish, and the waiting turn is dropped.
+    if (wanted === undefined && pendingDir && pendingDir !== direction && now - lastTurnAt >= TURN_HOLD) next = pendingDir
+    else if (wanted !== undefined && wanted === direction) pendingDir = null
+    if (next !== direction) {
+      if (now - lastTurnAt < TURN_HOLD) {
+        pendingDir = next
+        next = direction
+      } else {
+        lastTurnAt = now
+        pendingDir = null
+      }
+    }
     // Front and back are two drawings with nothing between them, so swapping
     // one for the other is a cut: the figure is simply inside out on the next
     // frame, which reads as a glitch rather than as a turn. A quarter second
@@ -479,20 +571,32 @@ export function mountNpc(
    * because the thing to prevent is not one character talking too much — it is
    * five of them talking at once, which turns a workshop into a chat window.
    */
-  const say = (mood: ChatterMood, chance = 1): void => {
-    if (!crowd || !crowd.maySpeak(id) || rng() > chance) return
-    const line = chatterFor(id, mood, rng)
-    if (!line) return
-    crowd.startSpeaking(id)
+  const dialogue = opts.dialogue ?? null
+  /** Up for as long as it takes to read (src/systems/dialogue.ts bubbleMs). */
+  const showLine = (line: string, ms: number): void => {
+    crowd?.startSpeaking(id)
     bubble.textContent = line
     bubble.hidden = false
     place()
     if (bubbleTimer) clearTimeout(bubbleTimer)
     bubbleTimer = setTimeout(() => {
       bubble.hidden = true
-      crowd.stopSpeaking(id)
+      crowd?.stopSpeaking(id)
       bubbleTimer = null
-    }, BUBBLE_MS)
+    }, ms)
+  }
+  const say = (mood: ChatterMood, chance = 1): void => {
+    if (!crowd) return
+    // An answer to the visitor goes up whenever the screen has room for it,
+    // and ends any conversation this one was in. The room's own chatter
+    // waits its turn, and keeps quiet while two of them are talking.
+    const forVisitor = VISITOR_MOODS.has(mood)
+    if (forVisitor) dialogue?.interrupt(id)
+    else if (dialogue?.quiet) return
+    if (!(forVisitor ? crowd.mayShow(id) : crowd.maySpeak(id)) || rng() > chance) return
+    const line = dialogue ? dialogue.line(id, mood, rng) : chatterFor(id, mood, rng)
+    if (!line) return
+    showLine(line, bubbleMs(line))
   }
 
   // ── The machine ──────────────────────────────────────────────────────────
@@ -592,10 +696,17 @@ export function mountNpc(
   })
 
   const go = (next: NpcState, ms = 0): void => {
+    if (next === 'SIT' && state !== 'SIT') sitSince = performance.now()
+    if (onscreen && !away && next !== state && (next === 'WORK' || next === 'SIT')) {
+      opts.onSettle?.(next === 'WORK' ? 'work' : 'sit', next === 'WORK' ? target?.objectId : target?.id)
+    }
     state = next
     wait = ms
     el.dataset['state'] = next
-    if (next !== 'WALK') crowd?.endWalk(id)
+    if (next !== 'WALK') {
+      crowd?.endWalk(id)
+      laneY = null
+    }
     if (debugEl) debugEl.textContent = `${state} ${target?.id ?? ''}`
   }
 
@@ -752,6 +863,7 @@ export function mountNpc(
     // the radio either.
     const box = insideObstacle(graph.obstacles, x, y)
     if (box) y = box.behind
+    for (const f of graph.fronts ?? []) if (x >= f.x0 && x <= f.x1 && y < f.front) y = f.front
   }
 
   /** Which edge is nearer, as somewhere to walk to. */
@@ -820,6 +932,11 @@ export function mountNpc(
         : seated
           ? [['tilt', 4], ['sway', 3]]
           : [['tilt', 3], ['sway', 3], ['hop', 1], ['glance', 3]]
+    // 임레븐 standing about: now and then, a long cat stretch.
+    if (id === 'reven' && state === 'IDLE' && !motion.reduced && rng() < 0.35 && playCat('stretch')) {
+      go('REACT', 1300)
+      return
+    }
     const kind = pick(kinds)
     if (kind === 'turn') {
       // Over the shoulder and back to it. Long enough to be read as a face
@@ -930,30 +1047,51 @@ export function mountNpc(
     // Only while standing about. A dokkaebi at the fridge has that place
     // booked and nobody else can be there, so shuffling would only walk it
     // off the thing it came to use.
+    if (shuffleCooldown > 0) shuffleCooldown -= dt
     if (crowd && (state === 'IDLE' || state === 'LOOK' || state === 'CHOOSE_TARGET')) {
       const sep = crowd.separation(id, x, y)
-      if (sep.x !== 0 || sep.y !== 0) {
+      if ((sep.x !== 0 || sep.y !== 0) && (shuffling || shuffleCooldown <= 0) && crowd.mayShuffle(id)) {
         // Brisk enough to be out of the way before a walker arrives. At 26
         // a second a dokkaebi took most of a second to clear its own width,
         // which is long enough to be photographed standing inside somebody.
         const shuffle = (44 * dt) / 1000
+        const bx = x
+        const by = y
         x += sep.x * shuffle
         y += sep.y * shuffle
         clampFloor()
+        // Pushed but going nowhere (against the end of the boards, or a box):
+        // stepping aside is not working, so it goes about its business
+        // instead — the next errand takes it away. Never just standing in
+        // somebody (11-22).
+        shuffleStuck = Math.hypot(x - bx, y - by) < shuffle * 0.2 ? shuffleStuck + dt : 0
+        if (shuffleStuck > 1200) {
+          shuffleStuck = 0
+          crowd.endShuffle(id)
+          if (state === 'IDLE' || state === 'LOOK') wait = Math.min(wait, 200)
+        }
         // On its feet (PHASE E): stepping aside, not gliding. A standing
         // figure that slides a body width with its legs still read as a
         // sticker being dragged — one watch had MOMO slide two hundred units.
         shuffling = true
         // The feet keep to the ground: frames at the rate it is moving.
         shuffleRate = Math.min(1, Math.hypot(sep.x, sep.y)) * 44 / pace
-        pose('walk', faceFor(sep.x * 50, sep.y * 50))
+        // the way it starts stepping is the way it keeps stepping
+        shuffleDir ??= faceFor(sep.x * 50, sep.y * 50)
+        pose('walk', shuffleDir)
         place()
       } else if (shuffling) {
         shuffling = false
+        shuffleDir = null
+        shuffleCooldown = 700
+        crowd.endShuffle(id)
         pose('idle')
       }
     } else if (shuffling) {
       shuffling = false
+      shuffleDir = null
+      shuffleCooldown = 700
+      crowd?.endShuffle(id)
     }
 
     switch (state) {
@@ -1091,7 +1229,7 @@ export function mountNpc(
         return
 
       case 'SIT':
-        pose('sit', sitAt?.facing ?? 'front')
+        if (!sitLikeACat()) pose('sit', sitAt?.facing ?? 'front')
         if (wait <= 0) {
           say('sit', 0.3)
           unbook()
@@ -1251,12 +1389,25 @@ export function mountNpc(
           }
         }
         if (crowd && !exiting && !entering) {
-          // Somebody coming the other way on the same stretch: stand aside a
-          // moment and let them by, rather than shoulder past.
-          if (crowd.shouldYield(id, x, y, Math.sign(dx))) {
-            pose('idle')
-            go('GLANCE', 600 + rng() * 400)
-            return
+          // Somebody coming the other way on the same stretch: the two keep
+          // walking and pass, one a little nearer the front and one a little
+          // further back, so one is plainly in front of the other as they go
+          // by. Standing still to let them through (what this was) left them
+          // walking straight through each other a second later (11-22).
+          const on = crowd.oncoming(id, x, y, Math.sign(dx))
+          // Not on the last stretch: a lane there would keep it from ever
+          // reaching a place right beside the one it is passing.
+          if (on && laneY === null && Math.abs(target.x - x) > crowd.laneWidth * 2) {
+            const want = crowd.laneWidth
+            // Whoever is already nearer the front takes the front; a tie is
+            // settled by name, so the two never pick the same side.
+            const front = y > on.y || (y === on.y && id < on.id)
+            const roomFront = graph.floor.bottom - 6 - y
+            const roomBack = y - graph.floor.top - 6
+            const toFront = front ? roomFront >= want * 0.6 || roomBack < want * 0.6 : roomBack < want * 0.6 && roomFront >= want * 0.6
+            laneY = toFront ? Math.min(graph.floor.bottom - 6, y + want) : Math.max(graph.floor.top + 6, y - want)
+          } else if (!on && laneY !== null) {
+            laneY = null
           }
           // Passing somebody sitting down: a glance, once per walk. People
           // look at people eating.
@@ -1270,13 +1421,18 @@ export function mountNpc(
           }
         }
         const sep = crowd?.separation(id, x, y) ?? { x: 0, y: 0, slow: 1 }
-        paceScale = sep.slow
+        // Passing somebody coming the other way is done at walking pace: slowing
+        // down beside them only made the moment they cover each other longer.
+        paceScale = laneY !== null ? 1 : sep.slow
         const full = (pace * dt) / 1000
-        const move = full * sep.slow
+        const move = full * paceScale
         // Round behind the radio or the parcel rather than through it (PHASE
         // E): the next corner of the way, which is the target itself when
         // nothing stands between.
-        const aim = detour(graph.obstacles, { x, y }, target)
+        const route = detour(graph.obstacles, { x, y }, target)
+        // Passing somebody: the same way on, in a lane a little in front of
+        // or behind them, until they are by.
+        const aim = laneY !== null ? { x: route.x, y: laneY } : route
         const ax = aim.x - x
         const ay = aim.y - y
         const ratio = Math.min(1, move / Math.max(Math.hypot(ax, ay), 0.001))
@@ -1288,11 +1444,23 @@ export function mountNpc(
         // down is what happens when they are too close, so tying the strength
         // of the correction to it made the correction weakest exactly when it
         // was most needed, and they went on closing.
+        const fromX = x
         x += ax * ratio + sep.x * full * 1.1
         y += ay * ratio + sep.y * full * 1.1
         clampFloor()
-        facingRight = ax >= 0
-        pose('walk', faceFor(ax, ay))
+        // Face the way the feet actually go. When the push from somebody
+        // close is stronger than the walk, the body moves the other way —
+        // facing the destination then was a moonwalk (11-22: REVEN, 32 of
+        // 320 samples in the new room).
+        // Only when it has gone on for a moment: turning on every frame the
+        // push wins is a flicker, not a turn.
+        const moved = x - fromX
+        backwards = Math.sign(moved) !== Math.sign(ax) && Math.abs(moved) > move * 0.35 ? backwards + dt : 0
+        const hx = backwards > 300 ? moved : ax
+        facingRight = hx >= 0
+        // Stepping into a passing lane is a step sideways, not a turn to the
+        // wall: the walk keeps facing the way it is going.
+        pose('walk', faceFor(hx, laneY !== null ? 0 : ay))
         place()
         strideAcc += move
         if (strideAcc >= STEP_UNITS) {
@@ -1329,8 +1497,19 @@ export function mountNpc(
   // all on the same one, which is what a shared default would do.
   const homePoint = graph.points.find((p) => p.id === profile.home) ?? null
   const homeSeat = graph.sits.find((p) => p.id === profile.home) ?? null
-  const home = pointNamed(graph, profile.home)
-    ?? graph.points[(opts.order ?? 0) % graph.points.length]!
+  // The fallback skips places somebody already holds: in a room without
+  // this one's home, the next waypoint along was POKO's bench, and REVEN
+  // came to life standing exactly on POKO (11-22 room check).
+  const fallbackHome = (): Waypoint => {
+    const n = graph.points.length
+    const from = opts.order ?? 0
+    for (let k = 0; k < n; k++) {
+      const p = graph.points[(from + k) % n]!
+      if (!crowd || crowd.free(p.id, id)) return p
+    }
+    return graph.points[from % n]!
+  }
+  const home = pointNamed(graph, profile.home) ?? fallbackHome()
 
   /**
    * Found where it lives, already doing what it does there: at the bench
@@ -1354,7 +1533,8 @@ export function mountNpc(
      * together and leave the room empty at the same moment.
      */
     const opening = (range: { min: number; max: number }): number =>
-      Math.min(9000, Math.round(between(range) * (0.25 + (opts.phase ?? 0) * 0.3)))
+      // 2.0: at most five seconds — the room the visitor walks into is busy.
+      Math.min(5000, Math.round(between(range) * (0.18 + (opts.phase ?? 0) * 0.25)))
     if (homeSeat && (!crowd || crowd.free(homeSeat.id, id))) {
       sitAt = homeSeat
       if (crowd) {
@@ -1463,6 +1643,7 @@ export function mountNpc(
     stillAt = 3000 + rng() * 2500
   }
 
+  let renew = 0
   const off = ticker.subscribe((info) => {
     // The ticker is already gated on visibility, so a hidden tab costs
     // nothing and time does not pile up into a teleport on return.
@@ -1472,6 +1653,16 @@ export function mountNpc(
       return
     }
     step(dt)
+    // A place is held for as long as this one is actually at it (or on the
+    // way). Bookings expire after 45 s so an interrupted errand cannot hold a
+    // place forever — but a long stint at the bench outlived its booking, and
+    // another walked up and stood in exactly the same spot (11-22 room check:
+    // POKO and REVEN merged at workbench-a). Renewed every few seconds.
+    renew += dt
+    if (renew > 4000) {
+      renew = 0
+      if (booked && crowd) crowd.claim(booked, id)
+    }
     // The walk is the one animation tied to the floor, so it is the one that
     // has to slow down when the feet do.
     if (onscreen) animator?.step(state === 'WALK' ? dt * paceScale : shuffling ? dt * shuffleRate : dt)
@@ -1545,7 +1736,7 @@ export function mountNpc(
     pokeReady = Date.now() + hold + POKE_GAP
     go('REACT', hold)
     say('touched', pokes === 1 ? 0.55 : 0.25)
-    opts.onTouch?.(character)
+    if (hit) opts.onTouch?.(character, hit)
     resume = setTimeout(() => {
       resume = null
     }, 2200)
@@ -1562,10 +1753,18 @@ export function mountNpc(
       // Sitting takes less floor than standing, and reads as less: a
       // dokkaebi on the rug is a low shape you walk round rather than a
       // silhouette you have to clear.
-      return state === 'SIT' ? 0.8 : 1
+      // Except the cat: REVEN sitting is REVEN loafing or asleep, stretched
+      // out longer than it stands — the one who sits down beside the
+      // cushion was standing in the cat (11-22 room check).
+      if (state === 'SIT') return id === 'reven' ? 1.2 : 0.8
+      return 1
     },
     get seated(): boolean {
       return state === 'SIT'
+    },
+    get heading(): number {
+      if (state !== 'WALK' || !target) return 0
+      return Math.sign(target.x - x)
     },
     get passing(): boolean {
       // On an errand of its own, in the room, and not on its way on or off
@@ -1674,6 +1873,13 @@ export function mountNpc(
         pose('idle', faceFor(from.x - x, from.y - y))
         go('REACT', 1300 + rng() * 600)
       }
+    },
+    stepNear(to: { x: number; y: number }): number {
+      // Over to talk to somebody: a walk like any errand, to a floor point
+      // of its own (booked under its own name, so nobody else heads there).
+      if (Math.hypot(to.x - x, to.y - y) < 12) return 0
+      if (!this.summon({ id: `talk-${id}`, x: to.x, y: to.y })) return -1
+      return Math.round((Math.hypot(to.x - x, (to.y - y) * 1.3) / Math.max(pace, 1)) * 1000) + 500
     },
     summon(to: Waypoint, forVisitor = false): boolean {
       if (still || away || state === 'PAUSED' || calm || !mayInterrupt('WALK')) return false
@@ -1791,6 +1997,107 @@ export function mountNpc(
       lookAt = null
       pose('idle', facing)
       go('REACT', ms)
+      return true
+    },
+    act(kind: 'talk' | 'pet' | 'lift' | 'heart'): boolean {
+      if (away || state === 'PAUSED' || exiting || entering) return false
+      if (resume) clearTimeout(resume)
+      if (state !== 'REACT') {
+        back = state === 'WORK'
+          ? { state, wait, action: 'work', dir: workDir }
+          : state === 'SIT'
+            ? { state, wait, action: 'sit', dir: sitAt?.facing ?? 'front' }
+            : null
+        if (!back) {
+          unbook()
+          target = null
+          sitAt = null
+        }
+        crowd?.endWalk(id)
+      }
+      pose('idle', 'front')
+      art.classList.remove('is-tilt', 'is-sway', 'is-hop', 'is-pet', 'is-lifted', 'is-landing')
+      void art.offsetWidth
+      if (kind === 'talk') {
+        nudge('tilt', 1000)
+        go('REACT', 3000)
+        say('touched', 1)
+        return true
+      }
+      if (kind === 'pet') {
+        art.classList.add('is-pet')
+        sparkle()
+        go('REACT', 2200)
+        say('petted', 1)
+        setTimeout(() => art.classList.remove('is-pet'), 1500)
+        return true
+      }
+      if (kind === 'heart') {
+        // Given a heart: the sparkle it gets when petted, and a word for it.
+        sparkle()
+        go('REACT', 2400)
+        say('heart', 1)
+        return true
+      }
+      el.classList.add('is-held')
+      art.classList.add('is-lifted')
+      go('REACT', 3000)
+      say('lifted', 1)
+      setTimeout(() => {
+        art.classList.remove('is-lifted')
+        el.classList.remove('is-held')
+        void art.offsetWidth
+        art.classList.add('is-landing')
+        setTimeout(() => art.classList.remove('is-landing'), 520)
+        if (!gone) say('putDown', 1)
+      }, 2100)
+      return true
+    },
+    carry(): boolean {
+      if (away || state === 'PAUSED' || exiting || entering || gone) return false
+      if (resume) clearTimeout(resume)
+      // Lifting cuts the last reaction short, so its "let the wave finish"
+      // gap goes too: once put down, the next touch is answered at once.
+      pokeReady = 0
+      back = null
+      unbook()
+      target = null
+      sitAt = null
+      crowd?.endWalk(id)
+      pose('idle', 'front')
+      art.classList.remove('is-tilt', 'is-sway', 'is-hop', 'is-pet', 'is-lifted', 'is-landing')
+      void art.offsetWidth
+      el.classList.add('is-held', 'is-carried')
+      art.classList.add('is-carried')
+      // Held for as long as it takes; the drop ends it.
+      go('REACT', 600_000)
+      say('lifted', 1)
+      return true
+    },
+    carryTo(nx: number, ny: number, ok: boolean): void {
+      if (!el.classList.contains('is-carried')) return
+      x = nx
+      y = ny
+      el.classList.toggle('is-bad-drop', !ok)
+      place()
+    },
+    drop(nx: number, ny: number): void {
+      if (!el.classList.contains('is-carried')) return
+      x = nx
+      y = ny
+      el.classList.remove('is-held', 'is-carried', 'is-bad-drop')
+      art.classList.remove('is-carried')
+      void art.offsetWidth
+      art.classList.add('is-landing')
+      setTimeout(() => art.classList.remove('is-landing'), 520)
+      place()
+      go('REACT', 1400)
+      if (!gone) say('putDown', 1)
+    },
+    speak(text: string, ms: number): boolean {
+      if (away || gone || state === 'AWAY') return false
+      if (crowd && !crowd.mayShow(id)) return false
+      showLine(text, ms)
       return true
     },
     linger(ms: number): boolean {

@@ -52,6 +52,33 @@ export interface UpdateNote {
   readonly changes: readonly string[]
 }
 
+/**
+ * A work's English (EUNGARAGE 2.0, KO/EN). Every visitor-facing line the
+ * Korean has, in the same order: `gallery` is one caption per picture,
+ * `links` one label per link, `characters` one name and role per picture.
+ * `kind` and `tagline` are English already and are not repeated here.
+ * Nothing in it says more than the Korean does (test/i18n-content.test.ts).
+ */
+export interface ProjectEn {
+  readonly genre: string
+  /** Only where a platform's own name is Korean. */
+  readonly platforms?: readonly string[]
+  readonly perspective?: string
+  readonly line?: string
+  readonly statusNote?: string
+  readonly about: readonly string[]
+  readonly core: readonly { readonly title: string; readonly text: string }[]
+  readonly features: readonly string[]
+  readonly lists?: readonly ProjectList[]
+  readonly characters?: readonly { readonly name: string; readonly role: string }[]
+  /** One caption per gallery picture, in order. */
+  readonly gallery: readonly string[]
+  /** One label per link, in order. */
+  readonly links: readonly string[]
+  readonly heroCaption?: string
+  readonly galleryNote?: string
+}
+
 export interface ProjectConfig {
   readonly id: string
   readonly title: string
@@ -94,4 +121,10 @@ export interface ProjectConfig {
   readonly characters?: readonly { readonly name: string; readonly role: string; readonly picture: string; readonly w: number; readonly h: number }[]
   /** The picture the work's page opens on, if not the key art. */
   readonly hero?: { readonly name: string; readonly w: number; readonly h: number; readonly caption: string }
+  /** 2.0: one line under GALLERY saying which pictures are promotional and which are real screens. */
+  readonly galleryNote?: string
+  /** 2.0: not one of the four main works — listed small, under them. */
+  readonly minor?: boolean
+  /** The same, in English. */
+  readonly en: ProjectEn
 }

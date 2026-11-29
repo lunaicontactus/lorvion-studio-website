@@ -380,3 +380,74 @@ describe('where they may stand', () => {
     expect(a.greeted, 'interrupted two of them mid-job').toEqual([])
   })
 })
+
+describe('11-22: spacing at the mochi crew’s size, neighbouring marks, passing lanes', () => {
+  const walker = (id: string, x: number, y: number, heading: number): CrowdMember => ({ ...member(id, x, y), heading })
+
+  it('scales personal space with the crew’s height, never below the old body width', () => {
+    const small = new Crowd({ crewHeight: 120 })
+    const big = new Crowd({ crewHeight: 200 })
+    for (const c of [small, big]) { c.join(member('momo', 1000)); c.join(member('poko', 1120)) }
+    // 120 apart: clear for the small crew (108), still too close for the big one (136).
+    expect(small.separation('momo', 1000, 1030).x).toBe(0)
+    expect(big.separation('momo', 1000, 1030).x).toBeLessThan(0)
+  })
+
+  it('does not hand out a mark within a body width of one somebody holds', () => {
+    const places = [{ id: 'bench-a', x: 1560, y: 1012 }, { id: 'bench-b', x: 1660, y: 1012 }, { id: 'far', x: 1900, y: 1012 }]
+    const crowd = new Crowd({ crewHeight: 200, places })
+    expect(crowd.claim('bench-a', 'poko')).toBe(true)
+    expect(crowd.free('bench-b', 'reven')).toBe(false) // 100 apart: shoulder in shoulder
+    expect(crowd.free('far', 'reven')).toBe(true)
+    expect(crowd.free('bench-b', 'poko')).toBe(true) // its own neighbourhood is its own
+    crowd.release('bench-a', 'poko')
+    expect(crowd.free('bench-b', 'reven')).toBe(true)
+  })
+
+  it('sees somebody walking straight at a walker, and only head-on', () => {
+    const crowd = new Crowd({ crewHeight: 200 })
+    crowd.join(walker('momo', 1000, 1030, 1))
+    crowd.join(walker('nunu', 1250, 1040, -1))
+    crowd.startWalk('momo')
+    crowd.startWalk('nunu')
+    expect(crowd.oncoming('momo', 1000, 1030, 1)?.id).toBe('nunu')
+    expect(crowd.oncoming('nunu', 1250, 1040, -1)?.id).toBe('momo')
+    // Walking the same way, or already past each other: nothing to pass.
+    expect(crowd.oncoming('momo', 1000, 1030, -1)).toBeNull()
+    const same = new Crowd({ crewHeight: 200 })
+    same.join(walker('momo', 1000, 1030, 1)); same.join(walker('nunu', 1150, 1030, 1))
+    same.startWalk('momo'); same.startWalk('nunu')
+    expect(same.oncoming('momo', 1000, 1030, 1)).toBeNull()
+    // Far apart in depth already: they pass without a lane.
+    const deep = new Crowd({ crewHeight: 200 })
+    deep.join(walker('momo', 1000, 1000, 1)); deep.join(walker('nunu', 1200, 1150, -1))
+    deep.startWalk('momo'); deep.startWalk('nunu')
+    expect(deep.oncoming('momo', 1000, 1000, 1)).toBeNull()
+    expect(crowd.laneWidth).toBeGreaterThan(50)
+  })
+})
+
+describe('11-22: the turn to shuffle aside passes on', () => {
+  it('a shuffler that keeps the turn for two seconds loses it to the next', () => {
+    const crowd = new Crowd()
+    expect(crowd.mayShuffle('yomi')).toBe(true)
+    expect(crowd.mayShuffle('reven')).toBe(false)
+    crowd.step(1000)
+    expect(crowd.mayShuffle('reven')).toBe(false)
+    crowd.step(1100)
+    expect(crowd.mayShuffle('reven')).toBe(true)
+    expect(crowd.mayShuffle('yomi')).toBe(false)
+  })
+})
+
+describe('11-22: a patch of floor somebody is standing on is not free', () => {
+  it('counts members standing about, not those walking past', () => {
+    const places = [{ id: 'patch', x: 2730, y: 1060 }]
+    const crowd = new Crowd({ crewHeight: 200, places })
+    crowd.join(member('yomi', 2775, 1053))
+    expect(crowd.free('patch', 'nunu')).toBe(false)
+    crowd.startWalk('yomi')
+    expect(crowd.free('patch', 'nunu')).toBe(true)
+  })
+})
+

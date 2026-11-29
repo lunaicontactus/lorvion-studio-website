@@ -8,7 +8,8 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './e2e',
   // The live-origin audit hits production; it runs from its own config.
-  testIgnore: 'live.spec.ts',
+  // e2e/v2 is the 2.0 build's own suite (playwright.v2.config.ts).
+  testIgnore: ['live.spec.ts', 'v2/**'],
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
@@ -49,7 +50,7 @@ export default defineConfig({
       // rather than adding to it — which is how the live-origin audit, which
       // hits production and is meant to run from its own config, started
       // running here and failing against a build that is not this one.
-      testIgnore: [/live\.spec\.ts/, /gameshell\.spec\.ts/, /webkit-i\.spec\.ts/],
+      testIgnore: [/live\.spec\.ts/, /gameshell\.spec\.ts/, /webkit-i\.spec\.ts/, /[\\/]v2[\\/]/],
       use: { ...devices['Desktop Chrome'] },
     },
     {

@@ -1,0 +1,95 @@
+/* ── 2.0 WORKS: game packages on the minihompy's paper ─────────────────────
+   Cyworld album × game magazine × a game box: each work is a cartridge-like
+   card — cover, a pastel label with genre / platform, a status sticker, and
+   two ways in. The objects' felt trims (diary band, case-file tab…) are the
+   old evening's; the 2.0 card keeps one colour accent per work instead. */
+:root[data-v2] .works{padding:calc(var(--nav-h) + 26px) 0 70px}
+:root[data-v2] .works .works__wrap{position:relative;max-width:1180px;margin:0 auto;padding:34px clamp(18px,4vw,46px) 44px;background:var(--v2-ivory);border-radius:30px;
+  box-shadow:0 0 0 2px var(--v2-line),0 18px 40px rgba(150,90,80,.12);outline:2px dashed var(--v2-stitch);outline-offset:-11px}
+:root[data-v2] .works .works__wrap::before{content:"";position:absolute;left:50%;top:-20px;width:86px;height:46px;transform:translateX(-50%);background:url('/assets/images/brand/v2/ribbon.svg') center/contain no-repeat}
+@media (max-width:640px){:root[data-v2] .works .works__wrap{margin:0 10px;border-radius:24px;padding:28px 16px 30px}}
+:root[data-v2] .works-head__kicker{display:inline-flex;gap:6px;padding:5px 14px;border-radius:999px;background:var(--v2-pink);color:var(--v2-pink-ink);font:900 .72rem/1.4 var(--v2-round);letter-spacing:.12em}
+:root[data-v2] .works-head__title{color:var(--v2-plum);font-family:var(--v2-round);font-weight:900}
+:root[data-v2] .works-head__line{color:var(--v2-soft)}
+:root[data-v2] .records{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:26px 22px}
+:root[data-v2] .records__item{display:flex;flex-direction:column;grid-column:auto !important;max-width:none !important;margin:0 !important;transform:none !important}
+:root[data-v2] .record{--tilt:0deg;display:grid;grid-template-columns:120px 1fr;gap:16px;min-height:0;padding:18px;border-radius:24px;color:var(--v2-ink);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 22%,#fff) 0 46px,#fff 46px);
+  box-shadow:0 0 0 2px var(--v2-line),0 10px 22px rgba(150,90,80,.12)}
+:root[data-v2] .record:hover,:root[data-v2] .record:focus-visible{transform:translateY(-4px);box-shadow:0 0 0 2px var(--v2-stitch),0 16px 30px rgba(150,90,80,.18)}
+:root[data-v2] .record__trim{display:none}
+:root[data-v2] .record__photo{padding:6px 6px 16px;background:#fff;border-radius:6px;box-shadow:0 6px 12px rgba(75,58,63,.18);transform:rotate(-3deg)}
+:root[data-v2] .record__photo img{border-radius:3px}
+:root[data-v2] .record__kind{display:inline-block;justify-self:start;padding:3px 10px;border-radius:999px;background:#fff;color:var(--v2-plum);font:900 .62rem/1.3 var(--v2-round);letter-spacing:.1em;opacity:1}
+:root[data-v2] .record__title{color:var(--v2-plum);font-family:var(--v2-round);font-weight:900;font-size:1.5rem}
+:root[data-v2] .record__line{color:var(--v2-ink);font-size:.88rem}
+:root[data-v2] .record__meta{color:var(--v2-soft);opacity:1}
+:root[data-v2] .record__status{justify-self:start;padding:4px 10px;border-radius:999px;color:#fff;font:900 .66rem/1.2 var(--v2-round);letter-spacing:.06em;transform:rotate(-3deg);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(75,58,63,.2)}
+:root[data-v2] .record__status[data-state="inDevelopment"]{background:#e2709a}
+:root[data-v2] .record__status[data-state="comingSoon"]{background:#9a7fd0}
+:root[data-v2] .record__status[data-state="concept"]{background:#6aa9d8}
+:root[data-v2] .record__status[data-state="testing"],:root[data-v2] .record__status[data-state="available"],:root[data-v2] .record__status[data-state="released"]{background:#3fa883}
+:root[data-v2] .record__go{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:var(--v2-pink);color:var(--v2-pink-ink);font:900 .78rem var(--v2-round);letter-spacing:0;opacity:1}
+:root[data-v2] .record__links{margin:10px 6px 0}
+:root[data-v2] .record__link{padding:0 14px;border-radius:999px;background:var(--v2-mint);color:var(--v2-ink);font-weight:800;text-decoration:none}
+:root[data-v2] .record__link--none{background:var(--v2-cream);color:var(--v2-soft);box-shadow:inset 0 0 0 2px var(--v2-line);opacity:1}
+@media (max-width:520px){:root[data-v2] .record{grid-template-columns:96px 1fr;gap:12px}:root[data-v2] .record__title{font-size:1.25rem}}
+
+/* a work's page */
+:root[data-v2] .work-hero__frame{padding:12px 12px 40px;background:#fff;border-radius:8px;box-shadow:0 14px 30px rgba(75,58,63,.2);transform:rotate(-1.5deg)}
+:root[data-v2] .work-hero__plate{color:var(--v2-plum);background:transparent;font-family:var(--v2-round);font-weight:900}
+:root[data-v2] .work-hero__title{color:var(--v2-plum);font-family:var(--v2-round);font-weight:900}
+:root[data-v2] .work-hero__kicker{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--v2-sky);color:var(--v2-ink);font-weight:900}
+:root[data-v2] .work-hero__ko,:root[data-v2] .work-hero__line{color:var(--v2-ink)}
+:root[data-v2] .work-hero__en,:root[data-v2] .work-hero__note{color:var(--v2-soft)}
+:root[data-v2] .work-tags div{background:var(--v2-cream);border-radius:14px;box-shadow:inset 0 0 0 2px var(--v2-line);color:var(--v2-ink)}
+:root[data-v2] .work-tags dt{color:var(--v2-pink-ink)}
+:root[data-v2] .work-sec{margin-top:38px}
+:root[data-v2] .work-sec__h{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:14px 14px 10px 10px;background:var(--v2-pink-2);color:var(--v2-pink-ink);font:900 .82rem var(--v2-round);letter-spacing:.12em;box-shadow:inset 0 -3px 0 var(--v2-rose)}
+:root[data-v2] .work-sec__h::before{content:"★";color:var(--v2-gold)}
+:root[data-v2] .work-note__paper,:root[data-v2] .work-card,:root[data-v2] .work-list__row,:root[data-v2] .work-features li,:root[data-v2] .work-char,:root[data-v2] .work-update,
+:root[data-v2] .work-release__box div{background:#fff;color:var(--v2-ink);border-radius:18px;box-shadow:0 0 0 2px var(--v2-line);border:0}
+:root[data-v2] .work-note__paper{padding:22px 24px;background:repeating-linear-gradient(180deg,#fff 0 31px,#fde3ec 31px 32px)}
+:root[data-v2] .work-card__t,:root[data-v2] .work-list__row b,:root[data-v2] .work-char__n{color:var(--v2-plum)}
+:root[data-v2] .work-card__x,:root[data-v2] .work-list__row span,:root[data-v2] .work-char__r{color:var(--v2-soft)}
+:root[data-v2] .work-list__n{background:var(--v2-yellow);color:var(--v2-ink)}
+:root[data-v2] .work-features{background:transparent;box-shadow:none}
+:root[data-v2] .work-features li{padding:12px 16px 12px 40px;position:relative;list-style:none}
+:root[data-v2] .work-features li::before{content:"♡";position:absolute;left:16px;color:var(--v2-rose)}
+:root[data-v2] .work-shot{background:#fff;padding:8px 8px 26px;border-radius:6px;box-shadow:0 8px 16px rgba(75,58,63,.16)}
+:root[data-v2] .work-shot__cap{color:var(--v2-ink)}
+:root[data-v2] .work-gallery li:nth-child(odd) .work-shot{transform:rotate(-1.5deg)}
+:root[data-v2] .work-gallery li:nth-child(even) .work-shot{transform:rotate(1.2deg)}
+:root[data-v2] .work-plan{display:inline-block;padding:10px 16px;border-radius:14px;background:var(--v2-cream);color:var(--v2-soft);box-shadow:inset 0 0 0 2px var(--v2-line)}
+:root[data-v2] .work-diary__list a{padding:8px 14px;border-radius:14px;background:#fff;box-shadow:0 0 0 2px var(--v2-line);color:var(--v2-ink)}
+:root[data-v2] .work-diary__list a:hover{background:var(--v2-yellow)}
+:root[data-v2] .work-release__box dt{color:var(--v2-pink-ink)}
+:root[data-v2] .work-link{border-radius:999px;background:var(--v2-mint);color:var(--v2-ink);border:0}
+:root[data-v2] .work-traces__go,:root[data-v2] .work-traces__archive{color:var(--v2-link)}
+:root[data-v2] .work-next{border-top:2px dashed var(--v2-line)}
+:root[data-v2] .work-next a{color:var(--v2-plum);font-family:var(--v2-round);font-weight:900;letter-spacing:.02em}
+:root[data-v2] .work-next__home{padding:0 18px !important;border-radius:999px;background:var(--v2-pink)}
+/* English (KO/EN): the longer kinds sit in the pill with tighter tracking. */
+:root[data-v2][lang="en"] .record__kind{letter-spacing:.05em}
+
+/* ── 11-28: the four main works, their official posters, and the two kept small ── */
+/* a poster is 2:3 and is never cropped */
+:root[data-v2] .record__photo img{aspect-ratio:2/3;object-fit:cover}
+:root[data-v2] .records__more{grid-column:1/-1;margin-top:6px;padding:18px 20px;border-radius:18px;background:rgba(255,255,255,.66);border:1.5px dashed var(--v2-line,#f3c9d6)}
+:root[data-v2] .records__more-h{margin:0 0 12px;font:800 .82rem/1.2 var(--sans);letter-spacing:.04em;color:var(--v2-ink-soft,#7a6a86)}
+:root[data-v2] .records__more-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 12px}
+:root[data-v2] .records__more-list a{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:8px 14px;border-radius:999px;background:#fff;border:1.5px solid var(--v2-line,#f3c9d6);color:var(--v2-ink);text-decoration:none}
+:root[data-v2] .records__more-list a:hover,:root[data-v2] .records__more-list a:focus-visible{border-color:var(--v2-pink,#f09eb4);transform:translateY(-1px)}
+:root[data-v2] .records__more-list b{font-weight:800}
+:root[data-v2] .records__more-list span{font-size:.82rem;color:var(--v2-ink-soft,#7a6a86)}
+:root[data-v2] .records__more-list .record__status{font-style:normal}
+/* which pictures are promotional and which are the real thing */
+:root[data-v2] .work-gallery__note{margin:-4px 0 18px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.7);border:1.5px dashed var(--v2-line,#f3c9d6);font-size:.86rem;line-height:1.6;color:var(--v2-ink-soft,#7a6a86);word-break:keep-all}
+/* a phone screen is tall: show it from its top, in a tall tile */
+:root[data-v2] .work-gallery li.is-tall .work-shot img{aspect-ratio:3/4;object-position:50% 0}
+/* pixel art stays pixels */
+:root[data-v2] :is([data-works-detail="codetta"],[data-works-detail="wormup"]) :is(.work-shot img,.work-hero__frame img){image-rendering:pixelated}
+:root[data-v2] :is(.record--codetta,.record--wormup) .record__photo img{image-rendering:pixelated}
+/* the wide official banner on the works page */
+:root[data-v2] .crew-art--banner img{aspect-ratio:3/1;object-fit:cover}
+@media (max-width:640px){:root[data-v2] .crew-art--banner img{aspect-ratio:4/3}}

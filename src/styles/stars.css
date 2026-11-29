@@ -1,0 +1,221 @@
+/* STARS (EUNGARAGE 2.0): the starlight server — a night-sky panel in a cream
+   page, pastel cards and star stickers around it (screen plan D: the sky on
+   the left, the server's side on the right, today's stars underneath; one
+   column on a phone, the card straight under the sky). src/ui/stars.ts. */
+.stars-page{--s-ink:#4b3a3f;--s-muted:#6f5b63;--s-hot:#a3305f;--s-pink:#f2b9cc;--s-pink2:#ffd6e8;--s-candy:#ff9fcd;--s-paper:#fffdf8;--s-line:#efd9cc;--s-lav:#e7ddff;--s-mint:#d6f5e8;--s-night:#1f1a52}
+
+.stars{display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-areas:"sky side" "today today" "adopt about";gap:20px;align-items:start;color:var(--s-ink)}
+.stars>*{min-width:0}
+
+/* A short head, so the whole sky panel (down to the garage roof the opening
+   starts from) is in the first screen. */
+body.stars-page .subpage{padding-top:calc(var(--nav-h) + 10px)}
+body.stars-page .info-back{margin:0 0 4px}
+body.stars-page .subpage-head{max-width:none;margin-bottom:18px}
+body.stars-page .subpage h1{margin:6px 0 6px;font-size:clamp(1.9rem,3.4vw,2.5rem)}
+body.stars-page .subpage .intro{max-width:780px;font-size:.95rem;line-height:1.6}
+
+/* ── the sky ──────────────────────────────────────────────────────────── */
+.sky-frame{grid-area:sky;position:relative;height:clamp(360px,calc(100svh - 300px),640px);border-radius:28px;overflow:hidden;isolation:isolate;outline:none;
+  background:var(--s-night) linear-gradient(#0d0b2c,#1f1a52 42%,#3d3279 68%,#7c62a8 84%,#c79bc6);
+  box-shadow:0 0 0 4px #fff,0 0 0 7px var(--s-pink),0 16px 36px rgba(150,90,80,.18)}
+.sky-frame:focus-visible{box-shadow:0 0 0 4px #fff,0 0 0 8px var(--s-hot),0 16px 36px rgba(150,90,80,.18)}
+.sky-stage{position:absolute;inset:0;overflow:hidden;overflow:clip;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sky-frame.is-dragging .sky-stage{cursor:grabbing}
+/* Before the script: a sky of CSS stars, never an empty box. */
+.sky-frame--static .sky-stage{background:
+  radial-gradient(1.6px 1.6px at 12% 22%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 28% 48%,#fff 50%,transparent 51%),
+  radial-gradient(2px 2px at 44% 16%,#fff3dc 50%,transparent 51%),radial-gradient(1.2px 1.2px at 61% 38%,#fff 50%,transparent 51%),
+  radial-gradient(1.8px 1.8px at 77% 20%,#d0dcff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 88% 52%,#fff 50%,transparent 51%),
+  radial-gradient(1.4px 1.4px at 8% 62%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 52% 60%,#fff 50%,transparent 51%),
+  radial-gradient(34px 34px at 80% 15%,#fff3dc 45%,rgba(255,236,214,.25) 55%,transparent 70%)}
+.sky-loading{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);margin:0;padding:6px 14px;border-radius:999px;background:rgba(255,250,244,.9);font-size:.82rem;font-weight:700;color:var(--s-ink)}
+html[data-stars-from] .sky-frame--static{background:#141030}
+html[data-stars-from] .sky-frame--static .sky-stage{clip-path:circle(72px at 50% 50%)}
+.sky-world,.sky-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* The drifting field from src/scenes/sky.ts: a far depth over the painted
+   sky, faint, and only above the hills (--hz is where they begin). */
+.sky-canvas{mix-blend-mode:screen;opacity:.38;pointer-events:none;
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(var(--hz,9999px) - 70px),transparent var(--hz,9999px));
+  mask-image:linear-gradient(to bottom,#000 calc(var(--hz,9999px) - 70px),transparent var(--hz,9999px))}
+
+/* The opening through the telescope: the eyepiece's round opens out. */
+.sky-frame.is-iris{background:#141030}
+.sky-frame.is-iris .sky-stage{clip-path:circle(var(--iris0,72px) at 50% 50%)}
+.sky-frame.is-iris.is-iris-open .sky-stage{clip-path:circle(var(--iris1,900px) at 50% 50%);transition:clip-path 1300ms cubic-bezier(.55,0,.2,1)}
+.sky-iris{position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;pointer-events:none;opacity:0;transform:translate(-50%,-50%);z-index:2}
+/* The eyepiece (11-26, painted, ElevenLabs): its hole is 49.6% of the image's
+   half-width, so the image is the hole's diameter × 2.016 and the hole lines
+   up with the circle the sky is clipped to. */
+.sky-frame.is-iris .sky-iris{opacity:1;width:calc(var(--iris0,72px) * 4.032);height:calc(var(--iris0,72px) * 4.032);
+  background:url('/assets/images/stars/eyepiece_ring.webp') center/100% 100% no-repeat;border-radius:0}
+.sky-frame.is-iris.is-iris-open .sky-iris{width:calc(var(--iris1,900px) * 4.032);height:calc(var(--iris1,900px) * 4.032);opacity:0;
+  transition:width 1300ms cubic-bezier(.55,0,.2,1),height 1300ms cubic-bezier(.55,0,.2,1),opacity 500ms ease 850ms}
+
+/* The server's stars: a 44px target, the light inside it. */
+.sky-stars{position:absolute;inset:0;margin:0;padding:0;list-style:none;pointer-events:none}
+.sky-stars li{position:absolute;left:0;top:0;width:0;height:0}
+.sky-star{position:absolute;left:-22px;top:-22px;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;pointer-events:auto;color:inherit;-webkit-tap-highlight-color:transparent}
+.sky-star i{position:absolute;left:50%;top:50%;width:calc(var(--r) * 2.4px * var(--k,1));height:calc(var(--r) * 2.4px * var(--k,1));border-radius:50%;transform:translate(-50%,-50%);
+  background:radial-gradient(circle,#fff 0 28%,var(--c) 46%,transparent 74%);
+  box-shadow:0 0 calc(12px * var(--k,1)) calc(3px * var(--k,1)) color-mix(in srgb,var(--c) 65%,transparent);animation:sky-twinkle 2.8s ease-in-out infinite}
+.sky-stars li:nth-child(3n) .sky-star i{animation-duration:3.6s;animation-delay:-1.2s}
+.sky-stars li:nth-child(3n+1) .sky-star i{animation-duration:2.3s;animation-delay:-.6s}
+.sky-star::before{content:"";position:absolute;left:50%;top:50%;width:calc(var(--r) * 7px * var(--k,1));height:calc(var(--r) * 7px * var(--k,1));transform:translate(-50%,-50%);opacity:.9;pointer-events:none;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c) 70%,#fff) 50%,transparent) center/100% 1.5px no-repeat,linear-gradient(180deg,transparent,color-mix(in srgb,var(--c) 70%,#fff) 50%,transparent) center/1.5px 100% no-repeat}
+.sky-star.is-event i{box-shadow:0 0 calc(12px * var(--k,1)) calc(3px * var(--k,1)) color-mix(in srgb,var(--c) 65%,transparent),0 0 0 calc(2px * var(--k,1)) rgba(255,255,255,.55)}
+.sky-star::after{content:"";position:absolute;left:50%;top:50%;width:calc(var(--r) * 4.6px * var(--k,1) + 14px);height:calc(var(--r) * 4.6px * var(--k,1) + 14px);border-radius:50%;transform:translate(-50%,-50%) scale(.6);border:2px dashed rgba(255,255,255,.95);opacity:0;transition:opacity .25s ease,transform .25s ease}
+.sky-star.is-selected::after{opacity:1;transform:translate(-50%,-50%) scale(1);animation:sky-spin 14s linear infinite}
+.sky-star:focus-visible{outline:3px solid var(--s-candy);outline-offset:0}
+.sky-star__name{position:absolute;left:50%;top:calc(50% + var(--r) * 1.2px * var(--k,1) + 12px);transform:translateX(-50%);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;
+  padding:3px 10px;border-radius:999px;background:rgba(255,250,244,.92);color:var(--s-ink);font-family:inherit;font-weight:800;font-size:12px;line-height:1.3;opacity:0;transition:opacity .2s ease;pointer-events:none}
+.sky-frame.is-close .sky-star__name,.sky-star:hover .sky-star__name,.sky-star:focus-visible .sky-star__name,.sky-star.is-selected .sky-star__name{opacity:1}
+@keyframes sky-twinkle{50%{opacity:.72;transform:translate(-50%,-50%) scale(.86)}}
+@keyframes sky-spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+
+/* Controls on the sky: cream pills, a finger tall. */
+.sky-pill{position:absolute;z-index:3;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid #fff;background:rgba(255,250,244,.94);color:var(--s-ink);font-family:inherit;font-weight:800;font-size:.86rem;line-height:1;text-decoration:none;cursor:pointer;box-shadow:0 4px 12px rgba(20,10,40,.25)}
+.sky-pill:hover{background:#fff}
+.sky-pill:focus-visible,.sky-zoom button:focus-visible{outline:3px solid var(--s-candy);outline-offset:2px}
+.sky-back{left:12px;top:12px}
+.sky-snap{right:12px;bottom:12px}
+.sky-zoom{position:absolute;z-index:3;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.sky-zoom button{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid #fff;background:rgba(255,250,244,.94);color:var(--s-ink);font-family:inherit;font-weight:800;font-size:1.2rem;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(20,10,40,.25)}
+.sky-hint{position:absolute;z-index:3;left:12px;bottom:12px;max-width:min(380px,calc(100% - 230px));margin:0;padding:8px 12px;border-radius:14px;background:rgba(20,16,52,.58);color:#fff;font-size:.76rem;line-height:1.45;transition:opacity .6s ease;pointer-events:none}
+.sky-frame.was-touched .sky-hint{opacity:0}
+/* While the sky opens, only the sky: the controls come in after it. */
+.sky-snap,.sky-zoom{transition:opacity .45s ease}
+.sky-frame.is-opening .sky-snap,.sky-frame.is-opening .sky-hint,.sky-frame.is-opening .sky-zoom{opacity:0}
+.sky-toast{position:absolute;z-index:4;left:50%;bottom:68px;max-width:calc(100% - 32px);margin:0;padding:8px 16px;border-radius:999px;background:rgba(255,250,244,.96);color:var(--s-ink);font-weight:800;font-size:.86rem;text-align:center;opacity:0;transform:translate(-50%,8px);transition:opacity .25s ease,transform .25s ease;pointer-events:none}
+.sky-toast.is-on{opacity:1;transform:translate(-50%,0)}
+
+/* ── the side: status, the card, search ───────────────────────────────── */
+.sky-side{grid-area:side;display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:26px;background:var(--s-paper);box-shadow:0 0 0 2px var(--s-line);outline:2px dashed var(--s-pink);outline-offset:-9px}
+.sky-demo{margin:0;padding:8px 12px;border-radius:14px;background:repeating-linear-gradient(-45deg,#fff3b8 0 10px,#ffeaa0 10px 20px);color:#5c3f12;font-weight:800;font-size:.82rem;line-height:1.45}
+.sky-status{margin:0;padding:10px 14px;border-radius:16px;background:#fff1f6;font-size:.86rem;line-height:1.55;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sky-status[data-state="off"]{background:#f3eefe}
+.sky-status[data-state="error"]{background:#ffe8e4}
+.sky-card{padding:16px;border-radius:20px;background:#fff;box-shadow:0 0 0 2px var(--s-pink2),0 8px 18px rgba(150,90,80,.08)}
+.sky-card__empty{margin:0;color:var(--s-muted);line-height:1.6;font-size:.9rem}
+.sky-card__empty span{color:var(--s-candy)}
+.sky-card__head{display:flex;align-items:center;gap:8px}
+.sky-card__kind{margin:0;font-size:.78rem;font-weight:800;color:var(--s-hot)}
+.sky-card h2{margin:6px 0;font-size:1.3rem;line-height:1.3;outline:none;overflow-wrap:anywhere}
+.sky-card__msg{margin:0 0 10px;line-height:1.65;overflow-wrap:anywhere}
+.sky-card__meta{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:4px 16px;margin:0 0 12px;font-size:.8rem}
+.sky-card__meta dt{color:var(--s-muted);font-weight:700}
+.sky-card__meta dd{margin:0;font-weight:800}
+.sky-card__meta code{font:800 .84rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;user-select:all}
+.sky-card__actions{display:flex;flex-wrap:wrap;gap:8px}
+.sky-card__link{margin:10px 0 0;font-size:.8rem}
+.sky-card__link input{display:block;width:100%;margin-top:4px;padding:8px 10px;border-radius:10px;border:2px solid var(--s-line);font:inherit}
+.sky-report{margin-top:12px;font-size:.84rem}
+.sky-report summary{cursor:pointer;color:var(--s-muted);font-weight:700;min-height:32px;display:flex;align-items:center}
+.sky-report fieldset{border:0;margin:6px 0 10px;padding:0;display:grid;gap:6px}
+.sky-report legend{font-weight:800;margin-bottom:4px}
+.sky-report label{display:flex;gap:8px;align-items:center;min-height:32px}
+.sky-report__msg{margin:8px 0 0;font-weight:700}
+.sky-report__msg[data-ok]{color:#2f7a5b}
+
+.sky-btn{min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid var(--s-pink);background:#fff;color:var(--s-ink);font-family:inherit;font-weight:800;font-size:.86rem;line-height:1.15;cursor:pointer}
+.sky-btn:hover{background:#fff6fa}
+.sky-btn:focus-visible{outline:3px solid var(--s-hot);outline-offset:2px}
+.sky-btn:disabled{opacity:.55;cursor:not-allowed}
+.sky-btn--pink{background:var(--s-candy);border-color:var(--s-candy);color:#3a1f2c}
+.sky-btn--pink:hover{background:#ff8cc3}
+.sky-btn--ghost{border-color:transparent;background:#f6eef0}
+
+.sky-search label{display:block;margin-bottom:6px;font-weight:800;font-size:.9rem}
+.sky-search__row{display:flex;gap:8px}
+.sky-search input{flex:1;min-width:0;min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid #ffc6e0;background:#fff;color:var(--s-ink);font:inherit}
+.sky-search input:focus-visible{outline:3px solid var(--s-hot);outline-offset:1px}
+.sky-search input:disabled{opacity:.6;background:#faf5f6}
+.sky-results{list-style:none;margin:-4px 0 0;padding:0;display:grid;gap:6px}
+.sky-results:empty{display:none}
+.sky-result{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 12px;border-radius:14px;border:2px solid var(--s-line);background:#fff;color:var(--s-ink);font:inherit;text-align:left;cursor:pointer}
+.sky-result:hover,.sky-result:focus-visible{border-color:var(--s-candy);outline:none}
+.sky-result b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sky-result code{font-size:.74rem;color:var(--s-muted)}
+.sky-result span{font-size:.78rem;font-weight:800;color:var(--s-hot)}
+.sky-results__none{padding:6px 4px;color:var(--s-muted);font-size:.86rem}
+
+/* ── chips, today's stars, the shop window, about ─────────────────────── */
+.sky-chip{display:inline-flex;align-items:center;gap:8px;margin:0 0 10px;padding:5px 14px;border-radius:999px;background:var(--s-pink2);color:var(--s-ink);font-size:.9rem;font-weight:800}
+.sky-chip--lav{background:var(--s-lav)}
+.sky-chip--mint{background:var(--s-mint)}
+.sky-badge{padding:2px 8px;border-radius:999px;background:#fff;color:var(--s-hot);font-size:.72rem}
+.star-sticker{flex:none;filter:drop-shadow(0 2px 0 rgba(163,48,95,.18))}
+
+.sky-today,.sky-adopt,.sky-about{padding:18px 20px;border-radius:26px;background:var(--s-paper);box-shadow:0 0 0 2px var(--s-line)}
+.sky-today{grid-area:today}
+.sky-today__note{margin:0 0 10px;color:var(--s-muted);font-size:.86rem}
+.sky-today__list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px}
+.sky-sticker{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:6px 14px 6px 8px;border-radius:16px;border:2px solid #fff;background:#fff4f8;color:var(--s-ink);font:inherit;cursor:pointer;
+  box-shadow:0 0 0 2px var(--s-pink2),0 4px 0 var(--s-pink);transform:rotate(-1.2deg);transition:transform .15s ease}
+.sky-today__list li:nth-child(even) .sky-sticker{transform:rotate(1.2deg);background:#f6f1ff;box-shadow:0 0 0 2px var(--s-lav),0 4px 0 #cdbdf3}
+.sky-sticker:hover,.sky-sticker:focus-visible{transform:rotate(0) translateY(-2px);outline:none}
+.sky-sticker:focus-visible{box-shadow:0 0 0 3px var(--s-hot)}
+.sky-sticker span{font-size:.74rem;color:var(--s-muted)}
+
+.sky-adopt{grid-area:adopt}
+.sky-adopt__lead{margin:0 0 14px;line-height:1.6;font-size:.9rem;color:var(--s-muted)}
+.sky-adopt__grid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
+.sky-adopt__preview{display:grid;gap:8px;justify-items:center}
+.sky-adopt__sky{position:relative;width:200px;height:160px;border-radius:22px;background:linear-gradient(#141036,#2c2468 60%,#6d58a0);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--s-pink2);display:grid;place-items:center;overflow:hidden}
+.sky-adopt__sky::before{content:"";position:absolute;inset:0;background:radial-gradient(1.2px 1.2px at 20% 30%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 70% 22%,#fff 50%,transparent 51%),radial-gradient(1.4px 1.4px at 84% 64%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 34% 74%,#fff 50%,transparent 51%)}
+.sky-adopt__star{position:relative;display:grid;place-items:center;filter:drop-shadow(0 0 12px var(--c,#ffd6e8));animation:sky-float 3.2s ease-in-out infinite}
+@keyframes sky-float{50%{transform:translateY(-5px)}}
+.sky-adopt__name{margin:0;max-width:200px;text-align:center;font-weight:800;font-size:.9rem;overflow-wrap:anywhere}
+.sky-adopt__name span{font-weight:600;color:var(--s-muted);font-size:.8rem}
+.sky-adopt__opts{display:grid;gap:10px}
+.sky-adopt__opts fieldset{border:0;margin:0;padding:0}
+.sky-adopt__opts legend{font-weight:800;font-size:.84rem;margin-bottom:6px}
+.sky-adopt__row{display:flex;flex-wrap:wrap;gap:6px}
+.sky-opt{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px;border-radius:999px;border:2px solid var(--s-line);background:#fff;font-size:.82rem;font-weight:700;cursor:pointer}
+.sky-opt small{font-size:.68rem;color:var(--s-hot)}
+.sky-opt input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.sky-opt:has(input:checked){border-color:var(--s-candy);background:#fff0f7}
+.sky-opt:has(input:focus-visible){outline:3px solid var(--s-hot);outline-offset:2px}
+.sky-swatch{width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff,0 0 0 3px #d9c8cf}
+.sky-adopt__field{display:grid;gap:6px;font-weight:800;font-size:.84rem}
+.sky-adopt__field input{min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid #ffc6e0;font:inherit;font-weight:500;color:var(--s-ink);background:#fff}
+.sky-adopt__go{justify-self:start;min-height:48px;padding:10px 22px;border-radius:999px;border:0;background:linear-gradient(90deg,#ffb3d6,#d7b7ff);color:#3a1f2c;font-family:inherit;font-weight:800;font-size:.95rem;line-height:1;cursor:pointer;box-shadow:0 4px 0 #e59cc0}
+.sky-adopt__go:focus-visible{outline:3px solid var(--s-hot);outline-offset:3px}
+.sky-adopt__small{margin:0;font-size:.78rem;color:var(--s-muted)}
+.sky-dialog{max-width:min(460px,calc(100vw - 32px));border:0;border-radius:24px;padding:22px 22px 18px;background:var(--s-paper);color:var(--s-ink);box-shadow:0 0 0 3px var(--s-pink2),0 20px 50px rgba(60,30,50,.3)}
+.sky-dialog::backdrop{background:rgba(40,25,50,.45)}
+.sky-dialog h3{margin:0 0 10px;font-size:1.15rem}
+.sky-dialog ul{margin:0 0 16px;padding-left:1.2em;display:grid;gap:8px;line-height:1.6;font-size:.9rem}
+.sky-dialog form{margin:0;text-align:right}
+
+.sky-about{grid-area:about}
+.sky-about ul{margin:0;padding-left:1.2em;display:grid;gap:6px;line-height:1.6;font-size:.88rem}
+
+@media (max-width:900px){
+  .stars{grid-template-columns:minmax(0,1fr);grid-template-areas:"sky" "side" "today" "adopt" "about";gap:16px}
+  .sky-frame{height:min(460px,58vh)}
+}
+@media (max-width:600px){
+  .sky-side,.sky-today,.sky-adopt,.sky-about{padding:16px}
+  .sky-hint{display:none}
+  .sky-adopt__grid{grid-template-columns:minmax(0,1fr)}
+  .sky-adopt__preview{grid-template-columns:auto minmax(0,1fr);justify-items:start;align-items:center}
+  .sky-adopt__sky{width:120px;height:100px}
+  .sky-card__meta{grid-template-columns:repeat(2,auto)}
+  .sky-pill{padding:0 14px;font-size:.8rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .sky-star i,.sky-adopt__star,.sky-star.is-selected::after{animation:none}
+  .sky-toast,.sky-hint,.sky-sticker,.sky-star::after{transition:none}
+}
+html[data-motion="reduced"] .sky-star i,html[data-motion="reduced"] .sky-adopt__star,html[data-motion="reduced"] .sky-star.is-selected::after{animation:none}
+
+/* ── 2.0 preview: the minihompy's cream ground around it ─────────────── */
+html[data-minihompy="on"] body.stars-page{--wk-cream:#4b3a3f;--wk-muted:#6f5b63;--wk-ink:#4b3a3f;background:#fff8ee;color:#4b3a3f}
+html[data-minihompy="on"]:has(body.stars-page){background:#fff8ee}
+html[data-minihompy="on"] body.stars-page::before,html[data-minihompy="on"] body.stars-page::after{display:none}
+html[data-minihompy="on"] .stars-page .site-nav{background:rgba(255,253,248,.96);color:#4b3a3f}
+html[data-minihompy="on"] .stars-page .nav-links a{color:#4b3a3f}
+html[data-minihompy="on"] .stars-page .subpage-head .eyebrow{color:#a3305f}
+html[data-minihompy="on"] .stars-page .info-back a{color:#a3305f}
+html[data-minihompy="on"] .stars-page .container{max-width:1320px}

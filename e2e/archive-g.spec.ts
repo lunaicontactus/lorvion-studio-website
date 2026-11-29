@@ -45,11 +45,14 @@ for (const [name, view] of [
 test.describe('PUBLIC ARCHIVE — reading it', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
-  test('is in the nav, marked as the page you are on', async ({ page }) => {
+  // 2.0 (user brief 11-20): the bar's PHOTO is the album (/photo.html); the
+  // archive is reached from every footer, marked there as the page you are on.
+  test('is in every footer, marked as the page you are on', async ({ page }) => {
     await page.goto('/archive.html', { waitUntil: 'load' })
-    await expect(page.locator('.nav-links a[href="/archive.html"]')).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('.site-footer a[href="/archive.html"]')).toHaveAttribute('aria-current', 'page')
     await page.goto('/works.html', { waitUntil: 'load' })
-    await expect(page.locator('.nav-links a[href="/archive.html"]')).toBeVisible()
+    await expect(page.locator('.site-footer a[href="/archive.html"]')).toBeAttached()
+    await expect(page.locator('.nav-links a[href="/photo.html"]')).toBeAttached()
   })
 
   test('a picture opens over the page, on screen, and the arrows go through its shelf', async ({ page }) => {

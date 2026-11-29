@@ -1,0 +1,4 @@
+[
+  { "email": "admin@eungarage.local", "id": "00000000-0000-4000-8000-0000000ad001", "admin": true },
+  { "email": "visitor@eungarage.local", "id": "00000000-0000-4000-8000-0000000b5002", "admin": false }
+]

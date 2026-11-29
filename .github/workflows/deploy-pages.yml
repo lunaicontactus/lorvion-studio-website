@@ -62,8 +62,61 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # EUNGARAGE 2.0 (11-26): this is what deploys. The deploy job below ships
+  # dist-v2-live from here (2.0 connected to the real Supabase project); the
+  # `verify` job's 1.x build is still built and tested, and stays the gate too.
+  # Rollback: revert the 2.0 merge on main (docs/SUPABASE_SETUP.md, 롤백).
+  #
+  #  - the 2.0 e2e suite runs on a build WITHOUT the server (it checks the
+  #    honest "준비 중" states, and must not count CI visits on the real server)
+  #  - a second build WITH the real Supabase URL and public key (repository
+  #    Variables) is scanned so no server key can ever ship, keeps every frozen
+  #    URL, and the real server is checked from outside, read-only.
+  verify-v2:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: verify-v2-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit firefox
+      - run: npx playwright test -c playwright.v2.config.ts
+      - name: The server's public address and key are set (required for main)
+        if: ${{ github.event_name != 'pull_request' && (vars.VITE_SUPABASE_URL == '' || vars.VITE_SUPABASE_ANON_KEY == '') }}
+        run: |
+          echo "Repository Variables VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are missing: refusing to deploy a 2.0 build with no server."
+          exit 1
+      - name: Build 2.0 connected to the real server
+        if: ${{ vars.VITE_SUPABASE_URL != '' && vars.VITE_SUPABASE_ANON_KEY != '' }}
+        run: npx tsc --noEmit && npx vite build --mode v2 --outDir dist-v2-live --emptyOutDir
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      - name: No server key in the bundle; every frozen URL present
+        if: ${{ vars.VITE_SUPABASE_URL != '' && vars.VITE_SUPABASE_ANON_KEY != '' }}
+        run: |
+          node scripts/secret-scan.mjs dist-v2-live
+          scripts/check-frozen.sh dist-v2-live
+          node scripts/brand-scan.mjs dist-v2-live
+      - name: The real server, from outside (read-only)
+        if: ${{ vars.VITE_SUPABASE_URL != '' && vars.VITE_SUPABASE_ANON_KEY != '' }}
+        run: node supabase/checks/verify-remote.mjs "${{ vars.VITE_SUPABASE_URL }}" "${{ vars.VITE_SUPABASE_ANON_KEY }}"
+      - uses: actions/upload-artifact@v4
+        if: ${{ vars.VITE_SUPABASE_URL != '' && vars.VITE_SUPABASE_ANON_KEY != '' }}
+        with:
+          name: dist-v2-live-${{ github.sha }}
+          path: dist-v2-live
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
   deploy:
-    needs: verify
+    needs: [verify, verify-v2]
     if: github.event_name != 'pull_request'
     # One production deploy at a time, and a started one always finishes.
     concurrency:
@@ -79,9 +132,10 @@ jobs:
         with:
           sparse-checkout: scripts/check-frozen.sh
           sparse-checkout-cone-mode: false
+      # 2.0 (11-26): the connected 2.0 build verify-v2 tested and scanned.
       - uses: actions/download-artifact@v4
         with:
-          name: dist-${{ github.sha }}
+          name: dist-v2-live-${{ github.sha }}
           path: dist
       - name: The downloaded build still has every frozen URL
         run: scripts/check-frozen.sh dist

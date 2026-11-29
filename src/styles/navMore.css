@@ -1,0 +1,26 @@
+/* The 2.0 top bar (src/ui/navMore.ts) — preview only. */
+/* ── the top bar under MORE ── */
+html.has-nav-more .nav-more{position:relative}
+html.has-nav-more .nav-more__btn{min-height:44px;padding:0 14px;border:2px solid #efd9cc;border-radius:999px;background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer}
+html.has-nav-more .nav-more__menu{position:absolute;right:0;top:calc(100% + 8px);z-index:120;display:flex;flex-direction:column;min-width:200px;padding:8px;border-radius:18px;background:#fffdf8;box-shadow:0 0 0 2px #efd9cc,0 12px 26px rgba(75,58,63,.16)}
+html.has-nav-more .nav-more__menu[hidden]{display:none}
+html.has-nav-more .nav-more__menu a{min-height:44px;padding:0 12px;border-radius:12px;color:#4b3a3f}
+html.has-nav-more .nav-more__menu a:hover{background:#ffd6e4}
+html.has-nav-more .nav-more__menu .nav-util--first{margin:6px 0 0;padding-left:12px;border-left:0;border-top:1px dashed #efd9cc}
+html.has-nav-more .nav-links{font-size:.84rem;gap:4px;letter-spacing:.04em}
+html.has-nav-more .nav-links > a{padding:0 12px;border-radius:999px}
+html.has-nav-more .nav-links > a:after{display:none}
+html.has-nav-more .nav-links > a:hover,html.has-nav-more .nav-links > a[aria-current]{background:#ffd6e4;color:#9b2a55}
+html.has-nav-more .nav-more__btn{color:#4b3a3f}
+@media (max-width:1240px){
+  html.has-nav-more .nav-more__btn{display:none}
+  html.has-nav-more .nav-more__menu,html.has-nav-more .nav-more__menu[hidden]{position:static;display:flex;min-width:0;padding:0;background:none;box-shadow:none}
+}
+
+
+/* The footer, in the preview's cream (every page that has one). */
+html[data-minihompy="on"] .site-footer{background:#fdf3ea;border-top:2px dashed #efd9cc;color:#4b3a3f}
+html[data-minihompy="on"] .site-footer :is(.footer-brand p,.footer-links,.footer-copy,.footer-group a){color:#6f5b63}
+html[data-minihompy="on"] .site-footer .footer-group__title{color:#a3305f}
+html[data-minihompy="on"] .site-footer .footer-copy{border-top-color:#efd9cc}
+html[data-minihompy="on"] .site-footer .footer-group a:hover{color:#a3305f}

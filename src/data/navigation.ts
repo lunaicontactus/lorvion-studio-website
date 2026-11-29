@@ -9,6 +9,10 @@
  * The portrait plate is two rooms stacked with a wall between them, so it has
  * its own strip and its own points. Nothing walks through that wall.
  */
+import { ROOM_V2, activeRoomV2 } from '@/data/roomArt'
+
+const V2 = activeRoomV2()
+
 export interface Waypoint {
   readonly id: string
   /** Where the feet go, in world units. */
@@ -92,6 +96,12 @@ export interface NavGraph {
   readonly sits: readonly SitPoint[]
   /** Boxes on the walkway, to be passed behind. */
   readonly obstacles: readonly FloorObstacle[]
+  /**
+   * Furniture whose base reaches into the boards (11-22): along x0–x1 the
+   * feet keep in front of `front`, so nobody stands with their feet in the
+   * sofa. The floor band alone let them.
+   */
+  readonly fronts?: readonly { readonly id: string; readonly x0: number; readonly x1: number; readonly front: number }[]
 }
 
 /**
@@ -177,6 +187,9 @@ const LANDSCAPE: NavGraph = {
   // The radio (world rect 1258–1374 × 978–1080) and the parcel (3030–3160 ×
   // 1004–1112). The parcel's line is a little further forward so the place
   // beside it, where somebody summoned stands looking at it, stays outside.
+  // The sofa and cushions' base (world.ts restArea block, 880–1000) reaches
+  // 40 below the top of the boards.
+  fronts: [{ id: 'restArea', x0: 310, x1: 910, front: 1002 }],
   obstacles: [
     { id: 'radio', x0: 1241, x1: 1391, behind: 1026 },
     { id: 'parcel', x0: 3013, x1: 3177, behind: 1065 },
@@ -230,6 +243,7 @@ const PORTRAIT: NavGraph = {
 }
 
 export function navFor(portrait: boolean): NavGraph {
+  if (V2) return ROOM_V2.nav
   return portrait ? PORTRAIT : LANDSCAPE
 }
 

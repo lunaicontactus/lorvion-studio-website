@@ -26,6 +26,8 @@
  */
 
 /** Where a thing sits in the room, front to back. Shared by crew and scenery. */
+import { ROOM_V2, activeRoomV2 } from '@/data/roomArt'
+
 export function depthOf(worldY: number): number {
   return Math.min(699, 100 + Math.round(worldY / 8))
 }
@@ -55,5 +57,6 @@ const LANDSCAPE: readonly Occluder[] = [
 const PORTRAIT: readonly Occluder[] = []
 
 export function occludersFor(portrait: boolean): readonly Occluder[] {
+  if (activeRoomV2()) return ROOM_V2.occluders
   return portrait ? PORTRAIT : LANDSCAPE
 }

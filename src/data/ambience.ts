@@ -24,9 +24,15 @@ export interface SkyBox {
 }
 
 /** Measured off the plate: the glass, above the painted skyline. */
-export const SKY: SkyBox = { x: 1600, y: 305, w: 320, h: 150 }
+import { ROOM_V2, activeRoomV2 } from '@/data/roomArt'
 
-export const LIGHTS: readonly LightSource[] = [
+/** The 2.0 room (`?room=v2`) is a different painting: none of this first garage's lamps, steam or dust sit on it. Re-measured when its painting is in. */
+const V2 = activeRoomV2()
+const W2 = ROOM_V2.world.window
+
+export const SKY: SkyBox = V2 ? { x: W2.x, y: W2.y, w: W2.w, h: W2.h } : { x: 1600, y: 305, w: 320, h: 150 }
+
+export const LIGHTS: readonly LightSource[] = V2 ? [] : [
   // The bench lamp. The warmest thing in the room and the only one always lit.
   { id: 'bench', x: 1780, y: 700, r: 620, colour: 'rgba(255,186,96,.13)' },
   // The monitor: small, cold, and the reason the desk reads as a workplace.
@@ -63,7 +69,7 @@ export const LIGHTS: readonly LightSource[] = [
  * a different window in a different place, and stars measured off the
  * landscape one would be scattered across the plaster.
  */
-export const LIGHTS_PORTRAIT: readonly LightSource[] = [
+export const LIGHTS_PORTRAIT: readonly LightSource[] = V2 ? [] : [
   // Over the desk, which is where the room's warmth is in this layout too.
   { id: 'bench', x: 540, y: 1330, r: 300, colour: 'rgba(255,186,96,.13)' },
   // pc rect { x: 439, y: 1251, w: 158, h: 135 }
@@ -84,10 +90,10 @@ export const LIGHTS_PORTRAIT: readonly LightSource[] = [
 ]
 
 /** The cup of noodles the portrait layout puts beside the rug (DECOR). */
-export const STEAM_PORTRAIT = { x: 482, y: 1626 }
+export const STEAM_PORTRAIT = V2 ? { x: -9999, y: -9999 } : { x: 482, y: 1626 }
 
 /** The glass of the portrait television, inset from its hit area. */
-export const TV_SCREEN_PORTRAIT = { x: 520, y: 2150, w: 166, h: 123 }
+export const TV_SCREEN_PORTRAIT = V2 ? { x: 2632, y: 432, w: 146, h: 104 } : { x: 520, y: 2150, w: 166, h: 123 }
 
 /**
  * Small things in the painting that move now and then: the pencils in the
@@ -109,7 +115,7 @@ export interface Bit {
   readonly duration: number
 }
 
-export const BITS: readonly Bit[] = [
+export const BITS: readonly Bit[] = V2 ? [] : [
   { id: 'pencils', x: 1900, y: 600, w: 100, h: 140, motion: 'wiggle', origin: '50% 100%', every: { min: 22000, max: 55000 }, duration: 1600 },
   { id: 'magnet', x: 2384, y: 672, w: 56, h: 44, motion: 'wobble', origin: '50% 50%', every: { min: 30000, max: 70000 }, duration: 1400 },
   { id: 'memo', x: 1392, y: 362, w: 40, h: 92, motion: 'sway', origin: '50% 0%', every: { min: 18000, max: 48000 }, duration: 2600 },
@@ -134,7 +140,7 @@ export interface BroomZone {
   readonly y: number
 }
 
-export const BROOM_ZONES: readonly BroomZone[] = [
+export const BROOM_ZONES: readonly BroomZone[] = V2 ? [] : [
   // In front of the rest area's cushions, short of the radio at 1258.
   { id: 'rest', x0: 1090, x1: 1215, y: 1064 },
   // The boards in front of the desk, between the monitor's place (1578)
@@ -144,7 +150,7 @@ export const BROOM_ZONES: readonly BroomZone[] = [
   { id: 'right', x0: 2596, x1: 2740, y: 1064 },
 ]
 
-export const BROOM_ZONES_PORTRAIT: readonly BroomZone[] = [
+export const BROOM_ZONES_PORTRAIT: readonly BroomZone[] = V2 ? [] : [
   // Between the stool and the round rug.
   { id: 'stool', x0: 566, x1: 636, y: 1658 },
   // Between the rug and the bench.
@@ -152,13 +158,13 @@ export const BROOM_ZONES_PORTRAIT: readonly BroomZone[] = [
 ]
 
 /** The mug on the low table: where its steam rises from. */
-export const STEAM = { x: 666, y: 868 }
+export const STEAM = V2 ? { x: -9999, y: -9999 } : { x: 666, y: 868 }
 
 /** The glass of the television, for the flicker. */
-export const TV_SCREEN = { x: 2700, y: 600, w: 262, h: 172 }
+export const TV_SCREEN = V2 ? { x: 2632, y: 432, w: 146, h: 104 } : { x: 2700, y: 600, w: 262, h: 172 }
 
 /** Stars, as fractions of the sky box, so the box can move without redoing them. */
-export const STARS: readonly { readonly x: number; readonly y: number; readonly s: number }[] = [
+export const STARS: readonly { readonly x: number; readonly y: number; readonly s: number }[] = V2 ? [] : [
   { x: 0.08, y: 0.22, s: 2 },
   { x: 0.17, y: 0.54, s: 1.5 },
   { x: 0.26, y: 0.13, s: 2.5 },

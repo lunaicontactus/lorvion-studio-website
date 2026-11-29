@@ -1,0 +1,238 @@
+/* ── EUNGARAGE 2.0 minihompy — PREVIEW (src/ui/minihompy.ts, ?minihompy=on) ──
+   Cream first (≈50%), light pink as the accent (≈25%), mint / sky / lavender
+   for the cards (≈15%); night colours only inside the room. No overlay over
+   the room: the garage in the middle is exactly the existing one.
+   Contrast: --mh-ink #4b3a3f on #fffdf8 11.5:1, --mh-soft #6f5b63 on #fff8ee 6.3:1,
+   --mh-link #a3305f on #fffdf8 6.6:1.
+   ──────────────────────────────────────────────────────────────────────── */
+.mh{display:none}
+html.is-minihompy{
+  --mh-cream:#fff8ee;--mh-ivory:#fffdf8;--mh-line:#efd9cc;--mh-stitch:#f2b9cc;
+  --mh-pink:#ffd6e4;--mh-pink-ink:#9b2a55;--mh-mint:#cdf2e3;--mh-sky:#d8ecff;--mh-lav:#e7ddff;--mh-yellow:#fff1b8;
+  --mh-ink:#4b3a3f;--mh-soft:#6f5b63;--mh-link:#a3305f;
+  --mh-round:"SF Pro Rounded",ui-rounded,"Hiragino Maru Gothic ProN","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+}
+html.is-minihompy body.is-inside{overflow:auto;background:var(--mh-cream)}
+html.is-minihompy body.is-inside .alley{display:none}
+html.is-minihompy body.is-inside .mh{display:block}
+.mh{min-height:100svh;padding:calc(var(--nav-h) + 12px) 20px 0;background:var(--mh-cream);color:var(--mh-ink);font-family:var(--mh-round)}
+.mh__grid{display:grid;grid-template-columns:270px minmax(0,1fr) 118px;gap:18px;align-items:start;max-width:1560px;margin:0 auto}
+.mh-card{background:var(--mh-ivory);border-radius:26px;box-shadow:0 0 0 2px var(--mh-line),0 10px 26px rgba(150,90,80,.10);outline:2px dashed var(--mh-stitch);outline-offset:-9px}
+.mh-chip{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;margin:0;padding:5px 12px;border-radius:999px;font-size:.82rem;font-weight:900;color:var(--mh-ink)}
+.mh-chip--pink{background:var(--mh-pink);color:var(--mh-pink-ink)}.mh-chip--mint{background:var(--mh-mint)}.mh-chip--sky{background:var(--mh-sky)}.mh-chip--yellow{background:var(--mh-yellow)}
+
+/* ── left: the profile ── */
+.mh-profile{display:flex;flex-direction:column;gap:12px;padding:20px 18px 18px}
+.mh-profile__name{margin:4px 0 0;text-align:center;font-size:1.4rem;font-weight:900;color:var(--mh-link)}
+.mh-profile__tag{margin:-8px 0 0;text-align:center;font-size:.78rem;color:var(--mh-soft)}
+.mh-profile__photo{margin:2px 12px;padding:8px 8px 22px;background:#fff;border-radius:6px;transform:rotate(-2deg);box-shadow:0 6px 14px rgba(75,58,63,.16)}
+.mh-profile__photo img{width:100%;height:auto;border-radius:3px}
+.mh-today{display:flex;flex-direction:column;gap:6px}
+.mh-today__msg{margin:0;font-size:.86rem;line-height:1.55}
+.mh-today__line{display:flex;gap:8px;align-items:center;margin:0;padding:8px 10px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--mh-line);font-size:.8rem;line-height:1.4}
+.mh-today__line img{flex:none;width:40px;height:40px;object-fit:contain}
+.mh-today__line b{color:var(--mh-link)}
+.mh-today__date{font-size:.72rem;color:var(--mh-soft)}
+.mh-bgm{display:flex;flex-direction:column;gap:6px}
+.mh-bgm__row{display:flex;align-items:center;gap:8px;padding:6px;border-radius:18px;background:var(--mh-sky)}
+.mh-bgm__btn{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--mh-ink);font-size:1rem;cursor:pointer;box-shadow:0 2px 0 rgba(75,58,63,.12)}
+.mh-bgm__btn:hover{background:var(--mh-pink)}
+.mh-bgm__now{flex:1;margin:0;font-size:.84rem;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mh-bgm__note{margin:0;font-size:.7rem;color:var(--mh-soft)}
+.mh-visits{display:flex;justify-content:center;gap:14px;margin:0;padding:8px 0;border-block:1.5px dashed var(--mh-line);font-size:.74rem;color:var(--mh-soft)}
+.mh-visits[hidden]{display:none}
+.mh-visits b{margin-left:4px;font-size:.96rem;color:var(--mh-ink)}
+.mh-profile__links{display:grid;grid-template-columns:1fr 1fr;gap:4px;border-top:2px dashed var(--mh-line);padding-top:8px}
+.mh-profile__links a{display:flex;align-items:center;min-height:44px;padding:0 8px;border-radius:12px;font-size:.84rem;font-weight:800;color:var(--mh-ink)}
+.mh-profile__links a:hover{background:var(--mh-pink);color:var(--mh-pink-ink)}
+
+/* ── middle: the room, unchanged, in a frame ── */
+.mh-stage{position:relative}
+.mh-stage__room{position:relative}
+.mh-slot{position:relative;height:min(600px,calc(100svh - var(--nav-h) - 40px));min-height:420px;border-radius:30px;overflow:hidden;
+  box-shadow:0 0 0 4px #fff,0 0 0 6px var(--mh-stitch),0 14px 34px rgba(150,90,80,.16)}
+.mh-slot > .garage{position:absolute;inset:0;border-radius:inherit}
+/* overflow:hidden + border-radius leaves the corners unclipped for a child on
+   its own GPU layer (the room pans with will-change:transform): 11-26 the
+   square corners showed garbage pixels past the rounded frame (tablet, phone).
+   A mask makes the clip real, in Chromium and in WebKit. */
+.mh-slot > .garage{-webkit-mask-image:-webkit-radial-gradient(white,black);mask-image:radial-gradient(white,black)}
+.mh--big .mh-slot > .garage{-webkit-mask-image:none;mask-image:none}
+.mh-stage__big{position:absolute;right:14px;top:14px;z-index:3;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--mh-ivory);color:var(--mh-ink);font:900 .86rem var(--mh-round);cursor:pointer;box-shadow:0 0 0 2px var(--mh-line),0 4px 10px rgba(75,58,63,.12)}
+.mh--big .mh-stage__room{position:fixed;z-index:60;left:0;right:0;top:var(--nav-h);bottom:0}
+.mh--big .mh-slot{height:100%;min-height:0;border-radius:0;box-shadow:none}
+
+/* ── right: shortcuts ── */
+.mh-quick{display:flex;flex-direction:column;gap:10px;position:sticky;top:calc(var(--nav-h) + 12px)}
+.mh-quick__tab{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;padding:12px 6px 10px;border:0;border-radius:22px;text-align:center;
+  font:inherit;color:var(--mh-ink);cursor:pointer;box-shadow:0 0 0 2px var(--mh-line),0 6px 14px rgba(150,90,80,.10);transition:transform .2s}
+.mh-quick__tab span{font-size:1.5rem;line-height:1.1}
+.mh-quick__tab b{font-size:.84rem;font-weight:900;word-break:keep-all}
+.mh-quick__tab small{font-size:.64rem;letter-spacing:.05em;color:var(--mh-soft)}
+a.mh-quick__tab:hover,button.mh-quick__tab:hover{transform:translateY(-2px)}
+.mh-quick__tab--sky{background:var(--mh-sky)}.mh-quick__tab--yellow{background:var(--mh-yellow)}.mh-quick__tab--pink{background:var(--mh-pink)}
+.mh-quick__tab--lav{background:var(--mh-lav)}.mh-quick__tab--mint{background:var(--mh-mint)}
+.mh-quick__tab--off{background:#f4eee9;color:var(--mh-soft);cursor:not-allowed;box-shadow:0 0 0 2px #ece2da}
+
+/* ── below: the cards ── */
+.mh-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1560px;margin:18px auto 0;align-items:start;
+  grid-template-areas:"games games crew" "guest guest arcade" "photo photo photo"}
+.mh-games{grid-area:games}.mh-crew{grid-area:crew}.mh-diary{grid-area:diary}.mh-guest{grid-area:guest}.mh-arcade{grid-area:arcade}.mh-photo{grid-area:photo}
+.mh-cards .mh-card > .mh-more{margin-top:auto}
+.mh-games,.mh-crew{align-self:stretch}.mh-diary,.mh-guest,.mh-arcade{align-self:stretch}
+.mh-arcade__list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}
+.mh-arcade__list a{display:flex;align-items:center;gap:10px;min-height:44px;padding:3px 8px;border-radius:14px;color:var(--mh-ink)}
+.mh-arcade__list a:hover{background:var(--mh-lav)}
+.mh-arcade__list img{flex:none;width:34px;height:34px;object-fit:contain}
+.mh-arcade__list span{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.mh-arcade__list b{font-size:.84rem;word-break:keep-all}
+.mh-arcade__list small{font-size:.68rem;color:var(--mh-soft)}
+.mh-cards .mh-card{display:flex;flex-direction:column;gap:12px;padding:20px 20px 18px;min-width:0}
+.mh-more{align-self:flex-end;display:inline-flex;align-items:center;min-height:44px;padding:0 6px;font-size:.84rem;font-weight:800;color:var(--mh-link)}
+.mh-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mh-list a,.mh-list li{display:flex;gap:10px;align-items:baseline;min-height:44px;padding:6px 8px;border-radius:12px;font-size:.86rem;line-height:1.45;color:var(--mh-ink)}
+.mh-list a:hover{background:var(--mh-yellow)}
+.mh-list time{flex:none;font-size:.74rem;color:var(--mh-soft)}
+.mh-list__empty{color:var(--mh-soft)}
+.mh-list li:has(> a){display:block;min-height:0;padding:0}
+.mh-list a span{word-break:keep-all}
+.mh-more--small{min-height:40px;font-size:.78rem}
+.mh-guest__nick{flex:none;font-weight:900;color:var(--mh-link)}
+.mh-games__list{list-style:none;margin:0;padding:0 0 6px;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}
+.mh-game{flex:0 0 78%;scroll-snap-align:start}
+.mh-game a{display:flex;flex-direction:column;gap:6px;color:var(--mh-ink)}
+.mh-game img,.mh-game__blank{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:14px;background:var(--mh-sky)}
+.mh-game__text{display:flex;flex-direction:column;gap:2px;font-size:.8rem;line-height:1.4}
+.mh-game__text b{font-size:.95rem}
+.mh-game__text em{align-self:flex-start;font-style:normal;font-size:.7rem;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--mh-mint)}
+.mh-crew__list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mh-crew__list a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:14px;text-align:center;color:var(--mh-ink)}
+.mh-crew__list a:hover{background:var(--mh-mint)}
+.mh-crew__list img{width:64px;height:64px;object-fit:contain}
+.mh-crew__list b{font-size:.84rem}
+.mh-crew__list small{font-size:.66rem;color:var(--mh-soft);word-break:keep-all}
+.mh-foot{display:flex;flex-wrap:wrap;gap:4px 18px;max-width:1560px;margin:22px auto 0;padding:18px 4px 30px;border-top:2px dashed var(--mh-line);font-size:.8rem}
+.mh-foot a{display:inline-flex;align-items:center;min-height:44px;color:var(--mh-soft)}
+.mh-foot a:hover{color:var(--mh-link)}
+
+/* ── 2.0 additions: intro, cassette BGM, notices, sticker book, stamps ── */
+.mh-profile__intro{margin:0;font-size:.82rem;line-height:1.6;color:var(--mh-soft);text-align:center;word-break:keep-all}
+.mh-bgm__tape{flex:none;display:inline-flex;gap:5px;align-items:center;justify-content:center;width:46px;height:30px;border-radius:7px;background:#fff;box-shadow:inset 0 0 0 2px var(--mh-line)}
+.mh-bgm__tape i{width:11px;height:11px;border-radius:50%;border:3px dotted var(--mh-pink-ink)}
+.mh.is-bgm .mh-bgm__tape i{animation:mh-reel 1.6s linear infinite}
+@keyframes mh-reel{to{transform:rotate(360deg)}}
+.mh-bgm__note a{color:var(--mh-link);font-weight:800}
+.mh-list--tight a,.mh-list--tight li{min-height:40px;padding:4px 6px;font-size:.8rem}
+.mh-tag{flex:none;padding:1px 7px;border-radius:999px;background:var(--mh-sky);font-size:.66rem;font-weight:900}
+.mh-chip--lav{background:var(--mh-lav)}
+.mh-stickers__open{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:18px;background:#fff;
+  box-shadow:inset 0 0 0 2px var(--mh-line);font:800 .8rem var(--mh-round);color:var(--mh-ink);cursor:pointer;text-align:left}
+.mh-stickers__open:hover{box-shadow:inset 0 0 0 2px var(--mh-stitch)}
+.mh-stickers__row{display:flex;gap:4px}
+.mh-stickers__row i,.mh-st__s{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--tint);font-style:normal;font-size:.9rem;
+  box-shadow:0 0 0 2px #fff,0 2px 5px rgba(75,58,63,.18)}
+.mh-stickers__row i:nth-child(odd){transform:rotate(-8deg)}.mh-stickers__row i:nth-child(even){transform:rotate(6deg)}
+.mh-stamps__days{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mh-stamps__days li{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--mh-line);font-size:.66rem;color:var(--mh-soft)}
+.mh-stamps__days li.is-stamped::after{content:"";position:absolute;inset:2px;border-radius:50%;border:2px solid #e2557f;opacity:.8;transform:rotate(-12deg);
+  background:radial-gradient(circle,rgba(226,85,127,.16) 55%,transparent 56%)}
+.mh-stamps__days li.is-stamped span{color:#b8325e;font-weight:900}
+.mh-stamps__note{margin:4px 0 0;font-size:.68rem;color:var(--mh-soft)}
+.mh-stage__hint{margin:10px 6px 0;font-size:.78rem;color:var(--mh-soft)}
+.mh-under{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.mh-under > .mh-card{display:flex;flex-direction:column;gap:10px;padding:18px 16px 16px;min-width:0}
+.mh-games__list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}
+.mh-games__list .mh-game{min-width:0}
+.mh-quick__tab--cream{background:#fff8ee}
+.mh-photo__list{list-style:none;margin:0;padding:6px 4px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.mh-photo__list .v2-polaroid{padding:6px 6px 16px}
+.mh-photo__list img{aspect-ratio:4/3;object-fit:cover}
+.mh-photo__list .v2-polaroid{display:flex;flex-direction:column;gap:6px;color:var(--mh-ink)}
+.mh-photo__cap{font-size:.72rem;line-height:1.35;text-align:center;color:var(--mh-soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mh-more--post{align-self:stretch;justify-content:center;margin-top:auto;border-radius:999px;background:var(--mh-pink);color:var(--mh-pink-ink)}
+.mh-more--post:hover{background:#ffc2d6}
+.mh-photo__list li:nth-child(odd) .v2-polaroid{transform:rotate(-1.5deg)}.mh-photo__list li:nth-child(even) .v2-polaroid{transform:rotate(1.2deg)}
+.mh-book{max-width:min(640px,calc(100vw - 24px));padding:0;border:0;border-radius:28px;background:var(--mh-ivory);color:var(--mh-ink);box-shadow:0 30px 70px rgba(75,58,63,.35)}
+.mh-book::backdrop{background:rgba(75,58,63,.35)}
+.mh-book__inner{padding:26px 22px 20px;outline:2px dashed var(--mh-stitch);outline-offset:-10px;border-radius:inherit}
+.mh-book h2{margin:0;font-size:1.3rem;color:var(--mh-link)}
+.mh-book__note{margin:4px 0 14px;font-size:.78rem;color:var(--mh-soft)}
+.mh-book__grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mh-st{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 2px var(--mh-line);text-align:center}
+.mh-st .mh-st__s{width:52px;height:52px;font-size:1.5rem}
+.mh-st:not(.is-got) .mh-st__s{background:#f3ece6;color:#b9a9a0;filter:grayscale(1)}
+.mh-st b{font-size:.78rem}.mh-st small{font-size:.66rem;color:var(--mh-soft);word-break:keep-all}
+.mh-book__close{display:block;margin:16px auto 0;min-height:44px;padding:0 26px;border:0;border-radius:999px;background:var(--mh-pink);color:var(--mh-pink-ink);font:900 .9rem var(--mh-round);cursor:pointer}
+@media (max-width:520px){.mh-book__grid{grid-template-columns:repeat(2,1fr)}}
+
+/* ── narrower screens: stacked ── */
+@media (max-width:1100px){
+  .mh__grid{grid-template-columns:minmax(0,1fr) 110px}
+  /* Across the top on a tablet: the photo on the left, today in the middle,
+     the counter and the BGM on the right — no empty column. */
+  .mh-profile{grid-column:1 / -1;position:static;display:grid;align-items:start;gap:10px 18px;
+    grid-template-columns:180px minmax(0,1.2fr) minmax(0,1fr);
+    grid-template-areas:"name name name" "tag tag tag" "photo intro intro" "photo today bgm" "photo today visits"}
+  .mh-profile__name{grid-area:name}.mh-profile__tag{grid-area:tag}.mh-profile__photo{grid-area:photo;margin:4px 0}
+  .mh-profile__intro{grid-area:intro;text-align:left}.mh-today{grid-area:today}.mh-bgm{grid-area:bgm}.mh-visits{grid-area:visits}
+  .mh-arcade__list{grid-template-columns:minmax(0,1fr)}
+  .mh-bgm__tape{display:none}
+  .mh-cards{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"games games" "crew arcade" "guest guest" "photo photo"}
+  .mh-under{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:700px){
+  .mh{padding:calc(var(--nav-h) + 8px) 12px 0}
+  .mh__grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .mh-profile{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:18px 16px}
+  .mh-profile__intro{text-align:center}
+  .mh-profile__photo{align-self:center;width:min(240px,70%);margin:2px 0}
+  .mh-today,.mh-bgm{grid-column:auto}
+  .mh-today__line{display:none}
+  .mh-slot{height:520px;min-height:0}
+  /* Through the door you land in the room: on a phone it comes first, the
+     shortcuts under it, then the profile and the cards. */
+  .mh-stage{display:contents}
+  .mh-stage__room{order:-4}
+  .mh-stage__hint{order:-3;margin-top:-4px}
+  .mh-quick{order:-2}
+  .mh-under{margin-top:0}
+  .mh-profile{order:-1}
+  .mh-under{order:0}
+  .mh-quick{position:static;flex-direction:row;overflow-x:auto;gap:8px;padding:2px 2px 6px}
+  .mh-quick__tab{flex:0 0 auto;flex-direction:row;gap:6px;padding:8px 14px;border-radius:999px}
+  .mh-quick__tab span{font-size:1.1rem}.mh-quick__tab small{display:none}
+  .mh-cards{grid-template-columns:minmax(0,1fr);gap:12px;grid-template-areas:"games" "crew" "guest" "arcade" "photo"}
+  .mh-under{grid-template-columns:minmax(0,1fr);gap:12px}
+  .mh-games__list{display:flex;overflow-x:auto}
+  .mh-games__list .mh-game{flex:0 0 78%}
+  .mh-photo__list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mh-photo__list li:nth-child(5){display:none}
+  .mh-arcade__list{grid-template-columns:minmax(0,1fr)}
+  .mh-bgm__tape{display:none}
+}
+@media (prefers-reduced-motion:reduce){.mh-quick__tab{transition:none}.mh.is-bgm .mh-bgm__tape i{animation:none}}
+:root[data-motion="reduced"] .mh.is-bgm .mh-bgm__tape i{animation:none}
+
+/* Coming in through the door: the room is there at once; the profile, the
+   shortcuts and the cards unfold around it, one after another. */
+html.is-minihompy body.is-inside .mh-profile{animation:mh-from-left .55s cubic-bezier(.22,1,.36,1) .12s both}
+html.is-minihompy body.is-inside .mh-quick > *{animation:mh-from-right .45s cubic-bezier(.34,1.4,.64,1) both}
+html.is-minihompy body.is-inside .mh-quick > :nth-child(1){animation-delay:.25s}
+html.is-minihompy body.is-inside .mh-quick > :nth-child(2){animation-delay:.31s}
+html.is-minihompy body.is-inside .mh-quick > :nth-child(3){animation-delay:.37s}
+html.is-minihompy body.is-inside .mh-quick > :nth-child(4){animation-delay:.43s}
+html.is-minihompy body.is-inside .mh-quick > :nth-child(5){animation-delay:.49s}
+html.is-minihompy body.is-inside .mh-quick > :nth-child(6){animation-delay:.55s}
+html.is-minihompy body.is-inside .mh-quick > :nth-child(7){animation-delay:.61s}
+html.is-minihompy body.is-inside .mh-under > *,html.is-minihompy body.is-inside .mh-cards > *{animation:mh-rise .5s cubic-bezier(.22,1,.36,1) .45s both}
+@keyframes mh-from-left{from{opacity:0;transform:translateX(-26px) rotate(-1.5deg)}}
+@keyframes mh-from-right{from{opacity:0;transform:translateX(22px) scale(.92)}}
+@keyframes mh-rise{from{opacity:0;transform:translateY(18px)}}
+@media (prefers-reduced-motion:reduce){html.is-minihompy body.is-inside :is(.mh-profile,.mh-quick > *,.mh-under > *,.mh-cards > *){animation:none}}
+html[data-motion="reduced"].is-minihompy body.is-inside :is(.mh-profile,.mh-quick > *,.mh-under > *,.mh-cards > *){animation:none}
+
+/* 11-28: one news card, one keepsake card (stickers + stamps) */
+.mh-news .mh-list a{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;align-items:baseline}
+.mh-keep .mh-stamps__days{margin-top:4px;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px}
+.mh-keep .mh-stamps__days li{border-radius:6px;font-size:.64rem}
+@media (max-width:1100px){.mh-keep .mh-stamps__days{grid-template-columns:repeat(7,minmax(0,1fr))}}

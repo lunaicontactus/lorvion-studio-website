@@ -9,10 +9,11 @@
  * none of them exist. Pictures are offered at the size the site keeps them.
  */
 import { pressHtml } from '@/render/pages'
+import { isEn } from '@/systems/i18n'
 
 export { BRAND_FILES, PRESS_MAILTO } from '@/render/pages'
 
 export function mountPress(root: ParentNode = document): void {
   const host = root.querySelector<HTMLElement>('[data-press]')
-  if (host && !host.hasAttribute('data-prerendered')) host.innerHTML = pressHtml()
+  if (host && (!host.hasAttribute('data-prerendered') || isEn)) host.innerHTML = pressHtml()
 }

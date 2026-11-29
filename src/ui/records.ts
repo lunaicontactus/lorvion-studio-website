@@ -8,7 +8,8 @@
  * card goes to that work's gallery. The songs play in the page, one at a time,
  * and only when asked.
  */
-import { shelves, type ArchivePicture } from '@/data/publicArchive'
+import { entryText, shelves, type ArchivePicture } from '@/data/publicArchive'
+import { isEn } from '@/systems/i18n'
 import { recordsIndexHtml, recordsShelvesHtml } from '@/render/pages'
 import { makeViewer, type Shot } from '@/ui/works'
 
@@ -18,8 +19,9 @@ export function mountRecords(root: ParentNode = document): void {
   const index = root.querySelector<HTMLElement>('[data-records-index]')
   const list = shelves()
 
-  if (index && !index.hasAttribute('data-prerendered')) index.innerHTML = recordsIndexHtml()
-  if (!host.hasAttribute('data-prerendered')) host.innerHTML = recordsShelvesHtml()
+  // The build writes Korean; English is built again here.
+  if (index && (!index.hasAttribute('data-prerendered') || isEn)) index.innerHTML = recordsIndexHtml()
+  if (!host.hasAttribute('data-prerendered') || isEn) host.innerHTML = recordsShelvesHtml()
 
   // On the page, not in a shelf: the shelves arrive with a transform, and a
   // fixed viewer inside one would scroll away with it.
@@ -29,7 +31,7 @@ export function mountRecords(root: ParentNode = document): void {
     const pictures = s.entries.filter((e): e is ArchivePicture => e.kind === 'picture')
     if (!pictures.length) continue
     const shots: Shot[] = pictures.map((p) => ({
-      src: p.full, w: p.w, h: p.h, caption: p.title,
+      src: p.full, w: p.w, h: p.h, caption: entryText(p).title,
       tag: [p.badge, p.date, p.source].filter(Boolean).join(' · '), polaroid: false,
     }))
     const shelf = host.querySelector(`[data-shelf="${s.category.id}"]`)

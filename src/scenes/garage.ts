@@ -11,6 +11,7 @@
  * painting — they draw no furniture of their own, and the only thing they show
  * is an outline tracing the object under the pointer.
  */
+import { readSettings } from '@/systems/settings'
 import { Camera } from '@/systems/camera'
 import { worldFor, ROOM_ART, CAPTIONS, DECOR } from '@/data/world'
 import { loadImage } from '@/systems/assets'
@@ -26,6 +27,7 @@ import { audio } from '@/systems/audio'
 import { save } from '@/systems/storage'
 import { log } from '@/systems/log'
 import { artworkById, wallSrc, aspectOf } from '@/data/artwork'
+import { activeRoomV2 } from '@/data/roomArt'
 import type { Artwork } from '@/data/artwork'
 import { wallFrameFor } from '@/data/wallFrames'
 import type { WallFrame } from '@/data/wallFrames'
@@ -35,6 +37,7 @@ import { Crowd, type CrowdMember } from '@/systems/crowd'
 import { Stage, OPENING_CAST } from '@/systems/stage'
 import { Faces } from '@/systems/faces'
 import { CrewInteractions } from '@/systems/interactions'
+import { DialogueDirector } from '@/systems/dialogue'
 import { pointNamed, navFor } from '@/data/navigation'
 
 /** The wooden frame's own edge, in world units. */
@@ -53,6 +56,10 @@ const WOOD_EDGE = 6
 function hangPrint(obj: { rect: { w: number; h: number }; artwork?: string }, padL: number, padT: number): HTMLElement | null {
   const piece = obj.artwork ? artworkById(obj.artwork) : undefined
   if (!piece) return null
+  // The painted pastel garage (room-v2): every piece in a cream print with a
+  // pink edge, pinned to the ribbon — the felt and wood frames were cut for
+  // the first room and read as dark brown boxes on the pastel wall (11-26).
+  if (activeRoomV2()) return hangWood(piece, obj.rect, padL, padT, 'pastel')
   if (piece.mount === 'frame') {
     const frame = wallFrameFor(piece.id)
     return frame ? hangFrame(piece, frame, obj.rect, padL, padT) : null
@@ -151,7 +158,7 @@ function hangFrame(piece: Artwork, frame: WallFrame, rect: { w: number; h: numbe
  * aspect at least as big as the painted one both ways. The name goes on a
  * small memo pinned over its corner.
  */
-function hangWood(piece: Artwork, rect: { w: number; h: number }, padL: number, padT: number): HTMLElement {
+function hangWood(piece: Artwork, rect: { w: number; h: number }, padL: number, padT: number, look?: 'pastel'): HTMLElement {
   const project = getProject(piece.projectId)
   const edge = WOOD_EDGE
   const bleed = 4
@@ -170,7 +177,7 @@ function hangWood(piece: Artwork, rect: { w: number; h: number }, padL: number, 
   const h = imgH + edge * 2
 
   const sheet = document.createElement('span')
-  sheet.className = `print print--${piece.mount}`
+  sheet.className = `print print--${look ?? piece.mount}`
   sheet.dataset['artwork'] = piece.id
   sheet.dataset['mount'] = piece.mount
   sheet.dataset['aspect'] = aspect.toFixed(4)
@@ -207,12 +214,11 @@ function hangWood(piece: Artwork, rect: { w: number; h: number }, padL: number, 
 const PHONE_CREW = 3
 /**
  * How many are on the floor at once. The rest are off the edge of the plate
- * and take turns coming in (src/systems/stage.ts). Three on a desk, where the
- * window shows about half of a room they are spread along — so two or three
- * of them, briefly fewer when the rotation has just sent somebody out; two
- * on a phone held upright, where the whole strip is in view.
+ * and take turns coming in (src/systems/stage.ts). Five on a desk (2.0: the
+ * six small mochi all open the room, then one at a time is out on an errand);
+ * two on a phone held upright, where the whole strip is in view.
  */
-const ON_STAGE = { landscape: 3, portrait: 2 }
+const ON_STAGE = { landscape: 5, portrait: 2 }
 
 /** Which light comes on in the room while the visitor has a thing open. */
 const REACT_LIGHT: Readonly<Record<string, string>> = {
@@ -235,8 +241,18 @@ const PARALLAX = { bg: 0.022, fg: 0.012 }
 // Smaller than a dokkaebi standing up, so it never reads as one of the cast.
 const BROOM_HEIGHT = { landscape: 148, portrait: 136 }
 import { CHARACTERS } from '@/data/characters'
+import { closeCrewMenu, openCrewMenu } from '@/ui/crewMenu'
+import { mountCarry, nearestOk, placeOk } from '@/scenes/carry'
+import { loadLines, loadedTalks } from '@/data/lineBook'
+import type { StickerId } from '@/systems/stickers'
+
+/** Which sticker talking to (or, for the cat, petting) each of the crew gives. */
+const CREW_STICKER: Readonly<Record<string, StickerId>> = {
+  momo: 'momo-pin', nunu: 'nunu-goggles', ruki: 'ruki-note', poko: 'poko-ribbon', yomi: 'yomi-cassette', reven: 'reven-paw',
+}
 import { spritesFor } from '@/data/sprites'
 import type { WorldLayout, WorldObject } from '@/types/world'
+import { L } from '@/systems/i18n'
 
 export interface GarageHandle {
   /** Everybody in the room. */
@@ -313,6 +329,8 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
 
   const stage = scene.querySelector<HTMLElement>('[data-garage-stage]')
   const roomEl = scene.querySelector<HTMLElement>('[data-garage-room]')
+  // Styles that belong to the painted pastel room only (src/styles/garage.css).
+  if (roomEl && activeRoomV2()) roomEl.dataset['roomArt'] = 'room-v2'
   if (!stage || !roomEl) return null
 
   // The crew are off. Not hidden — never constructed: no spawn, no wander, no
@@ -330,10 +348,24 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
   }
   const camera = new Camera(motion.reduced ? 1 : 0.16)
   let crew: NpcHandle[] = []
+  /** Stops the camera's drag; set once the drag code below exists. */
+  let cancelPan: () => void = () => undefined
+  // Carrying one of the crew somewhere else (src/scenes/carry.ts).
+  const carry = mountCarry({
+    scene, room: roomEl,
+    world: () => world,
+    nav: () => navFor(world.height > world.width),
+    crew: () => crew,
+    cancelPan: () => cancelPan(),
+    paused: () => paused,
+    view: () => ({ x0: camera.viewX, x1: camera.viewX + viewW }),
+  })
   let crowd: Crowd | null = null
   let cast: Stage | null = null
   let faces: Faces | null = null
   let scenes: CrewInteractions | null = null
+  /** Which line each of them says, and the conversations between them. */
+  let dialogue: DialogueDirector | null = null
   /** The last scene written onto the room, so it is written only on change. */
   let shownScene = ''
   /** Where the visitor was looking before an object took the camera. */
@@ -399,6 +431,11 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
     // are standing in. Shares the browser's own request with the background,
     // so it costs no second download.
     const plateReady = loadImage(plate.src)
+    // ?roomdebug=1: the room's data over its painting (src/scenes/roomDebug.ts).
+    if (new URLSearchParams(location.search).has('roomdebug')) {
+      const portraitNow = world.height > world.width
+      void import('@/scenes/roomDebug').then((m) => m.drawRoomDebug(roomEl, world, navFor(portraitNow), occludersFor(portraitNow)))
+    }
 
     // The foreground: the same plate, redrawn over the top in the shape of the
     // things that stand on the floor, so somebody walking behind one of them
@@ -564,6 +601,8 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
     // Zones are grouping in the data (src/data/world.ts), not elements: they
     // carry no pixels and no hit area, so nothing is built for them here.
     for (const obj of world.objects) {
+      // Part of the painting and of the crew's day, not something to open (src/types/world.ts).
+      if (obj.passive) continue
       const el = document.createElement('button')
       el.type = 'button'
       el.className = `thing thing--${obj.id}`
@@ -731,6 +770,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
     crew = []
     faces = null
     crowd = null
+    dialogue = null
     cast = null
     ambient?.destroy()
     ambient = null
@@ -866,8 +906,27 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
         // One crowd for the whole room: it holds the things that only make
         // sense between them — the walking budget, who has booked the fridge
         // door, how close two may stand, who may speak.
-        crowd = new Crowd({ narrow: portrait })
-        const onStage = portrait ? ON_STAGE.portrait : ON_STAGE.landscape
+        const navNow = navFor(portrait)
+        crowd = new Crowd({ narrow: portrait, crewHeight: navNow.height, places: [...navNow.points, ...navNow.sits] })
+        // What they say and the conversations between them. Never while one
+        // of the scenes below is going on: one thing between them at a time.
+        const talk = new DialogueDirector({
+          slow: portrait ? 1.8 : 1,
+          overlap: !portrait,
+          busy: () => scenes?.running != null,
+          // About one and a half body widths, centre to centre (11-22).
+          talkGap: Math.round(navNow.height * 0.95),
+          spotFor: (sx, sy, except) => {
+            const others = crew.filter((c) => !c.away && !except.includes(c.id)).map((c) => c.at)
+            const p = nearestOk(sx, sy, world, navNow, others)
+            return placeOk(p.x, p.y, world, navNow, others) ? p : null
+          },
+        })
+        dialogue = talk
+        // The lines and the conversations are their own chunk (src/data/lineBook.ts).
+        void loadLines().then(() => talk.setTalks(loadedTalks())).catch(() => undefined)
+        // SETTINGS → 그래픽 품질 낮게: three on the floor instead of five.
+        const onStage = portrait ? ON_STAGE.portrait : readSettings().quality === 'low' ? 3 : ON_STAGE.landscape
         // Feet on boards. One gate for the whole crew, so two of them
         // walking is a little more sound than one and never a drum roll.
         footsteps = new Footsteps({ play: (v) => audio.play('crew_step', v) })
@@ -878,6 +937,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
           x0: o.rect.x + o.rect.w * 0.2, x1: o.rect.x + o.rect.w * 0.8,
           y0: o.rect.y + o.rect.h * 0.2, y1: o.rect.y + o.rect.h * 0.8,
         }))
+        let lastLifeSound = -Infinity
         crew = here.map((c, i) =>
           mountNpc(roomEl, c, portrait, {
             debug: params.get('npc') === 'debug',
@@ -894,17 +954,51 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
             // paused behind it, and a dokkaebi finishing its walk back there
             // is not something to hear over the game.
             onStep: (on) => steps.stride(on && !paused),
+            // The room's small working sounds (11-26): the keyboard at the
+            // PC, tools at the workbench, a chair, the cat on its cushion.
+            // Quiet, and never more than one every six seconds for the room.
+            onSettle: (kind, objectId) => {
+              if (paused) return
+              const now = performance.now()
+              if (now - lastLifeSound < 6000) return
+              const clip = kind === 'work'
+                ? objectId === 'pc' ? 'keyboard_typing' : objectId === 'workbench' ? 'tools_clink' : null
+                : c.id === 'reven' ? 'cat_cushion' : objectId?.startsWith('sofa') ? 'cup_set' : 'chair_scoot'
+              if (!clip) return
+              lastLifeSound = now
+              audio.play(clip, 0.22)
+            },
             // Touching one stops it and makes it look up; the room's part is
             // to acknowledge that quietly. No bubble, no name tag, no panel —
             // the dokkaebi are not another menu.
-            onTouch: (touched) => {
+            onTouch: (touched, anchor) => {
+              if (touched.id === 'reven') audio.play('cat_meow', 0.4)
               save.update((d) => {
                 if (!d.discoveredCharacters.includes(touched.id)) {
                   d.discoveredCharacters.push(touched.id)
                 }
               })
+              // EUNGARAGE 2.0: a small offer beside it — talk, pet, pick up,
+              // or see its badge. The reaction above has already happened.
+              openCrewMenu(touched, anchor, {
+                act: (kind) => {
+                  const done = kind === 'lift' ? carry.start(touched.id) : crew[i]?.act(kind) ?? false
+                  // Petted: the cat purrs, the others give a happy little squeak.
+                  if (done && kind === 'pet') audio.play(touched.id === 'reven' ? 'cat_purr' : 'pet_happy', touched.id === 'reven' ? 0.4 : 0.35)
+                  // Carrying: the menu goes, so the press that puts them down lands on the floor.
+                  if (kind === 'lift' && done) closeCrewMenu()
+                  // The sticker book (src/systems/stickers.ts): each crew member's own sticker.
+                  if (done && kind !== 'lift') {
+                    const sticker = CREW_STICKER[touched.id]
+                    if (sticker && (touched.id !== 'reven' || kind === 'pet')) void import('@/systems/stickers').then((m) => m.stickers.award(sticker))
+                  }
+                  return done
+                },
+                badgeHref: `/crew.html#${touched.id}`,
+              })
             },
             keepClear,
+            dialogue: talk,
             // The seed pins the routes. The first of the crew keeps the seed
             // itself, so the route the older tests watch is unchanged; the
             // others get their own from it (PHASE E), so a watched room
@@ -913,6 +1007,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
               ? { random: seededRandom(i === 0 ? seed : seed * 31 + i) }
               : {}),
           }))
+        for (const one of crew) talk.join(one)
         cast = new Stage(crew, {
           present: onStage,
           // A pinned route (?npcseed) is worthless if the stage walks it off.
@@ -967,7 +1062,8 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
         // it sweeps is chosen when it fires, from where the crew are, and if
         // nowhere is clear it stays put. While it is out it is a body in the
         // crowd, so anyone walking that way goes round it.
-        if (ambient) {
+        // (First garage only: the broom and the gear are its knitted props — 11-28.)
+        if (ambient && !activeRoomV2()) {
           const h = portrait ? BROOM_HEIGHT.portrait : BROOM_HEIGHT.landscape
           const w = Math.round(h * (260 / 622))
           const el = document.createElement('img')
@@ -1035,7 +1131,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
           })
         }
         // The bench drops something now and then, and whoever is near jumps.
-        if (!portrait && ambient) {
+        if (!portrait && ambient && !activeRoomV2()) {
           const bench = pointNamed(navFor(false), 'workbench-a') ?? { x: 2116, y: 1006 }
           const gear = document.createElement('img')
           gear.className = 'garage__gear'
@@ -1129,7 +1225,10 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
   const layout = (): void => {
     const r = scene.getBoundingClientRect()
     if (!r.width || !r.height) return
-    const portrait = r.height > r.width
+    // The 2.0 minihompy frames the room in a box that can be taller than it
+    // is wide on a phone; it asks for the wide room, panned sideways, so the
+    // crew are on the first screen (data-orientation-lock, src/ui/minihompy.ts).
+    const portrait = scene.dataset['orientationLock'] === 'landscape' ? false : r.height > r.width
     const next = worldFor(portrait)
     // The first layout must build even when the starting world happens to be
     // the one it computes, or the room stays empty.
@@ -1213,8 +1312,14 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
   /** Set only when a drag actually travelled, cleared as soon as it is used. */
   let swallowClick = false
 
+  cancelPan = (): void => {
+    dragging = false
+    dragId = -1
+    swallowClick = true
+    scene.classList.remove('is-dragging')
+  }
   const onDown = (e: PointerEvent): void => {
-    if (paused || e.button !== 0) return
+    if (paused || e.button !== 0 || carry.active) return
     dragging = true
     dragId = e.pointerId
     lastX = e.clientX
@@ -1339,6 +1444,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
         scenes?.step(Math.min(info.delta, 64))
         faces?.step(Math.min(info.delta, 64))
         broom?.step(Math.min(info.delta, 64))
+        dialogue?.step(Math.min(info.delta, 64))
       }
       // What is going on between them, said out loud on the room. Written
       // only when it changes: the room is not a log. A test watches this
@@ -1349,6 +1455,12 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
         shownScene = nowScene
         if (nowScene) roomEl.dataset['scene'] = nowScene
         else delete roomEl.dataset['scene']
+      }
+      // The same for a conversation between them.
+      const nowTalk = dialogue?.running?.id ?? ''
+      if (nowTalk !== (roomEl.dataset['talk'] ?? '')) {
+        if (nowTalk) roomEl.dataset['talk'] = nowTalk
+        else delete roomEl.dataset['talk']
       }
       cull()
       if (!paused && keys.size) {
@@ -1399,7 +1511,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
     }
     const hint = document.createElement('p')
     hint.className = 'garage__hint'
-    hint.textContent = '반짝이는 물건을 눌러보세요.'
+    hint.textContent = L('반짝이는 물건을 눌러보세요.', 'Tap the things that sparkle.')
     scene.append(hint)
     requestAnimationFrame(() => hint.classList.add('is-in'))
     const beckoning = BECKON.map((id) => roomEl.querySelector<HTMLElement>(`[data-object="${id}"]`)).filter((el): el is HTMLElement => !!el)
@@ -1421,6 +1533,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
       if (paused && !v) faces?.ensure(1)
       paused = v
       scenes?.setPaused(v)
+      dialogue?.setPaused(v)
       if (v) keys.clear()
       scene.classList.toggle('is-paused', v)
     },
@@ -1458,7 +1571,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
       el.dataset['secret'] = state.unlocked ? 'unlocked' : 'locked'
       el.dataset['stars'] = String(state.have)
       el.classList.toggle('is-unlocked', state.unlocked)
-      el.setAttribute('aria-label', state.unlocked ? '비밀문 · 열림' : `비밀문 · 별 ${state.have}/${state.need}`)
+      el.setAttribute('aria-label', state.unlocked ? L('비밀문 · 열림', 'Secret door · open') : L(`비밀문 · 별 ${state.have}/${state.need}`, `Secret door · stars ${state.have}/${state.need}`))
       // The sockets: as many lit as there are stars. A star that is new
       // since the room last looked comes on with a little light of its
       // own; the ones already there simply are.
@@ -1527,6 +1640,8 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
       return crew[0] ?? null
     },
     destroy(): void {
+      carry.destroy()
+      closeCrewMenu()
       for (const one of crew) one.destroy()
       ambient?.destroy()
       broom?.stop()
@@ -1534,6 +1649,7 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
       crew = []
       crowd = null
       scenes = null
+      dialogue = null
       for (const t of timers) clearTimeout(t)
       timers.clear()
       for (const fn of off) fn()

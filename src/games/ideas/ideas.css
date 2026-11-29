@@ -1,0 +1,31 @@
+/* 모모의 아이디어 모으기 — 11-28 fast cut: the laptop battery, the fever meter, the fever board. */
+.ideas__meters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ideas__battery{position:relative;display:flex;align-items:center;margin:0;padding:0}
+.ideas__cells{display:grid;grid-template-columns:repeat(3,16px);gap:3px;padding:4px;border-radius:8px;background:#fffdf8;box-shadow:0 0 0 3px #4b3a3f}
+.ideas__cells i{display:block;height:20px;border-radius:3px;background:#7bd389;transition:background .2s}
+.ideas__nub{width:5px;height:12px;margin-left:3px;border-radius:0 3px 3px 0;background:#4b3a3f}
+.ideas__battery[data-sparks="2"] .ideas__cells i:nth-child(n+3),
+.ideas__battery[data-sparks="1"] .ideas__cells i:nth-child(n+2),
+.ideas__battery[data-sparks="0"] .ideas__cells i{background:#e8e0e4}
+.ideas__battery[data-sparks="2"] .ideas__cells i{background:#ffd23f}
+.ideas__battery[data-sparks="1"] .ideas__cells i:first-child{background:#ff6b7d}
+.ideas__battery[data-sparks="1"] .ideas__cells{box-shadow:0 0 0 3px #d63f5a}
+.ideas__battery.is-drain{animation:ideasDrain .45s ease-out}
+@keyframes ideasDrain{20%{transform:translateX(-4px) scale(1.08)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}to{transform:none}}
+.ideas__miss{margin:0;padding:3px 8px;border-radius:999px;background:#f1ecf6;color:#5d4f73;font-size:.72rem;font-weight:800;white-space:nowrap}
+/* The fever meter: fills with catches in a row, then runs down through the fever. */
+.ideas__charge{position:relative;margin:0;height:22px;border-radius:999px;background:#f3ecf7;box-shadow:inset 0 0 0 2px #e2d5ef;overflow:hidden}
+.ideas__charge-fill{position:absolute;inset:0;transform-origin:left center;transform:scaleX(var(--charge,0));background:linear-gradient(90deg,#ffd6e4,#ff9cc4);transition:transform .12s linear}
+.ideas__charge-text{position:relative;display:block;text-align:center;font-size:.72rem;line-height:22px;font-weight:900;letter-spacing:.06em;color:#6b2a45}
+.ideas__charge.is-fever .ideas__charge-fill{background:linear-gradient(90deg,#ffe27a,#ffb000)}
+.ideas__charge.is-fever .ideas__charge-text{color:#5a3a00}
+.ideas__field.is-fever{background:radial-gradient(circle at 20% 15%,#fff 0 2px,transparent 3px) 0 0/46px 46px,linear-gradient(#fff4c2,#ffd6e7);box-shadow:inset 0 0 0 3px #ffc21f}
+.ideas__field.is-fever-in{animation:ideasFever .5s ease-out}
+.v2g.is-reduced .ideas__field.is-fever{box-shadow:inset 0 0 0 5px #ffb000}
+@keyframes ideasFever{30%{transform:scale(1.02)}to{transform:none}}
+.ideas__combo[data-mult="3"]{background:#ffe27a;color:#5a3a00}
+@media (max-width:560px){
+  .ideas__cells{grid-template-columns:repeat(3,13px)}
+  .ideas__cells i{height:16px}
+}
+@media (max-height:560px){.ideas__charge{height:18px}.ideas__charge-text{line-height:18px}}

@@ -14,13 +14,12 @@
  * the box the base actually occupies; see src/data/alley.ts.
  */
 import {
-  ALLEY_LANDSCAPE,
-  ALLEY_PORTRAIT,
-  ALLEY_ART,
+  alleyPlates,
   PROP_NAMES,
   type AlleyPlate,
   type LayerPlacement,
 } from '@/data/alley'
+import { mountEntranceV2, type EntranceV2Handle } from '@/scenes/entrance2'
 import { motion } from '@/systems/motion'
 import { ticker } from '@/systems/tick'
 import { log } from '@/systems/log'
@@ -50,6 +49,11 @@ export interface AlleyOptions {
    * second time.
    */
   readonly returning?: () => boolean
+  /**
+   * Arrived by the GARAGE menu (/#garage, EUNGARAGE 2.0): straight in, no
+   * door to press and no ceremony. Read once, at mount.
+   */
+  readonly autoEnter?: () => boolean
 }
 
 /**
@@ -89,6 +93,9 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
   if (!scene) return () => undefined
 
   const plateEl = scene.querySelector<HTMLElement>('[data-alley-plate]')
+  // The 2.0 entrance (preview) when boot has asked for it; the alley otherwise.
+  const PLATES = alleyPlates()
+  const v2: EntranceV2Handle | null = plateEl && document.documentElement.dataset['entrance'] === 'v2' ? mountEntranceV2(plateEl) : null
   const baseImg = scene.querySelector<HTMLImageElement>('[data-alley-base]')
   const enterBtn = scene.querySelector<HTMLButtonElement>('[data-alley-enter]')
   const skipBtn = scene.querySelector<HTMLButtonElement>('[data-alley-skip]')
@@ -98,6 +105,7 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
 
   const timers = new Set<ReturnType<typeof setTimeout>>()
   const off: (() => void)[] = []
+  if (v2) off.push(() => v2.destroy())
   let phase: AlleyPhase = 'idle'
 
   const later = (fn: () => void, ms: number): void => {
@@ -124,7 +132,7 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
     const portrait = baseImg?.naturalWidth
       ? baseImg.naturalWidth < baseImg.naturalHeight
       : r.height >= r.width
-    const plate: AlleyPlate = portrait ? ALLEY_PORTRAIT : ALLEY_LANDSCAPE
+    const plate: AlleyPlate = portrait ? PLATES.portrait : PLATES.landscape
     const ratio = plate.base.w / plate.base.h
     const w = Math.max(r.width, r.height * ratio)
     const h = w / ratio
@@ -150,10 +158,10 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
       }
     }
     const shutterEl = scene.querySelector<HTMLElement>('[data-alley-layer="shutter"]')
-    place(shutterEl, plate.shutter, ALLEY_ART.shutter)
-    shutterEl?.style.setProperty('--drum', `${ALLEY_ART.shutter.drum * 100}%`)
-    shutterEl?.style.setProperty('--drum-frac', String(ALLEY_ART.shutter.drum))
-    place(scene.querySelector('[data-alley-layer="sign"]'), plate.sign, ALLEY_ART.sign)
+    place(shutterEl, plate.shutter, PLATES.art.shutter)
+    shutterEl?.style.setProperty('--drum', `${PLATES.art.shutter.drum * 100}%`)
+    shutterEl?.style.setProperty('--drum-frac', String(PLATES.art.shutter.drum))
+    place(scene.querySelector('[data-alley-layer="sign"]'), plate.sign, PLATES.art.sign)
     // Props whose art does not exist yet have a slot but no element; they are
     // skipped rather than stood in for.
     for (const name of PROP_NAMES) {
@@ -177,10 +185,14 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
     const plateTop = (r.height - h) / 2
     const plateLeft = (r.width - w) / 2
     if (enterBtn) enterBtn.style.top = `${plateTop + (h * plate.enterY) / 100}px`
+    // 2.0: the quiet way straight to the games, just under the door's button (src/app/boot.ts adds it).
+    const direct = scene.querySelector<HTMLElement>('[data-alley-direct]')
+    if (direct) direct.style.top = `${plateTop + (h * plate.enterY) / 100 + (enterBtn ? enterBtn.offsetHeight / 2 : 28) + 10}px`
     // The line that says what this is sits just above the button — below it
     // on a tall screen, where the pavement above is the parcels' and the
     // shopping's and the open pavement is under the button.
-    if (taglineEl) taglineEl.style.top = `${plateTop + (h * plate.enterY) / 100 + (portrait ? 40 : -40)}px`
+    if (taglineEl) taglineEl.style.top = `${plateTop + (h * plate.enterY) / 100 + (plate.taglineDy ?? (portrait ? 40 : -40))}px`
+    v2?.layout(plate)
     // The mailbox link lies over the painted mailbox, never smaller than a fingertip.
     if (mailboxEl) {
       const m = plate.mailbox
@@ -293,7 +305,19 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
     }
 
     const quick = beenIn || opts.returning?.() === true
-    const at = quick ? QUICK : BEATS
+    // 2.0: REVEN walks to the shutter and taps it; the knock is that tap, so
+    // every beat waits for it.
+    const lead = v2 ? v2.intro(quick) : 0
+    const base = quick ? QUICK : BEATS
+    const at = Object.fromEntries(Object.entries(base).map(([k, ms]) => [k, ms + lead])) as Record<keyof typeof BEATS, number>
+    if (v2) {
+      // 2.0: MOMO comes to the door and waves before the camera goes in (she
+      // was on screen for a quarter of a second), and the push lands on the
+      // room seen through the doorway rather than on a plain wall.
+      at.push = at.peek + (quick ? 560 : 1050)
+      // In before the wash is all the way up, so there is never a blank frame.
+      at.inside = at.push + (quick ? 480 : 600)
+    }
     scene.classList.toggle('alley--quick', quick)
     // The way out of the sequence, for anybody who has seen it.
     if (skipBtn) {
@@ -303,9 +327,10 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
 
     const beat = (cls: string, name: keyof typeof BEATS): void => later(() => {
       scene.classList.add(cls)
+      if (name === 'peek') v2?.peek()
       opts.onBeat?.(name)
     }, at[name])
-    if (!quick) {
+    if (!quick || lead) {
       beat('alley--bump', 'bump')
       beat('alley--flicker', 'flicker')
       beat('alley--hesitate', 'hesitate')
@@ -333,6 +358,7 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
     timers.clear()
     scene.classList.remove('alley--hesitate')
     scene.classList.add('alley--rise', 'alley--light', 'alley--push')
+    v2?.skip()
     opts.onBeat?.('skip')
     finishWhenReady()
   }
@@ -365,6 +391,10 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
     }
   }
   scene.addEventListener('pointerdown', onScenePointer)
+  if (opts.autoEnter?.() === true) {
+    enter()
+    skip()
+  }
   document.addEventListener('keydown', onSceneKey)
   off.push(() => {
     scene.removeEventListener('pointerdown', onScenePointer)

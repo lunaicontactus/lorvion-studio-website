@@ -8,8 +8,10 @@
  * drift apart. The works have their own pages (src/ui/works.ts).
  */
 import { studioHtml } from '@/render/pages'
+import { isEn } from '@/systems/i18n'
 
 export function mountFallback(root: ParentNode = document): void {
   const studioHost = root.querySelector<HTMLElement>('[data-fallback-studio]')
-  if (studioHost && !studioHost.hasAttribute('data-prerendered')) studioHost.innerHTML = studioHtml()
+  // The build writes Korean; English is built again here.
+  if (studioHost && (!studioHost.hasAttribute('data-prerendered') || isEn)) studioHost.innerHTML = studioHtml()
 }

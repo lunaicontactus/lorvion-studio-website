@@ -15,6 +15,7 @@
  */
 import type { PropDef } from '@/data/props'
 import type { SceneLayout, ScenePlace } from '@/scenes/scene'
+import { L } from '@/systems/i18n'
 
 const ART = '/assets/images/playground'
 
@@ -49,24 +50,24 @@ export interface PlaygroundLayout extends SceneLayout {
 }
 
 const PLACES_LANDSCAPE: readonly Place[] = [
-  { id: 'poko-office', label: 'POKO 사무실', caption: 'POKO 사무실 · 요미의 과자 몰래 먹기', rect: { x: 110, y: 110, w: 360, h: 290 }, game: 'mugunghwa' },
-  { id: 'snack-stall', label: '간식 노점', caption: '간식 노점 · 야식 심부름', rect: { x: 610, y: 205, w: 380, h: 175 }, game: 'snack' },
-  { id: 'parcel-office', label: '택배 사무소', caption: '택배 사무소 · 모모의 택배 배달', rect: { x: 1250, y: 160, w: 400, h: 250 }, game: 'parcel' },
-  { id: 'signpost', label: '이정표', caption: '이정표', rect: { x: 415, y: 615, w: 90, h: 110 } },
+  { id: 'poko-office', label: L('POKO 사무실', 'POKO’s office'), caption: L('POKO 사무실 · 요미의 과자 몰래 먹기', 'POKO’s office · YOMI’s sneaky snack'), rect: { x: 110, y: 110, w: 360, h: 290 }, game: 'mugunghwa' },
+  { id: 'snack-stall', label: L('간식 노점', 'Snack stall'), caption: L('간식 노점 · 야식 심부름', 'Snack stall · the late-night errand'), rect: { x: 610, y: 205, w: 380, h: 175 }, game: 'snack' },
+  { id: 'parcel-office', label: L('택배 사무소', 'Parcel office'), caption: L('택배 사무소 · 모모의 택배 배달', 'Parcel office · MOMO’s parcel delivery'), rect: { x: 1250, y: 160, w: 400, h: 250 }, game: 'parcel' },
+  { id: 'signpost', label: L('이정표', 'Signpost'), caption: L('이정표', 'Signpost'), rect: { x: 415, y: 615, w: 90, h: 110 } },
   // The hit area takes in the toolbox and the notice beside the door, which
   // is fine for a finger. What comes forward under it, what the camera
   // centres on and what the way home zooms into is the door itself: the two
   // leaves, beam to threshold — not the transom, the lamp, the posts or the
   // floor (measured off the plate at 3x, after PHASE F).
-  { id: 'garage-door', label: '차고로 돌아가기', caption: '차고 문 · 돌아가기', rect: { x: 700, y: 540, w: 330, h: 220 }, visual: { x: 710, y: 598, w: 213, h: 152 } },
+  { id: 'garage-door', label: L('차고로 돌아가기', 'Back to the garage'), caption: L('차고 문 · 돌아가기', 'Garage door · go back'), rect: { x: 700, y: 540, w: 330, h: 220 }, visual: { x: 710, y: 598, w: 213, h: 152 } },
 ]
 
 const PLACES_PORTRAIT: readonly Place[] = [
-  { id: 'poko-office', label: 'POKO 사무실', caption: 'POKO 사무실 · 요미의 과자 몰래 먹기', rect: { x: 105, y: 205, w: 305, h: 215 }, game: 'mugunghwa' },
-  { id: 'snack-stall', label: '간식 노점', caption: '간식 노점 · 야식 심부름', rect: { x: 235, y: 565, w: 360, h: 165 }, game: 'snack' },
-  { id: 'parcel-office', label: '택배 사무소', caption: '택배 사무소 · 모모의 택배 배달', rect: { x: 700, y: 445, w: 240, h: 195 }, game: 'parcel' },
-  { id: 'signpost', label: '이정표', caption: '이정표', rect: { x: 100, y: 1120, w: 90, h: 105 } },
-  { id: 'garage-door', label: '차고로 돌아가기', caption: '차고 문 · 돌아가기', rect: { x: 345, y: 1030, w: 270, h: 240 }, visual: { x: 364, y: 1108, w: 201, h: 137 } },
+  { id: 'poko-office', label: L('POKO 사무실', 'POKO’s office'), caption: L('POKO 사무실 · 요미의 과자 몰래 먹기', 'POKO’s office · YOMI’s sneaky snack'), rect: { x: 105, y: 205, w: 305, h: 215 }, game: 'mugunghwa' },
+  { id: 'snack-stall', label: L('간식 노점', 'Snack stall'), caption: L('간식 노점 · 야식 심부름', 'Snack stall · the late-night errand'), rect: { x: 235, y: 565, w: 360, h: 165 }, game: 'snack' },
+  { id: 'parcel-office', label: L('택배 사무소', 'Parcel office'), caption: L('택배 사무소 · 모모의 택배 배달', 'Parcel office · MOMO’s parcel delivery'), rect: { x: 700, y: 445, w: 240, h: 195 }, game: 'parcel' },
+  { id: 'signpost', label: L('이정표', 'Signpost'), caption: L('이정표', 'Signpost'), rect: { x: 100, y: 1120, w: 90, h: 105 } },
+  { id: 'garage-door', label: L('차고로 돌아가기', 'Back to the garage'), caption: L('차고 문 · 돌아가기', 'Garage door · go back'), rect: { x: 345, y: 1030, w: 270, h: 240 }, visual: { x: 364, y: 1108, w: 201, h: 137 } },
 ]
 
 export const PLAYGROUND_LANDSCAPE: PlaygroundLayout = {
@@ -143,7 +144,7 @@ export const PLACE_PROPS: Readonly<Partial<Record<PlaceId, PropDef>>> = {
 
 /** The signpost's three arms, for the reader: where each points. */
 export const SIGNPOST_ARMS: readonly { readonly place: PlaceId; readonly text: string }[] = [
-  { place: 'poko-office', text: 'POKO 사무실' },
-  { place: 'snack-stall', text: '간식 노점' },
-  { place: 'parcel-office', text: '택배 사무소' },
+  { place: 'poko-office', text: L('POKO 사무실', 'POKO’s office') },
+  { place: 'snack-stall', text: L('간식 노점', 'Snack stall') },
+  { place: 'parcel-office', text: L('택배 사무소', 'Parcel office') },
 ]

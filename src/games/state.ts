@@ -30,10 +30,11 @@ export const TRANSITIONS: Readonly<Record<GameState, readonly GameState[]>> = {
   // during "3, 2, 1" — so it pauses rather than ploughing on.
   COUNTDOWN: ['PLAYING', 'PAUSED', 'CLOSED'],
   PLAYING: ['PAUSED', 'RESULT', 'CLOSED'],
-  // Out of a pause: back to the round, or away. Not straight to a result:
-  // giving up is leaving, and a score for a round that was not played is a
-  // score nobody earned.
-  PAUSED: ['PLAYING', 'CLOSED'],
+  // Out of a pause: back to the round, or away, or the round again from the
+  // top (EUNGARAGE 2.0: 처음부터). Not straight to a result: giving up is
+  // leaving, and a score for a round that was not played is a score nobody
+  // earned — starting over records nothing either.
+  PAUSED: ['PLAYING', 'COUNTDOWN', 'CLOSED'],
   RESULT: ['COUNTDOWN', 'CLOSED'],
 }
 

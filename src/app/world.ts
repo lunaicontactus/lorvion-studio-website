@@ -10,6 +10,7 @@
  * now". Adding a thing is a registry entry plus a case in `interfaceFor`; no
  * object gets its own listeners scattered through the file.
  */
+import { readSettings } from '@/systems/settings'
 import { mountAlley } from '@/scenes/alley'
 import { mountGarage, type GarageHandle } from '@/scenes/garage'
 import { mountPlayground, type PlaygroundHandle } from '@/scenes/playground'
@@ -19,8 +20,9 @@ import { ARCHIVE_PROPS, type ArchivePlace } from '@/data/archive'
 import { SECRET_GAMES, acknowledge, secretState, starsAmong } from '@/systems/secret'
 import { allProgress } from '@/games/scores'
 import { GameRunner } from '@/games/runner'
-import { gameById } from '@/games/registry'
-import { Panels } from '@/ui/panels'
+import { ARCADE_GAMES, gameById, isArcadeGame } from '@/games/registry'
+import { L } from '@/systems/i18n'
+import type { Panels, PanelHost } from '@/ui/panels'
 import { PixelWipe } from '@/ui/pixelWipe'
 import type { GameDef } from '@/games/types'
 import { Interaction } from '@/systems/interaction'
@@ -32,6 +34,7 @@ import { log } from '@/systems/log'
 import { save } from '@/systems/storage'
 import { loadImage } from '@/systems/assets'
 import type { WorldObject } from '@/types/world'
+import { isV2 } from '@/systems/edition'
 
 /** What each thing sounds like when it answers a touch. */
 const REACT_SFX: Readonly<Record<string, { readonly name: string; readonly volume: number }>> = {
@@ -52,6 +55,8 @@ const REACT_SFX: Readonly<Record<string, { readonly name: string; readonly volum
 
 /** Which nav link stands for which thing in the room. */
 const NAV_TARGETS: Readonly<Record<string, string>> = {
+  // GAMES is the 2.0 name of WORKS (the same page): in the room, the PC.
+  games: 'pc',
   works: 'pc',
   // STUDIO keeps its own page: the workbench is work in progress now, not
   // the studio's introduction. CONTACT is its own page too (SITE UPGRADE
@@ -60,6 +65,16 @@ const NAV_TARGETS: Readonly<Record<string, string>> = {
 }
 
 export function mountWorld(): () => void {
+  // Lines the studio wrote on the admin page join the crew's general ones.
+  void import('@/systems/backend').then(async ({ backend }) => {
+    if (!backend.configured) return
+    const [c, lines] = await Promise.all([import('@/systems/content'), import('@/data/crewLines')])
+    const rows = await c.fetchCharacterLines()
+    const by = new Map<string, { ko: string; en: string }[]>()
+    for (const r of rows) by.set(r.character_id, [...(by.get(r.character_id) ?? []), { ko: r.line_ko, en: r.line_en ?? r.line_ko }])
+    for (const [id, l] of by) lines.addStudioLines(id, l)
+  }).catch(() => { /* the line book as built */ })
+
   const alleyEl = document.querySelector<HTMLElement>('[data-alley]')
   const garageEl = document.querySelector<HTMLElement>('[data-garage]')
   const panelRoot = document.querySelector<HTMLElement>('[data-panel-root]')
@@ -110,7 +125,7 @@ export function mountWorld(): () => void {
     timers.add(t)
   }
 
-  const panels = new Panels(panelRoot, {
+  const panelHost: PanelHost = {
     onClose: () => {
       if (outside) closePlace()
       else if (inArchive) closeArchivePlace()
@@ -129,7 +144,30 @@ export function mountWorld(): () => void {
     // Where the thing is on screen, so its cut-out can grow out of it —
     // in the room, or outside.
     rectOf: (id) => (outside ? playground?.screenRectOf(id) : inArchive ? archive?.screenRectOf(id) : garage?.screenRectOf(id)) ?? null,
+  }
+  /**
+   * The panels a thing in the room opens are their own chunk (PHASE K
+   * budgets): fetched while the visitor is still looking round — a moment
+   * after the room is up — so the first touch finds them already here.
+   * Until then nothing is open, and a touch waits for them.
+   */
+  let realPanels: Panels | null = null
+  let panelsLoading: Promise<Panels> | null = null
+  const loadPanels = (): Promise<Panels> =>
+    (panelsLoading ??= import('@/ui/panels').then((m) => (realPanels = new m.Panels(panelRoot, panelHost))))
+  const panels = new Proxy({} as Panels, {
+    get(_t, key) {
+      if (realPanels) {
+        const v: unknown = Reflect.get(realPanels, key, realPanels)
+        return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(realPanels) : v
+      }
+      if (key === 'isOpen') return false
+      if (key === 'stepBack') return () => false
+      if (key === 'close') return () => undefined
+      return (...args: unknown[]) => { void loadPanels().then((p) => (p as unknown as Record<string, (...a: unknown[]) => unknown>)[key as string]!(...args)) }
+    },
   })
+  later(() => void loadPanels(), 1200)
   const gameRoot = document.querySelector<HTMLElement>('[data-game-root]')!
   /** The games that had a star when the last game opened. */
   let starredBefore = new Set<string>()
@@ -139,7 +177,9 @@ export function mountWorld(): () => void {
   const wait = (ms: number): Promise<void> => new Promise((resolve) => later(resolve, ms))
   const games = new GameRunner(gameRoot, {
     // Leaving a game goes back to wherever it was entered from.
-    exitLabel: () => (outside ? '놀이터로' : '차고로'),
+    exitLabel: () => (outside ? L('놀이터로', 'To the playground') : L('차고로', 'To the garage')),
+    // The arcade machine's menu is over the room: the room holds still under it.
+    onPickerChange: (open) => garage?.setPaused(open || outside || inArchive),
     leave: (close) => wipe.cover('', 420).then(() => {
       close()
       return wait(motion.reduced ? 0 : 160)
@@ -159,6 +199,11 @@ export function mountWorld(): () => void {
         audio.unloop('playground', motion.reduced ? 0 : 500)
         if (track) audio.playWorld(track, 0.24, motion.reduced ? 0 : 900, 'game')
         else audio.stopWorld(motion.reduced ? 0 : 400)
+      } else if (!outside) {
+        // An arcade game, played in the garage (EUNGARAGE 2.0): the room's
+        // own music again — a game with a song of its own stepped it out.
+        audio.stopWorld(motion.reduced ? 0 : 300)
+        if (!inArchive) audio.enterRoom(motion.reduced ? null : { music: 900, after: 200 })
       } else {
         audio.playWorld(PLAYGROUND_MUSIC, 0.3, motion.reduced ? 0 : 1200, 'playground')
         audio.loop('playground', LOOPS.playground, 0.3, motion.reduced ? 0 : 1600)
@@ -185,6 +230,10 @@ export function mountWorld(): () => void {
     const action = obj.action
     if (action.kind === 'exit') {
       leaveGarage()
+      return
+    }
+    if (action.kind === 'link') {
+      location.href = action.href
       return
     }
     if (action.kind === 'project') {
@@ -218,6 +267,15 @@ export function mountWorld(): () => void {
         break
       case 'shelf':
         panels.openShelf()
+        break
+      case 'arcade':
+        // The arcade machine (EUNGARAGE 2.0): its games as cartridges, over
+        // the room. The room lets go of the thing first, so the menu is the
+        // only thing open.
+        later(() => {
+          interaction.dismiss({ instant: true })
+          games.pick(ARCADE_GAMES)
+        }, motion.reduced ? 0 : 280)
         break
       case 'archive':
         // The door in the bookcase, open: the archive is on the other side
@@ -388,6 +446,7 @@ export function mountWorld(): () => void {
     if (opts.then) setTimeout(opts.then, 60)
   }
 
+  let welcomed = false
   const leaveGarage = (): void => {
     interaction.dismiss({ instant: true })
     garageEl.hidden = true
@@ -395,8 +454,8 @@ export function mountWorld(): () => void {
     inside = false
     alleyEl?.classList.remove('alley--inside', 'alley--push')
     audio.leaveRoom()
-    // Out the way it came in: the shutter.
-    audio.play('shutter_open', 0.26)
+    // Out the way it came in: the shutter, coming down behind you.
+    audio.play('shutter_close', 0.3)
   }
 
   // ── Outside: the crossing, the places, the way back ──────────────────────
@@ -868,6 +927,27 @@ export function mountWorld(): () => void {
   // The top nav and the room are the same site: WORKS is the PC.
   for (const link of document.querySelectorAll<HTMLAnchorElement>('.nav-links a')) {
     const key = (link.textContent ?? '').trim().toLowerCase()
+    if (key === 'garage') {
+      // GARAGE (/#garage) on the page that is the garage: walk in from the
+      // alley, or, already inside, put down whatever is open. Without this the
+      // click only changed the hash and nothing happened.
+      const onGarage = (e: MouseEvent): void => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+        e.preventDefault()
+        if (!inside) {
+          enterGarage()
+          return
+        }
+        if (interaction.state === 'OBJECT_OPEN' || interaction.state === 'OBJECT_FOCUSING') {
+          panels.stepBack()
+          popOpen()
+          interaction.dismiss()
+        }
+      }
+      link.addEventListener('click', onGarage)
+      off.push(() => link.removeEventListener('click', onGarage))
+      continue
+    }
     const target = NAV_TARGETS[key]
     if (!target) continue // STUDIO and SUPPORT keep their own pages.
     const onClick = (e: MouseEvent): void => {
@@ -877,6 +957,16 @@ export function mountWorld(): () => void {
     }
     link.addEventListener('click', onClick)
     off.push(() => link.removeEventListener('click', onClick))
+  }
+
+  // ── EUNGARAGE 2.0 minihompy — preview only (?minihompy=on) ────────────────
+  // Its own chunk; without the flag nothing of it is fetched.
+  if (document.documentElement.dataset['minihompy'] === 'on') {
+    let live = true
+    off.push(() => { live = false })
+    void import('@/ui/minihompy').then(({ mountMinihompy }) => {
+      if (live) off.push(mountMinihompy({ openThing: (id) => goTo(id) }))
+    }).catch(() => { /* the room is whole without it */ })
   }
 
   // ── The room, fetched before it is asked for ─────────────────────────────
@@ -917,7 +1007,8 @@ export function mountWorld(): () => void {
     mountAlley(document, {
       // Somebody who has been here before gets the short door. Read at
       // ENTER: the count is written at boot (registerVisit), once a session.
-      returning: () => save.data.visitCount > 1,
+      returning: () => save.data.visitCount > 1 || readSettings().intro === 'short',
+      autoEnter: () => location.hash === '#garage',
       ready: roomReady,
       // The sound is on the picture (PHASE 7): the shutter as it goes up,
       // the room's air as its light comes on, its song under that a moment
@@ -938,12 +1029,16 @@ export function mountWorld(): () => void {
         }
       },
       onEntered: () => {
+        // A small chime as the room opens up — once per visit, not on every return.
+        if (!welcomed) { welcomed = true; audio.play('welcome_chime', 0.32) }
         enterGarage()
         // Someone arrived on /#pc: open it once the room is up. Or on
         // /#playground: through the door, without the ceremony.
         const wanted = location.hash.replace('#', '')
-        if (wanted === 'playground') setTimeout(() => goOutside({ fromHistory: true, instant: true }), 300)
-        else if (wanted === 'archive') setTimeout(() => goArchive({ fromHistory: true, instant: true }), 300)
+        // 2.0 (11-28) has no way out to the first edition's playground or its secret
+        // storage — not by the doors (they are just the painted room now) and not by an old link.
+        if (wanted === 'playground' && !isV2()) setTimeout(() => goOutside({ fromHistory: true, instant: true }), 300)
+        else if (wanted === 'archive' && !isV2()) setTimeout(() => goArchive({ fromHistory: true, instant: true }), 300)
         else if (wanted && objectById(wanted)) setTimeout(() => goTo(wanted, { fromHistory: true }), 240)
         // And /?play=<id> opens a game straight away. It is how the shell is
         // walked end to end in a test, and until the Dokkaebi Playground is
@@ -951,7 +1046,19 @@ export function mountWorld(): () => void {
         // on the PC, which holds the real works only.
         const play = new URLSearchParams(location.search).get('play')
         const def = play ? gameById(play) : undefined
-        if (def) {
+        if (wanted === 'arcade' && !def && !objectById('arcade')) setTimeout(() => games.pick(ARCADE_GAMES), 300)
+        if (def && isArcadeGame(def.id)) {
+          // The arcade's games are played in the garage (EUNGARAGE 2.0): no
+          // trip outside, and leaving one is the room again.
+          const open = (): void => {
+            if (inside && !crossing) games.open(def)
+            else setTimeout(open, 80)
+          }
+          setTimeout(open, 300)
+        } else if (def && isV2()) {
+          // One of the first edition's three playground games: 2.0 offers the arcade's seven instead.
+          setTimeout(() => games.pick(ARCADE_GAMES), 300)
+        } else if (def) {
           // The games live outside (WORLD 2.1): out first, without the
           // ceremony, then straight into the game.
           setTimeout(() => goOutside({ fromHistory: true, instant: true }), 200)

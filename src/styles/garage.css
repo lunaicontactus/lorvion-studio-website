@@ -456,7 +456,14 @@
   /* Soft and faint: a toy on a table, not a figure under a lamp. */
   background:radial-gradient(closest-side,rgba(60,40,26,.17),rgba(60,40,26,0));
   pointer-events:none;
+  transition:scale 300ms ease,opacity 300ms ease;
 }
+/* The mochi (2.0): a firmer contact, so a soft round body sits on the boards
+   instead of hovering over them. */
+:root[data-crew-art="mochi"] .npc__shadow{background:radial-gradient(closest-side,rgba(74,44,40,.30) 0,rgba(74,44,40,.16) 55%,rgba(74,44,40,0))}
+/* Picked up: the shadow stays on the floor and shrinks while the body is in
+   the air (the lift is an animation on the art). */
+.npc.is-held .npc__shadow{scale:.62;opacity:.55}
 
 @media (prefers-reduced-motion:reduce){
   .garage__light,.garage__star{transition:none}
@@ -513,6 +520,44 @@
   75%{translate:0 0;scale:1.03 .96}
   100%{translate:0 0;scale:1 1}
 }
+/* EUNGARAGE 2.0: petted (pressed down, springs back) and picked up (lifted
+   where it stands, swinging a little, then set down flat and springing up). */
+.npc__art.is-pet{animation:npc-pet 1400ms cubic-bezier(.3,.8,.4,1)}
+@keyframes npc-pet{
+  0%{scale:1 1}
+  18%{scale:1.07 .9}
+  36%{scale:.98 1.03}
+  54%{scale:1.05 .93}
+  74%{scale:.99 1.01}
+  100%{scale:1 1}
+}
+.npc.is-held{z-index:760}
+.npc__art.is-lifted{animation:npc-lift 2100ms ease-in-out forwards}
+@keyframes npc-lift{
+  0%{translate:0 0;scale:1.04 .94;rotate:0deg}
+  14%{translate:0 calc(-46px / var(--scale,1));scale:.94 1.08;rotate:0deg}
+  32%{translate:0 calc(-52px / var(--scale,1));scale:.97 1.04;rotate:-5deg}
+  52%{translate:0 calc(-50px / var(--scale,1));scale:.97 1.04;rotate:5deg}
+  72%{translate:0 calc(-52px / var(--scale,1));scale:.97 1.04;rotate:-3deg}
+  100%{translate:0 calc(-48px / var(--scale,1));scale:.96 1.05;rotate:0deg}
+}
+.npc__art.is-landing{animation:npc-land 520ms cubic-bezier(.3,.9,.4,1)}
+/* Carried (2.0): up in the air, legs dangling, swaying a little; the shadow
+   stays on the floor under it and shows where it will land — red where it
+   may not. */
+.npc.is-carried{z-index:780;cursor:grabbing}
+.npc__art.is-carried{translate:0 calc(-50px / var(--scale,1));animation:npc-carry 1.4s ease-in-out infinite}
+@keyframes npc-carry{0%,100%{rotate:-4deg;scale:.96 1.05}50%{rotate:4deg;scale:.98 1.03}}
+.npc.is-carried .npc__shadow{scale:.7;opacity:.75;box-shadow:0 0 0 calc(3px / var(--scale,1)) rgba(120,200,150,.85)}
+.npc.is-bad-drop .npc__shadow{box-shadow:0 0 0 calc(3px / var(--scale,1)) rgba(230,70,90,.9);background:radial-gradient(closest-side,rgba(230,70,90,.35),rgba(230,70,90,0))}
+.carry-hint{position:absolute;left:50%;bottom:14px;z-index:900;transform:translateX(-50%);margin:0;padding:8px 16px;border-radius:999px;background:rgba(255,253,248,.95);color:#4b3a3f;
+  font:800 13px/1.3 ui-rounded,system-ui,sans-serif;box-shadow:0 0 0 2px #f2b9cc,0 6px 16px rgba(75,58,63,.2);pointer-events:none;white-space:nowrap}
+@keyframes npc-land{
+  0%{translate:0 calc(-48px / var(--scale,1));scale:.96 1.05}
+  45%{translate:0 0;scale:1.1 .86}
+  75%{translate:0 0;scale:.97 1.04}
+  100%{translate:0 0;scale:1 1}
+}
 /* Sparks over the head when the visitor touches one. Sized against the
    camera like the bubbles. */
 .npc__spark{
@@ -557,6 +602,7 @@
 
 @media (prefers-reduced-motion:reduce){
   .npc__art.is-tilt,.npc__art.is-sway,.npc__art.is-hop,.npc__art.is-turn,
+  .npc__art.is-pet,.npc__art.is-lifted,.npc__art.is-landing,.npc__art.is-carried,
   .npc[data-state="WORK"] .npc__art,.npc[data-state="SIT"] .npc__art,
   .npc__spark,.garage__gear{animation:none}
   .npc__spark{display:none}
@@ -724,3 +770,59 @@
   .thing--secret-door.is-unlocking .thing__self{animation:none}
   .thing__star.is-lighting{animation:none}
 }
+
+/* EUNGARAGE 2.0 — the menu beside a touched character (src/ui/crewMenu.ts).
+   Fixed to the viewport, above the room; pink sticker card. */
+.crew-menu{
+  position:fixed;z-index:900;
+  min-width:220px;max-width:min(360px,calc(100vw - 16px));
+  padding:10px 10px 8px;border-radius:18px;
+  background:#fff9fc;color:#3a2440;
+  border:2px solid #ff91c8;
+  box-shadow:0 8px 24px rgba(52,36,71,.28),0 0 0 4px rgba(255,198,224,.55);
+  font:600 14px/1.3 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  animation:crew-menu-in 180ms cubic-bezier(.3,.9,.4,1);
+}
+@keyframes crew-menu-in{from{opacity:0;translate:0 6px;scale:.96}to{opacity:1;translate:0 0;scale:1}}
+.crew-menu__name{margin:0 4px 8px;font-size:13px;color:#6b4a73}
+.crew-menu__name b{font-size:15px;color:#3a2440;margin-right:4px}
+.crew-menu__row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.crew-menu__row>*{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;padding:6px 10px;border-radius:12px;
+  border:1.5px solid #ffc6e0;background:#fff;color:#3a2440;
+  font:inherit;text-decoration:none;cursor:pointer;
+}
+.crew-menu__row>*:hover{background:#ffe8f3}
+.crew-menu__row>*:focus-visible{outline:3px solid #ff91c8;outline-offset:2px}
+.crew-menu__row>*.is-done{background:#ffc6e0}
+.crew-menu__row>*.is-refused{opacity:.55}
+@media (prefers-reduced-motion:reduce){.crew-menu{animation:none}}
+
+/* ── the painted pastel garage (room-v2, 11-26) ──────────────────────────
+   Key art as a cream print with a pink edge and a ribbon pin, its name on a
+   small rounded label; the secret door's star plank in the room's own cream
+   and pink instead of the first room's dark wood. */
+.print--pastel{
+  background:#fffaf3;border-radius:4px;
+  box-shadow:0 0 0 2px #f6c3d4, 0 3px 8px rgba(150,90,110,.28);
+}
+.print--pastel::before{
+  content:"";position:absolute;left:50%;top:-7%;width:22%;aspect-ratio:2;transform:translateX(-50%);
+  background:radial-gradient(circle at 30% 50%,#f39ab8 0 34%,transparent 36%),radial-gradient(circle at 70% 50%,#f39ab8 0 34%,transparent 36%),radial-gradient(circle,#e6779e 0 22%,transparent 24%);
+  filter:drop-shadow(0 1px 1px rgba(150,70,100,.35));
+}
+.print--pastel .print__memo{
+  left:50%;bottom:-13%;transform:translateX(-50%) rotate(-2deg);
+  padding:.3em .65em;border-radius:999px;
+  background:#fff;color:#a3305f;
+  font-family:"SF Pro Rounded",ui-rounded,"Apple SD Gothic Neo",system-ui,sans-serif;letter-spacing:.04em;
+  box-shadow:0 0 0 1.5px #f6c3d4,0 1px 3px rgba(150,90,110,.25);
+}
+.thing:hover .print--pastel,.thing:focus-visible .print--pastel{box-shadow:0 0 0 2px #ec6f9e, 0 6px 14px rgba(150,90,110,.35)}
+[data-room-art="room-v2"] .thing__stars{
+  background:linear-gradient(180deg,#fff6ee,#f8dfe6);
+  box-shadow:0 0 0 1.5px #f1bccd, 0 1px 3px rgba(150,90,110,.25);
+  border-radius:999px;
+}
+[data-room-art="room-v2"] .thing__star{background:#ecc9d4;box-shadow:inset 0 1px 1px rgba(150,90,110,.35)}

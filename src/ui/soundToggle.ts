@@ -5,6 +5,7 @@
  * place a context is ever created.
  */
 import { sound } from '@/systems/sound'
+import { L } from '@/systems/i18n'
 
 export function mountSoundToggle(root: ParentNode = document): () => void {
   const btn = root.querySelector<HTMLButtonElement>('[data-sound-toggle]')
@@ -13,7 +14,7 @@ export function mountSoundToggle(root: ParentNode = document): () => void {
   const paint = (on: boolean): void => {
     btn.setAttribute('aria-pressed', String(on))
     btn.dataset['state'] = on ? 'on' : 'off'
-    btn.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기')
+    btn.setAttribute('aria-label', on ? L('소리 끄기', 'Turn sound off') : L('소리 켜기', 'Turn sound on'))
   }
   paint(sound.enabled)
 

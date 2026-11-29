@@ -3,6 +3,8 @@
 .vite/
 Thumbs.db
 dist/
+dist-v2/
+dist-v2-live/
 e2e/shots/
 node_modules/
 playwright-report/
@@ -20,3 +22,25 @@ test-results/
 assets/models/dokkaebi/source/*.glb
 assets/models/dokkaebi/source/*_base_color.png
 scripts/_*.mjs
+
+# The local Supabase stand-in (npm run db:local): its database, admin list and codes.
+supabase/.local/
+
+# Any mode-specific local env (.env.production.local, .env.v2.local …)
+.env.*.local
+
+# Raw ElevenLabs output (large); the applied finals live in public/
+assets/brand-v2/generated/
+
+# ElevenLabs raw sound sources (paid; copies in ~/Developer/eungarage-backups/sfx-src-1126) and finish temp files
+assets/sfx-src/*.pcm
+assets/sfx-src/*.wav
+
+# The user's full-size pictures (11-27): kept outside git (copies in ~/Desktop/EUNGARAGE_사용자제작_1127 and ~/Developer/eungarage-backups/user-art-1127); the site uses the web copies in public/assets/images/crew-art
+assets/user-1127/
+dist-review/
+assets/works-ref/
+
+# 11-28 official pictures: full-size masters and references stay out of git (backed up in ~/Developer/eungarage-backups/art-1128 and the final folder)
+assets/brand-v2/final/
+assets/brand-v2/ref/

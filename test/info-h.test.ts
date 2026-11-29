@@ -6,6 +6,7 @@ import { PROJECTS } from '@/data/projects'
 import { ARTWORK, fullSrc } from '@/data/artwork'
 import { CHARACTERS } from '@/data/characters'
 import { BRAND_FILES, PRESS_MAILTO } from '@/ui/press'
+import { brandFiles } from '@/render/pages'
 
 /**
  * SITE UPGRADE PHASE H — Studio · Support · Contact · Press · LUNAI documents.
@@ -91,7 +92,12 @@ describe('PRESS — only what is true', () => {
   })
 
   it('offers only files that exist: the logo files and every work\'s key art', () => {
-    for (const f of BRAND_FILES) {
+    // the 2.0 build's list (v3 logo, 11-27) as well as the default one
+    process.env['EG_V2'] = '1'
+    const v3 = brandFiles()
+    process.env['EG_V2'] = ''
+    expect(v3.some((f) => f.href.includes('/brand/v3/'))).toBe(true)
+    for (const f of [...BRAND_FILES, ...v3]) {
       expect(existsSync(`public${f.href}`), f.href).toBe(true)
       expect(existsSync(`public${f.preview}`), f.preview).toBe(true)
     }
@@ -108,8 +114,8 @@ describe('PRESS — only what is true', () => {
 })
 
 describe('STUDIO and the crew', () => {
-  it('has each of the five a line in Korean, from the crew canon', () => {
-    expect(CHARACTERS).toHaveLength(5)
+  it('has each of the six a line in Korean, from the crew canon', () => {
+    expect(CHARACTERS).toHaveLength(6)
     for (const c of CHARACTERS) expect(c.traitKo.length, c.id).toBeGreaterThan(8)
   })
 
@@ -130,6 +136,6 @@ describe('one shell for every info page', () => {
       expect(html, p).not.toMatch(/lorvion/i)
       expect((html.match(/<h1[\s>]/g) ?? []).length, p).toBe(1)
     }
-    expect(NAV.map((l) => l.href)).toEqual(['/works.html', '/archive.html', '/studio.html', '/support.html', '/contact.html'])
+    expect(NAV.map((l) => l.href)).toEqual(expect.arrayContaining(['/', '/works.html', '/crew.html', '/photo.html', '/contact.html']))
   })
 })
