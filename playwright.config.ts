@@ -18,9 +18,10 @@ export default defineConfig({
   use: {
     // Point the same suite at a deployed origin with E2E_ORIGIN.
     baseURL: process.env['E2E_ORIGIN'] ?? 'http://localhost:4173',
-    // 11-29: a failure leaves its trace and its last screen (test-results/, uploaded by CI), so a
-    // freeze on the runner can be seen afterwards instead of guessed at. Passing runs keep nothing.
-    trace: 'retain-on-failure',
+    // 11-29: a failure leaves its last screen (test-results/, uploaded by CI), so a freeze on the
+    // runner can be seen afterwards. No trace: recording one for every test slows WebKit enough to
+    // break the timing tests (first-paint, 4 of 5 with it, 5 of 5 passing without).
+    trace: 'off',
     screenshot: 'only-on-failure',
   },
   webServer: [
