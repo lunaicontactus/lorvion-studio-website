@@ -204,9 +204,9 @@ export function mountAdmin(): (() => void) | undefined {
         <h2>${L('관리자 로그인', 'Admin sign-in')}</h2>
         <label>${L('관리자 이메일', 'Admin e-mail')} <input type="email" name="email" required autocomplete="email"></label>
         <button type="submit" class="adm-primary" data-step="send">${L('로그인 메일 받기', 'E-mail me a sign-in')}</button>
-        <label hidden data-code>${L('메일로 받은 숫자 코드', 'The code from the e-mail')} <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
+        ${backend.local ? `<label hidden data-code>${L('메일로 받은 숫자 코드', 'The code from the e-mail')} <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
         <button type="submit" class="adm-primary" hidden data-step="verify">${L('로그인', 'Sign in')}</button>
-        ${backend.local ? `<p class="adm-hint">${L('로컬 서버: 코드는 npm run db:local 터미널과 supabase/.local/last-code.txt 에 있어요.', 'Local server: the code is printed by npm run db:local and in supabase/.local/last-code.txt.')}</p>` : ''}
+        <p class="adm-hint">${L('로컬 서버: 코드는 npm run db:local 터미널과 supabase/.local/last-code.txt 에 있어요.', 'Local server: the code is printed by npm run db:local and in supabase/.local/last-code.txt.')}</p>` : ''}
         <p data-adm-status role="status" aria-live="polite"></p>
       </form>`
     if (note) say(note, true)
@@ -219,7 +219,7 @@ export function mountAdmin(): (() => void) | undefined {
       try {
         if (!sent && !backend.local) {
           // 11-29: the real mail has no code — only a "Sign in" button that opens this page signed in.
-          // A code box here only confused the owner, so on the real server there is none: the page says
+          // A code box here only confused the owner, so on the real server none is drawn at all: the page says
           // where to press, and the button sends the mail again after a minute if it is needed.
           const send = form.querySelector<HTMLButtonElement>('[data-step="send"]')!
           await auth.sendCode(email)
@@ -243,13 +243,13 @@ export function mountAdmin(): (() => void) | undefined {
         try { sessionStorage.setItem(TOKEN, token) } catch { /* this tab only */ }
         await panel()
       } catch (err) {
-        // 11-28: the free mailer sends at most two sign-in e-mails an hour for the whole project; say so
+        // 11-28: the mailer has an hourly limit (2 on the built-in one, 30 since Gmail SMTP on 11-29); say so
         // instead of "something went wrong", so the owner uses the e-mail already sent or waits.
         const tooMany = err instanceof BackendError && err.status === 429
         // 11-29: an address that is not the admin's is refused by the server (422 "signups not allowed")
         const notAdmin = err instanceof BackendError && (err.status === 422 || err.status === 400) && !sent
         if (notAdmin) { say(L('이 이메일로는 로그인할 수 없어요. 관리자 이메일이 맞는지 확인해 주세요.', 'This address cannot sign in. Please check it is the admin e-mail.'), true); return }
-        say(tooMany ? L('로그인 메일은 한 시간에 2통까지만 보낼 수 있어요. 이미 받은 메일의 링크를 10분 안에 누르거나, 한 시간쯤 뒤에 다시 보내 주세요.', 'At most two sign-in e-mails an hour can be sent. Use the link in the e-mail you already have within 10 minutes, or send again in about an hour.')
+        say(tooMany ? L('로그인 메일을 너무 자주 보냈어요. 이미 받은 메일의 ‘Sign in’ 버튼을 10분 안에 누르거나, 잠시 뒤에 다시 보내 주세요.', 'Too many sign-in e-mails were sent. Press “Sign in” in the e-mail you already have within 10 minutes, or send again a little later.')
           : err instanceof BackendError && err.status === 403 ? L('코드가 맞지 않거나 시간이 지났어요.', 'Wrong or expired code.') : friendly(err), true)
       }
     })
