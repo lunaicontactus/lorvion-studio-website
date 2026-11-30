@@ -26,7 +26,16 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
+    {
+      name: 'firefox',
+      // The game-music spec listens to real playback. Playwright's Linux Firefox
+      // (CI) has no AAC decoder and no audio device: every .m4a on the site —
+      // the old effects as much as the new songs — fails to load there (11-30
+      // CI: round_tick.m4a, game_start.m4a …). The first edition keeps its audio
+      // specs off Firefox for the same reason; the other engines run it.
+      testIgnore: /game-music\.spec\.ts/,
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } },
+    },
     { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } } },
     // Emulated phones — not real devices.
     { name: 'iphone-webkit', use: { ...devices['iPhone 13'] } },

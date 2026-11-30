@@ -33,7 +33,7 @@ MUSIC = [
     ('music/garage.m4a', '배경음악', '차고 안 · 라디오 GARAGE 88.1', '차고에 들어오면(입구 ENTER) · 게임에서 나오면 다시', 'Garage 메인.wav (09-15 전달) 루프 편집본', '반복', '사용 중', '원본 = 밤의 작은 마법.m4a (같은 곡, 상관 0.989)', '', '차고 + 리듬 게임 노래 → 차고 전용 (리듬 게임은 자기 곡으로)'),
     ('ambient.m4a', '배경음악', '라디오 NIGHT 91.7', '라디오를 켜고 NIGHT 채널', 'dokka crew/music/Felt Lantern.mp3 (07-20) — 같은 곡 (상관 0.943)', '반복', '사용 중', 'Felt Lantern.mp3 와 같은 곡', '', '변경 없음'),
     ('music/tiny_office_tumbles.m4a', '게임 배경음악', '모모의 아이디어 모으기 (순발력)', '게임 고르면 준비 화면부터 · 판 동안 계속 · 나가면 꺼짐', 'dokka crew/music/Tiny Office Tumbles.mp3 (07-20) 루프 편집본', '반복', '사용 중 (새 연결)', '', '', '미사용 → 아이디어 모으기 전용'),
-    ('music/parcel.m4a', '게임 배경음악', '누누의 버그 잡기 (반응) · (첫 판) 택배 배달', '위와 같음', '택배 정리.wav (09-15 전달) 루프 편집본', '반복', '사용 중 (새 연결)', '', '', '2.0 에서 미사용(첫 판 바깥 세계 닫힘) → 버그 잡기 전용'),
+    ('music/parcel.m4a', '게임 배경음악', '김로드의 버그 잡기 (반응) · (첫 판) 택배 배달', '위와 같음', '택배 정리.wav (09-15 전달) 루프 편집본', '반복', '사용 중 (새 연결)', '', '', '2.0 에서 미사용(첫 판 바깥 세계 닫힘) → 버그 잡기 전용'),
     ('music/moon_lantern_drift.m4a', '게임 배경음악', '별똥별 받기', '위와 같음', 'dokka crew/music/Moon Lantern Drift.mp3 (07-20) 루프 편집본', '반복', '사용 중 (새 연결)', '', '', '미사용 → 별똥별 받기 전용'),
     ('music/snack.m4a', '게임 배경음악', '루키의 짝 맞추기 (기억력) · (첫 판) 야식 심부름', '위와 같음', '도깨비 야식 심부름.wav (09-15 전달) 루프 편집본', '반복', '사용 중 (새 연결)', '', '', '2.0 에서 미사용 → 짝 맞추기 전용 (루키의 곡)'),
     ('music/desk_morning.m4a', '게임 배경음악', '요미의 리듬 게임 (음표 박자 = 이 곡)', '준비 화면부터 · 시작하면 박자에 맞춰 처음부터', 'dokka crew/music/Dokkaebi Desk Morning.mp3 (07-20) 원본 그대로 (91.49 BPM, 첫 박 0.295 s)', '판 동안 1회(60 s) · 준비 화면에서는 반복', '사용 중 (새 연결)', '', '', '리듬 게임 = 차고 노래 → 요미 전용 곡'),
@@ -154,7 +154,7 @@ h1{{font-size:26px;margin:0 0 6px}}h2{{margin:32px 0 12px;font-size:19px}}h2 sma
 table{{border-collapse:collapse;width:100%;font-size:14px}}td,th{{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}}</style></head><body><main>
 <h1>EUNGARAGE 사운드 갤러리</h1><p class="lead">2026-11-30 · 사이트에 있는 모든 음악·환경음·효과음과 원곡. 파일은 복사본이고 원본은 그대로예요. 큰 WAV 원곡은 듣기용 AAC(192 kbps)로 담았어요.</p>
 <h2>미니게임 7종 배경음악</h2><table><tr><th>게임</th><th>곡</th><th>이전</th></tr>
-<tr><td>모모의 아이디어 모으기</td><td>Tiny Office Tumbles</td><td>차고 노래</td></tr><tr><td>누누의 버그 잡기</td><td>택배 정리</td><td>차고 노래</td></tr>
+<tr><td>모모의 아이디어 모으기</td><td>Tiny Office Tumbles</td><td>차고 노래</td></tr><tr><td>김로드의 버그 잡기</td><td>택배 정리</td><td>차고 노래</td></tr>
 <tr><td>별똥별 받기</td><td>Moon Lantern Drift</td><td>차고 노래</td></tr><tr><td>루키의 짝 맞추기</td><td>도깨비 야식 심부름</td><td>차고 노래</td></tr>
 <tr><td>요미의 리듬 게임</td><td>Dokkaebi Desk Morning</td><td>차고 노래</td></tr><tr><td>포코의 이야기 퍼즐</td><td>POKO 부장님 몰래 딴짓</td><td>차고 노래</td></tr>
 <tr><td>임레븐의 간식 찾기</td><td>Little Drawer Clue</td><td>차고 노래</td></tr></table>
