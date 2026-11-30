@@ -93,8 +93,18 @@ async function start(page: Page): Promise<void> {
   await page.waitForTimeout(4500) // the 3-2-1 and a moment of play
 }
 
+/**
+ * The pause card. Losing the window is already a pause (runner.ts onBlur) — CI's Linux WebKit
+ * drops focus mid-round — and Escape on a paused game leaves it, so press it only while playing.
+ */
+async function paused(page: Page): Promise<void> {
+  const card = page.locator('[data-game-paused]')
+  if (!(await card.isVisible())) await page.keyboard.press('Escape')
+  await expect(card).toBeVisible({ timeout: 5000 })
+}
+
 async function quit(page: Page): Promise<void> {
-  await page.keyboard.press('Escape') // pause
+  await paused(page)
   await page.locator('[data-game-paused] [data-game-exit]').click({ timeout: 5000 })
   await expect(page.locator('[data-game-shell]')).toHaveCount(0, { timeout: 8000 })
 }
@@ -127,7 +137,7 @@ test('a restart is the same song once, not twice; the sound switch in the game s
     await pick(page, id)
     await start(page)
     for (let i = 0; i < 2; i++) {
-      await page.keyboard.press('Escape')
+      await paused(page)
       await page.locator('[data-game-paused] [data-game-restart]').click({ timeout: 5000 })
       await page.waitForTimeout(4500)
       await hear(page, [TRACK[id]!], `${id}: after restart ${i + 1}, one song`)
