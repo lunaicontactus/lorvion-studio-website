@@ -6,8 +6,8 @@ export const RHYTHM_GAME = lazyGame({
   id: 'rhythm',
   title: L('요미의 리듬 게임', 'Yomi’s Rhythm'),
   hint: L(
-    '차고의 노래에 맞춰 음표가 선에 닿는 순간 그 줄을 눌러요. 갈수록 빨라지고, 요미의 헤드폰이 떨어지면 더 빨라져요! 놓치면 체력이 줄고, 다 닳으면 끝이에요.',
-    'Hit each lane the moment its note touches the line, to the garage’s song. It speeds up, and when Yomi drops her headphones it gets faster still! Misses cost life — run out and it’s over.',
+    '요미의 노래에 맞춰 음표가 선에 닿는 순간 그 줄을 눌러요. 갈수록 빨라지고, 요미의 헤드폰이 떨어지면 더 빨라져요! 놓치면 체력이 줄고, 다 닳으면 끝이에요.',
+    'Hit each lane the moment its note touches the line, to Yomi’s song. It speeds up, and when Yomi drops her headphones it gets faster still! Misses cost life — run out and it’s over.',
   ),
   controls: [
     { keys: '← ↓ →  /  A S D', touch: L('아래 버튼 세 개', 'The three pads'), does: L('줄 누르기 (두 줄 동시도)', 'Hit a lane (two at once, too)') },

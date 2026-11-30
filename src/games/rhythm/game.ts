@@ -11,7 +11,8 @@
  * keep the time. Loaded on demand (./def.ts).
  */
 import { L } from '@/systems/i18n'
-import { audio } from '@/systems/audio'
+import { audio, trimFor } from '@/systems/audio'
+import { sound } from '@/systems/sound'
 import { seededRandom } from '@/scenes/npc'
 import { FEVER, LANES, LIFE, RHYTHM_SECONDS, RhythmRound, SONG, chart, starsFor } from '@/games/rhythm/round'
 import { NOTE } from '@/games/v2/icons'
@@ -115,13 +116,23 @@ class RhythmGame implements GameInstance {
     this.#paintSound()
     this.#paintMeters()
     this.#draw()
+    // The sound switch (the game's own 🔊, or the nav's) reaches the song too (11-30): its player is
+    // the round's, not the site's, so the site's switch alone left it playing. Off: the song stops and
+    // the round goes on, on its own clock. On: the song again, from where the round is.
+    this.#offSound = sound.subscribe(() => {
+      this.#paintSound()
+      if (!audio.enabled) this.#stopSong()
+      else if (this.#running && !this.#ended) this.#playSong(this.#t)
+    })
   }
+
+  #offSound: () => void
 
   #paintSound(): void {
     const on = audio.enabled
     this.#sound.dataset['on'] = String(on)
     this.#sound.textContent = on
-      ? L('♪ 차고의 노래 (GARAGE 88.1)', '♪ The garage’s song (GARAGE 88.1)')
+      ? L('♪ 요미의 노래 (Dokkaebi Desk Morning)', '♪ Yomi’s song (Dokkaebi Desk Morning)')
       : L('소리 꺼짐 — 화면의 박자를 보고 해요', 'Sound off — follow the beat on screen')
   }
 
@@ -138,11 +149,13 @@ class RhythmGame implements GameInstance {
     const el = songEl
     this.#el = el
     if (!el.src.endsWith(SONG.src)) el.src = SONG.src
-    audio.mixer.level(el, 0.5)
+    audio.mixer.level(el, 0.5 * trimFor(SONG.src))
     // The room's own music steps out while the song plays; the world puts
-    // it back when the game is left (src/app/world.ts).
+    // it back when the game is left (src/app/world.ts). The same song played
+    // on the ready card (11-30) is cut, not faded: it starts again from the
+    // top on the beat, and two of it at once for 200 ms is an echo.
     audio.leaveRoom(200)
-    audio.stopWorld(200)
+    audio.stopWorld(0)
     try { el.currentTime = at } catch { /* not seekable yet: from the top */ }
     void el.play().then(() => {
       if (!this.#running || this.#ended) el.pause()
@@ -180,6 +193,7 @@ class RhythmGame implements GameInstance {
 
   destroy(): void {
     this.#running = false
+    this.#offSound()
     this.#stopSong()
     this.#el = null
     this.#wrap.remove()

@@ -38,7 +38,7 @@ export const ARCADE: readonly ArcadeEntry[] = [
     hint: L('장면을 일어난 순서대로 빠르게 눌러요. 포코가 끼워 넣은 반전 카드는 피하고, 실수 없이 끝내면 PERFECT 연속 보너스!', 'Tap the scenes in the order they happen, fast. Dodge the twist Poko made up — no mistakes means a PERFECT streak bonus!') },
   { id: 'rhythm', who: 'yomi', where: 'arcade', seconds: 60, secret: false, tag: L('리듬', 'Rhythm'),
     title: L('요미의 리듬 게임', 'Yomi’s Rhythm'),
-    hint: L('차고의 노래에 맞춰 음표가 선에 닿는 순간 그 줄을 눌러요. 갈수록 빨라지고, 요미의 헤드폰이 떨어지면 더 빨라져요! 놓치면 체력이 줄고, 다 닳으면 끝이에요.', 'Hit each lane the moment its note touches the line, to the garage’s song. It speeds up, and when Yomi drops her headphones it gets faster still! Misses cost life — run out and it’s over.') },
+    hint: L('요미의 노래에 맞춰 음표가 선에 닿는 순간 그 줄을 눌러요. 갈수록 빨라지고, 요미의 헤드폰이 떨어지면 더 빨라져요! 놓치면 체력이 줄고, 다 닳으면 끝이에요.', 'Hit each lane the moment its note touches the line, to Yomi’s song. It speeds up, and when Yomi drops her headphones it gets faster still! Misses cost life — run out and it’s over.') },
   { id: 'starfall', who: 'momo', where: 'arcade', seconds: 60, secret: false, tag: L('받기', 'Catch'),
     title: L('별똥별 받기', 'Starfall Catch'),
     hint: L('별을 연달아 받을수록 점수가 ×5까지 올라가요(별을 땅에 떨어뜨리면 ×1)! 비구름과 번개에 맞으면 하트 −1(3개), 분홍 소원별을 받으면 잠깐 별들이 모모에게 끌려와요.', 'Catch stars in a row to climb up to ×5 (one hitting the roof resets it)! Rain clouds and bolts cost a heart (3 in all), and a pink wish-star pulls the stars to Momo for a moment.') },

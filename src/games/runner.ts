@@ -501,8 +501,9 @@ export class GameRunner {
   #countdown(): void {
     if (!this.#game) return
     if (!this.#machine.to('COUNTDOWN')) return
-    // A gesture has happened by now; let the site's player know.
-    audio.unlock()
+    // A gesture has happened by now; let the site's player know — and start the game's own song
+    // if a link opened the game before any gesture could (11-30).
+    audio.wake()
     this.#hide()
     this.#lastCount = 0
     this.#countLeft = motion.reduced ? 1 : COUNT_FROM * COUNT_STEP

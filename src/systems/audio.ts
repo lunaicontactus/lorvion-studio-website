@@ -162,8 +162,15 @@ export const TRIM: Readonly<Record<string, number>> = {
   [`${SFX}/music/music_box.m4a`]: 0.47,
   [`${SFX}/ambient.m4a`]: 0.72,
   [`${SFX}/ambience/playground_night.m4a`]: 0.39,
+  // 11-30, the arcade's own songs, gated loudness against the game tracks already on the site
+  // (poko, snack, parcel ≈ −16.2): Tiny Office Tumbles came out 2 dB over them, Desk Morning
+  // (the rhythm game's song) 0.7 dB over the garage's song it replaces.
+  [`${SFX}/music/tiny_office_tumbles.m4a`]: 0.8,
+  [`${SFX}/music/desk_morning.m4a`]: 0.92,
 }
 const trim = (src: string): number => TRIM[src] ?? 1
+/** The loudness correction for a file, for a player that sets its own level (the rhythm game's song). */
+export const trimFor = trim
 
 /** The same clip again this soon is a double trigger, not a second sound. */
 const CLIP_GAP_MS = 80
@@ -234,6 +241,18 @@ class AudioManager {
     this.unlocked = true
     if (!pref.enabled) return
     void pref.unlock().then(() => this.mix.attach(pref.context))
+  }
+
+  /**
+   * A gesture that should also start what the state says is playing, if nothing is (11-30). A game
+   * opened from a link (`/?play=memory#garage`) asks for its song before any gesture, which the
+   * browser refuses; the press on 시작 is the first gesture, and the song must start from it —
+   * inside it, for Safari. Something already sounding is left exactly as it is.
+   */
+  wake(): void {
+    this.unlock()
+    if (!pref.enabled || this.musicSounding.length > 0) return
+    this.resume()
   }
 
   /** An element for music: the MUSIC bus. */

@@ -21,6 +21,7 @@ import { SECRET_GAMES, acknowledge, secretState, starsAmong } from '@/systems/se
 import { allProgress } from '@/games/scores'
 import { GameRunner } from '@/games/runner'
 import { ARCADE_GAMES, gameById, isArcadeGame } from '@/games/registry'
+import { SONG as RHYTHM_SONG } from '@/games/rhythm/round'
 import { L } from '@/systems/i18n'
 import type { Panels, PanelHost } from '@/ui/panels'
 import { PixelWipe } from '@/ui/pixelWipe'
@@ -110,11 +111,26 @@ export function mountWorld(): () => void {
   /** In the archive rather than the garage. */
   let inArchive = false
   const ARCHIVE_MUSIC = '/assets/audio/music/archive.m4a'
-  /** Each game's own track (PHASE 14), a loop derivative of the delivered one. */
+  /**
+   * Each game's own track (PHASE 14), a loop derivative of the delivered one. 11-30: the arcade's
+   * seven had none, so every one of them played on under the garage's song. Each now has its own,
+   * all from the studio's own music (no new music made): the four never used before are the crew's
+   * July tracks (~/Desktop/dokka crew/music), the three others the songs of the first edition's
+   * playground games, closed in 2.0 — POKO's theme for POKO's puzzle, RUKI's snack errand for
+   * RUKI's cards. The rhythm game's song is its chart's (src/games/rhythm/round.ts SONG): it plays
+   * here on the ready card and restarts on the beat when the round starts.
+   */
   const GAME_MUSIC: Readonly<Record<string, string>> = {
     mugunghwa: '/assets/audio/music/poko.m4a',
     snack: '/assets/audio/music/snack.m4a',
     parcel: '/assets/audio/music/parcel.m4a',
+    ideas: '/assets/audio/music/tiny_office_tumbles.m4a',
+    bugs: '/assets/audio/music/parcel.m4a',
+    starfall: '/assets/audio/music/moon_lantern_drift.m4a',
+    memory: '/assets/audio/music/snack.m4a',
+    rhythm: RHYTHM_SONG.src,
+    story: '/assets/audio/music/poko.m4a',
+    treat: '/assets/audio/music/little_drawer_clue.m4a',
   }
   const timers = new Set<ReturnType<typeof setTimeout>>()
   const later = (fn: () => void, ms: number): void => {
@@ -197,6 +213,9 @@ export function mountWorld(): () => void {
       if (open) {
         starredBefore = new Set(SECRET_GAMES.filter((id) => (allProgress(SECRET_GAMES)[id]?.stars ?? 0) >= 1))
         audio.unloop('playground', motion.reduced ? 0 : 500)
+        // In the garage (2.0): the room's song goes out first and stays out — leaving the room
+        // keeps the state from bringing it back under the game (sound switched on, tab back).
+        if (!outside) audio.leaveRoom(motion.reduced ? 0 : 600)
         if (track) audio.playWorld(track, 0.24, motion.reduced ? 0 : 900, 'game')
         else audio.stopWorld(motion.reduced ? 0 : 400)
       } else if (!outside) {
