@@ -1,10 +1,26 @@
 name: Deploy EUNGARAGE to GitHub Pages
 
+# 12-03: the same checks as before, run side by side instead of one after another.
+# Before: one runner ran the first edition's 555 browser tests in a row (≈1.5 h), another the
+# 2.0 suite (≈40 min), and a merge to main ran all of it again before deploying (≈3 h a change).
+# Now (docs/OPERATIONS.md §4):
+#   build    lint · typecheck · unit · both builds · secret/brand/frozen scans · the real server
+#   e2e      the first edition's suite in 11 parallel jobs (Chromium in 8 shards)
+#   e2e-v2   the 2.0 suite, one job per browser
+#   verify   the one required check (ruleset): every part above passed, or was not needed
+#   deploy   main only: ships the dist-v2-live the build job scanned
+#   live     after the deploy: the live site serves that build, every page and song answers
+# A pull request runs only the browser suites its files can reach (scripts/ci-scope.sh); main,
+# the nightly and a manual run always run everything. No retries: a flaky test fails.
+
 on:
   push:
     branches: ["main"]
   pull_request:
     branches: ["main"]
+  schedule:
+    # Every night 03:00 KST: the whole regression on main, whatever changed (no deploy).
+    - cron: "0 18 * * *"
   workflow_dispatch:
 
 permissions:
@@ -12,18 +28,32 @@ permissions:
   pages: write
   id-token: write
 
-# No workflow-wide concurrency (docs/OPERATIONS.md §4): it was one group for
-# pull requests and main, so a push to a PR could cancel a production deploy.
-# Each job says what it may cancel.
+# No workflow-wide concurrency (docs/OPERATIONS.md §4): it was one group for pull requests and
+# main, so a push to a PR could cancel a production deploy. Each job says what it may cancel —
+# per event and branch, so the nightly never cancels a push's checks.
 
 jobs:
-  # Runs on pull requests too, so a broken build is caught before it can reach
-  # the live domain rather than after. A newer push to the same branch makes an
-  # older verify pointless, so that one is cancelled — per branch, never across.
-  verify:
+  changes:
     runs-on: ubuntu-latest
+    outputs:
+      e2e: ${{ steps.scope.outputs.e2e }}
+      e2e_v2: ${{ steps.scope.outputs.e2e_v2 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: scripts/ci-scope.sh
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     concurrency:
-      group: verify-${{ github.ref }}
+      group: build-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
@@ -35,33 +65,11 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test
+      # The first edition's build: its browser suite (job e2e) runs against exactly this.
       - run: npx vite build
       - run: node scripts/brand-scan.mjs dist
-      # The camera cannot be checked without a real browser: whether a drag
-      # moves the room, whether it stops at the walls, and whether the outline
-      # appears only under the pointer.
-      - run: npx playwright install --with-deps chromium webkit firefox
-      - run: npm run e2e
-      - name: Keep the interaction screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-screenshots
-          path: e2e/shots/
-          if-no-files-found: warn
-      - name: Keep what a failed test saw (its last screen)
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-failures-${{ github.run_attempt }}
-          path: test-results/
-          if-no-files-found: ignore
-          retention-days: 14
       - name: Check the artifact still contains every frozen URL
         run: scripts/check-frozen.sh dist
-      # The build that was tested is the build that ships: deploy downloads
-      # this, it does not build again. Hidden files are kept (.nojekyll); the
-      # default leaves them out.
       - uses: actions/upload-artifact@v4
         with:
           name: dist-${{ github.sha }}
@@ -69,39 +77,10 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
-
-  # EUNGARAGE 2.0 (11-26): this is what deploys. The deploy job below ships
-  # dist-v2-live from here (2.0 connected to the real Supabase project); the
-  # `verify` job's 1.x build is still built and tested, and stays the gate too.
-  # Rollback: revert the 2.0 merge on main (docs/SUPABASE_SETUP.md, 롤백).
-  #
-  #  - the 2.0 e2e suite runs on a build WITHOUT the server (it checks the
-  #    honest "준비 중" states, and must not count CI visits on the real server)
-  #  - a second build WITH the real Supabase URL and public key (repository
-  #    Variables) is scanned so no server key can ever ship, keeps every frozen
-  #    URL, and the real server is checked from outside, read-only.
-  verify-v2:
-    runs-on: ubuntu-latest
-    concurrency:
-      group: verify-v2-${{ github.ref }}
-      cancel-in-progress: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: "npm"
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit firefox
-      - run: npx playwright test -c playwright.v2.config.ts
-      - name: Keep what a failed 2.0 test saw (its last screen)
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-v2-failures-${{ github.run_attempt }}
-          path: test-results/
-          if-no-files-found: ignore
-          retention-days: 14
+      # EUNGARAGE 2.0: what deploys. Built WITH the real Supabase URL and public key (repository
+      # Variables), scanned so no server key can ever ship, every frozen URL kept, and the real
+      # server checked from outside, read-only. (The 2.0 browser suite runs on a build without
+      # the server, so CI never counts visits there.)
       - name: The server's public address and key are set (required for main)
         if: ${{ github.event_name != 'pull_request' && (vars.VITE_SUPABASE_URL == '' || vars.VITE_SUPABASE_ANON_KEY == '') }}
         run: |
@@ -109,7 +88,7 @@ jobs:
           exit 1
       - name: Build 2.0 connected to the real server
         if: ${{ vars.VITE_SUPABASE_URL != '' && vars.VITE_SUPABASE_ANON_KEY != '' }}
-        run: npx tsc --noEmit && npx vite build --mode v2 --outDir dist-v2-live --emptyOutDir
+        run: npx vite build --mode v2 --outDir dist-v2-live --emptyOutDir
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
@@ -131,9 +110,145 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The first edition's suite (playwright.config.ts), against the build job's dist. Each job runs
+  # one worker, as before (the WebKit timing tests need the machine to themselves); the parallelism
+  # is across machines. Chromium is ~78 min of tests, so 8 shards of ~10.
+  e2e:
+    needs: [changes, build]
+    if: needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    concurrency:
+      group: e2e-${{ github.event_name }}-${{ github.ref }}-${{ matrix.project }}-${{ matrix.shard }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: chromium, shard: 1/8, browser: chromium }
+          - { project: chromium, shard: 2/8, browser: chromium }
+          - { project: chromium, shard: 3/8, browser: chromium }
+          - { project: chromium, shard: 4/8, browser: chromium }
+          - { project: chromium, shard: 5/8, browser: chromium }
+          - { project: chromium, shard: 6/8, browser: chromium }
+          - { project: chromium, shard: 7/8, browser: chromium }
+          - { project: chromium, shard: 8/8, browser: chromium }
+          - { project: webkit, shard: 1/1, browser: webkit }
+          - { project: firefox, shard: 1/1, browser: firefox }
+          - { project: shell, shard: 1/1, browser: chromium }
+    name: e2e (${{ matrix.project }} ${{ matrix.shard }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-${{ github.sha }}
+          path: dist
+      - id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ steps.pw.outputs.version }}-${{ matrix.browser }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps ${{ matrix.browser }}
+      - run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+      - name: Keep the interaction screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-shots-${{ strategy.job-index }}-${{ github.run_attempt }}
+          path: e2e/shots/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Keep what a failed test saw (its last screen)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failures-${{ strategy.job-index }}-${{ github.run_attempt }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The 2.0 suite (playwright.v2.config.ts builds its own server-less dist-v2), one job per browser.
+  e2e-v2:
+    needs: [changes]
+    if: needs.changes.outputs.e2e_v2 == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    concurrency:
+      group: e2e-v2-${{ github.event_name }}-${{ github.ref }}-${{ matrix.project }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: chromium, browser: chromium }
+          - { project: firefox, browser: firefox }
+          - { project: webkit, browser: webkit }
+          - { project: iphone-webkit, browser: webkit }
+          - { project: android-chromium, browser: chromium }
+    name: e2e-v2 (${{ matrix.project }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ steps.pw.outputs.version }}-${{ matrix.browser }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps ${{ matrix.browser }}
+      - run: npx playwright test -c playwright.v2.config.ts --project=${{ matrix.project }}
+      - name: Keep what a failed 2.0 test saw (its last screen)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-v2-failures-${{ matrix.project }}-${{ github.run_attempt }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The one required status check (ruleset "main — PR + verify"). Passes only if the build and
+  # every scan passed and each browser suite passed — or was not needed for this change (a skip
+  # is accepted only when scripts/ci-scope.sh said so, never because a job was cancelled or failed).
+  verify:
+    needs: [changes, build, e2e, e2e-v2]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          CHANGES: ${{ needs.changes.result }}
+          BUILD: ${{ needs.build.result }}
+          E2E: ${{ needs.e2e.result }}
+          E2E_V2: ${{ needs.e2e-v2.result }}
+          NEED_E2E: ${{ needs.changes.outputs.e2e }}
+          NEED_E2E_V2: ${{ needs.changes.outputs.e2e_v2 }}
+        run: |
+          echo "changes=$CHANGES build=$BUILD e2e=$E2E (needed: $NEED_E2E) e2e-v2=$E2E_V2 (needed: $NEED_E2E_V2)"
+          ok() { [ "$1" = success ] || { [ "$1" = skipped ] && [ "$2" = false ]; }; }
+          [ "$CHANGES" = success ] && [ "$BUILD" = success ] && ok "$E2E" "$NEED_E2E" && ok "$E2E_V2" "$NEED_E2E_V2"
+
   deploy:
-    needs: [verify, verify-v2]
-    if: github.event_name != 'pull_request'
+    needs: [verify]
+    # main and a manual run deploy; pull requests and the nightly never do. verify runs always(),
+    # so its own result is the gate here, said outright.
+    if: ${{ !cancelled() && needs.verify.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     # One production deploy at a time, and a started one always finishes.
     concurrency:
       group: pages
@@ -148,7 +263,7 @@ jobs:
         with:
           sparse-checkout: scripts/check-frozen.sh
           sparse-checkout-cone-mode: false
-      # 2.0 (11-26): the connected 2.0 build verify-v2 tested and scanned.
+      # The connected 2.0 build the build job tested and scanned — not built again.
       - uses: actions/download-artifact@v4
         with:
           name: dist-v2-live-${{ github.sha }}
@@ -161,3 +276,20 @@ jobs:
           path: dist
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # After the deploy: eungarage.com serves the build that was tested, and every page, script,
+  # style and song it names answers. Read-only. If this fails, docs/OPERATIONS.md §3 (rollback).
+  live:
+    needs: [deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/post-deploy-smoke.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-v2-live-${{ github.sha }}
+          path: dist
+      - run: scripts/post-deploy-smoke.sh dist https://eungarage.com
