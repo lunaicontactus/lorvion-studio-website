@@ -40,6 +40,8 @@ async function listen(page: Page): Promise<void> {
     } catch { /* private mode */ }
     const w = window
     w.__m = { els: new Set(), log: [], errors: [] }
+    addEventListener('error', (e) => { if (e instanceof ErrorEvent) w.__m.errors.push(`pageerror: ${e.message}`) })
+    addEventListener('unhandledrejection', (e) => w.__m.errors.push(`rejection: ${String((e as PromiseRejectionEvent).reason)}`))
     const name = (el: HTMLMediaElement): string => (el.currentSrc || el.src).replace(location.origin, '')
     const watch = (el: HTMLMediaElement): void => {
       if (w.__m.els.has(el)) return
@@ -88,25 +90,40 @@ async function pick(page: Page, id: string): Promise<void> {
   await expect(page.locator('[data-game-start]')).toBeVisible({ timeout: 30_000 })
 }
 
+const layer = (page: Page) => page.locator('.game-layer')
+
+/** 시작, then the 3-2-1, then a moment of play — waited for by the runner's own state, not a guess. */
 async function start(page: Page): Promise<void> {
   await page.locator('[data-game-start]').click()
-  await page.waitForTimeout(4500) // the 3-2-1 and a moment of play
+  await expect(layer(page), 'the round begins after the 3-2-1').toHaveAttribute('data-state', /^(PLAYING|PAUSED|RESULT)$/, { timeout: 20_000 })
+  await page.waitForTimeout(1500)
 }
 
 /**
- * The pause card. Losing the window is already a pause (runner.ts onBlur) — CI's Linux WebKit
- * drops focus mid-round — and Escape on a paused game leaves it, so press it only while playing.
+ * Bring up the card over the round: the pause card, or the result card if the round is already
+ * over. Read off the runner's state (data-state), because Escape means two things — it pauses a
+ * round being played and leaves a game that is not (READY, COUNTDOWN, PAUSED, RESULT) — and on a
+ * slow runner the round may have ended, or the window gone (a blur is a pause), before the key.
  */
-async function paused(page: Page): Promise<void> {
-  const card = page.locator('[data-game-paused]')
-  if (!(await card.isVisible())) await page.keyboard.press('Escape')
-  await expect(card).toBeVisible({ timeout: 5000 })
+async function card(page: Page): Promise<'PAUSED' | 'RESULT'> {
+  await expect(layer(page), 'a round, not the 3-2-1').toHaveAttribute('data-state', /^(PLAYING|PAUSED|RESULT)$/, { timeout: 20_000 })
+  if ((await layer(page).getAttribute('data-state')) === 'PLAYING') await page.keyboard.press('Escape')
+  await expect(layer(page)).toHaveAttribute('data-state', /^(PAUSED|RESULT)$/, { timeout: 5000 })
+  const st = (await layer(page).getAttribute('data-state')) as 'PAUSED' | 'RESULT'
+  await expect(page.locator(st === 'PAUSED' ? '[data-game-paused]' : '[data-game-result]')).toBeVisible({ timeout: 5000 })
+  return st
 }
 
 async function quit(page: Page): Promise<void> {
-  await paused(page)
-  await page.locator('[data-game-paused] [data-game-exit]').click({ timeout: 5000 })
+  await card(page)
+  await page.locator('[data-game-overlay] [data-game-exit]').click({ timeout: 5000 })
   await expect(page.locator('[data-game-shell]')).toHaveCount(0, { timeout: 8000 })
+}
+
+/** 처음부터 from the pause card, or 재도전 from the result card — the same restart (runner #retry). */
+async function restart(page: Page): Promise<void> {
+  const st = await card(page)
+  await page.locator(st === 'PAUSED' ? '[data-game-paused] [data-game-restart]' : '[data-game-result] [data-game-retry]').click({ timeout: 5000 })
 }
 
 test('the room, then each of the seven games: its own song from the ready card to the round, never the garage\'s; out again, the garage\'s back', async ({ page }) => {
@@ -137,9 +154,9 @@ test('a restart is the same song once, not twice; the sound switch in the game s
     await pick(page, id)
     await start(page)
     for (let i = 0; i < 2; i++) {
-      await paused(page)
-      await page.locator('[data-game-paused] [data-game-restart]').click({ timeout: 5000 })
-      await page.waitForTimeout(4500)
+      await restart(page)
+      await expect(layer(page)).toHaveAttribute('data-state', /^(PLAYING|PAUSED|RESULT)$/, { timeout: 20_000 })
+      await page.waitForTimeout(1500)
       await hear(page, [TRACK[id]!], `${id}: after restart ${i + 1}, one song`)
     }
     // rhythm: the round's song restarts on the beat — one element sounding, never the ready card's beside it
@@ -154,6 +171,7 @@ test('a restart is the same song once, not twice; the sound switch in the game s
     await quit(page)
     await hear(page, ['garage.m4a'], `${id}: out, the garage's back`)
   }
+  expect(await page.evaluate(() => window.__m.errors)).toEqual([])
 })
 
 test('a game opened from a link plays its song from the first press, and the music level is the visitor\'s', async ({ page }) => {
