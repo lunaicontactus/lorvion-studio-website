@@ -13,7 +13,15 @@ const SITE = 'https://eungarage.com'
 function watch(page: Page): { problems: string[] } {
   const problems: string[] = []
   const origin = (): string => new URL(page.url() || 'http://x/').origin
-  page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
+  // WebKit reports a module import cut short by leaving the page as this page
+  // error; it is the same cancelled fetch the requestfailed rule lets through
+  // below (main run 47346747707, 12-04: no failed request, no 4xx). A module
+  // that is really missing still shows up there as a 404 or a failed request,
+  // and Chromium and Firefox still report every page error.
+  page.on('pageerror', (e) => {
+    if (/^(TypeError: )?Importing a module script failed\.?$/.test(e.message)) return
+    problems.push(`pageerror: ${e.message}`)
+  })
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text().slice(0, 160)}`) })
   page.on('requestfailed', (r) => {
     // A navigation away cancels what the old page was still fetching; that is not a failure.

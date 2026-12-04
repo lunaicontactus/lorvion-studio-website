@@ -63,12 +63,16 @@ test.describe('desktop', () => {
   })
 
   test('the broom fades in, sweeps once, rests and goes — small, slow, on the floor, never through the crew', async ({ page }) => {
-    test.setTimeout(90_000)
+    test.setTimeout(210_000)
     // It keeps minutes between visits (unit-tested in test/living.test.ts);
     // ?broom=now brings the first one forward so the routine can be watched.
+    // Even then it waits for a quiet room: while anybody walks or the crew
+    // are in a scene together it holds back (src/systems/ambient.ts). One
+    // long scene outlasted a 60 s wait on CI (main run 47346747707, 12-04),
+    // so the wait covers that and the broom still has to come out by itself.
     await enter(page, '?broom=now')
     const broom = page.locator('.garage__broom')
-    await expect(broom).toHaveClass(/is-live/, { timeout: 60_000 })
+    await expect(broom).toHaveClass(/is-live/, { timeout: 150_000 })
     const seen = await page.evaluate(async () => {
       const el = document.querySelector<HTMLElement>('.garage__broom')!
       const read = (): { x: number; y: number; w: number; h: number; o: number } => {

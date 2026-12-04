@@ -72,14 +72,33 @@ git push origin rollback/<사유>
 
 - workflow 전체 concurrency가 없다.
   - 예전에는 PR run과 `main` run이 `pages` 그룹 하나를 같이 써서, PR에 push하면 production 배포가 취소될 수 있었다.
-- `verify`: `group: verify-${{ github.ref }}`, `cancel-in-progress: true`. 같은 브랜치의 더 새 push만 이전 verify를 취소한다.
+- 검사 job 들: `group: <job>-${{ github.event_name }}-${{ github.ref }}[-matrix]`, `cancel-in-progress: true`. 같은 이벤트·브랜치의 더 새 push만 이전 것을 취소한다(밤 회귀가 push 검사를 취소하지 않음).
 - `deploy`: `group: pages`, `cancel-in-progress: false`. 시작된 production 배포는 끝까지 간다.
-- **production deploy는 verify가 만든 `dist-${{ github.sha }}` artifact를 그대로 배포한다. deploy 단계에서 재빌드하지 않는다.** (`npm ci` · `vite build` 없음. 2026-10-08 run 로그로 확인)
+- **production deploy는 build job 이 만들고 검사한 `dist-v2-live-${{ github.sha }}` artifact를 그대로 배포한다. deploy 단계에서 재빌드하지 않는다.** (`npm ci` · `vite build` 없음. 2026-10-08 run 로그로 확인)
 - **artifact에 `.nojekyll`이 포함된다** (`include-hidden-files: true`).
   - 2026-10-05 이전 artifact에는 없었다.
   - 2026-10-08 `dist-58e3aad…` artifact에서 포함을 확인했고, 라이브 `/.nojekyll`이 200을 반환한다.
 - frozen URL 검사(`scripts/check-frozen.sh`)는 verify의 빌드와 deploy가 내려받은 artifact에 각각 실행된다.
 - `github-pages` environment는 `main`에서만 배포된다(branch policy).
+
+### CI 병렬화 — 2026-12-03 (`ci-fast`)
+
+같은 검사를 한 줄로 세우지 않고 나란히 돌린다. 기준(검사 항목·보안 검사·재시도 0)은 그대로다.
+
+| job | 하는 일 |
+|---|---|
+| `changes` | PR 이 건드린 파일로 필요한 브라우저 묶음을 정한다 (`scripts/ci-scope.sh`). 목록을 못 얻으면 전부 |
+| `build` | lint · typecheck · 단위 테스트 · 첫 판/2.0 실서버 빌드 · 비밀 키/브랜드/frozen URL 검사 · 실서버 외부 점검 — **모든 변경에 항상** |
+| `e2e` | 첫 판 브라우저 테스트 11개 job (Chromium 8조각 · WebKit · Firefox · shell), build 의 `dist` 그대로 |
+| `e2e-v2` | 2.0 브라우저 테스트, 브라우저마다 1 job (5개) |
+| `verify` | ruleset 이 요구하는 유일한 검사. 위가 모두 통과했거나 **범위상 필요 없을 때만** 통과 (취소·실패로 건너뛴 것은 실패) |
+| `deploy` | main · 수동 실행만. build 가 검사한 `dist-v2-live` 를 그대로 |
+| `live` | 배포 뒤 eungarage.com 이 그 빌드를 내보내는지(index.html 바이트 비교), 모든 페이지·스크립트·음악이 200 인지 (`scripts/post-deploy-smoke.sh`) |
+
+- 범위: main push · 매일 밤(03:00 KST, 배포 없음) · 수동 실행은 **항상 전부**. PR 은 글만 바꾸면 브라우저 생략, 첫 판 테스트만 바꾸면 첫 판만, 2.0 테스트만 바꾸면 2.0 만, 그 밖(코드·그림·소리·스크립트·workflow·패키지)은 전부.
+- 캐시: npm(`setup-node`) · Playwright 브라우저(`~/.cache/ms-playwright`, 버전·브라우저별).
+- 각 job 은 worker 1 그대로(WebKit 시간 측정 테스트가 기계를 혼자 써야 함) — 병렬은 기계 사이에서.
+- 작은 수정(글·테스트만): 필요한 묶음만 → 약 10~15분. 큰 업데이트(코드): 전부 → 약 15~20분, merge 뒤 main 에서 한 번 더 전부 → 배포 → live 확인.
 
 ### `main` ruleset — **24716112, ACTIVE** (2026-10-08 적용, API로 확인)
 
