@@ -19,7 +19,7 @@ function watch(page: Page): { problems: string[] } {
   // that is really missing still shows up there as a 404 or a failed request,
   // and Chromium and Firefox still report every page error.
   page.on('pageerror', (e) => {
-    if (/^Importing a module script failed\.?$/.test(e.message)) return
+    if (/^(TypeError: )?Importing a module script failed\.?$/.test(e.message)) return
     problems.push(`pageerror: ${e.message}`)
   })
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text().slice(0, 160)}`) })
