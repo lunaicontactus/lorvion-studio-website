@@ -158,7 +158,11 @@ test('the pages: games and a game, diary, photo album, crew badges, radio, guest
   await expect(page.locator('.badge__back').first()).toHaveCSS('visibility', 'visible')
 
   await page.goto('/radio.html')
-  await expect(page.locator('[data-track]')).toHaveCount(6)
+  // 11-30: the garage, NIGHT, the seven games' own songs and the outside — ten
+  await expect(page.locator('[data-track]')).toHaveCount(10)
+  for (const f of ['garage', 'tiny_office_tumbles', 'parcel', 'moon_lantern_drift', 'snack', 'desk_morning', 'poko', 'little_drawer_clue']) {
+    await expect(page.locator(`[data-track][data-src$="/${f}.m4a"]`)).toHaveCount(1)
+  }
 
   await page.goto('/guestbook.html')
   await expect(page.locator('main')).toContainText(/준비|연결/)

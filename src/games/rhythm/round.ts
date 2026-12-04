@@ -1,10 +1,15 @@
 /**
  * 요미의 리듬 게임 — the rules, with no sound and no pictures (EUNGARAGE 2.0).
  *
- * The song is the garage's own track (GARAGE 88.1 on the radio). Its beat
- * was measured off the file itself: 82 beats a minute, the first at 0.445 s
- * (onset-strength comb over the whole track, refined to ±0.02 BPM). Every
- * note sits on one of those beats or exactly between two, in three lanes.
+ * The song is YOMI's own (11-30): "Dokkaebi Desk Morning", made for the
+ * crew in July and never played on the site until now — it used to be the
+ * garage's track, so the game sounded like the room it was played in. Its
+ * beat was measured off the file itself: 91.49 beats a minute, the first at
+ * 0.295 s (onset-strength comb over the whole track, refined to ±0.01 BPM;
+ * the same measure reads the garage's song as 82.00 and 0.465 against its
+ * known 0.445, so 20 ms is taken off; the two halves of the song agree to
+ * 9 ms). Every note sits on one of those beats or exactly between two, in
+ * three lanes.
  *
  * The chart builds up: every other beat, then every beat, then half-beats,
  * then — later — chords (two lanes at once). The notes fall faster as the
@@ -27,7 +32,7 @@ import type { Random } from '@/games/v2/rand'
 
 export const RHYTHM_SECONDS = 60
 export const LANES = 3
-export const SONG = { src: '/assets/audio/music/garage.m4a', bpm: 82, offset: 0.445 } as const
+export const SONG = { src: '/assets/audio/music/desk_morning.m4a', bpm: 91.49, offset: 0.295 } as const
 const PERIOD = 60 / SONG.bpm
 /** How early a note appears above the line, in seconds, at the start (the slowest fall). */
 export const LEAD = 1.7
@@ -41,8 +46,8 @@ export const POINTS = { perfect: 100, good: 50 } as const
 /** The life gauge. */
 export const LIFE = { max: 100, miss: 10, empty: 3, perfect: 3, good: 2 } as const
 /**
- * The headphone drop: beats 48 to 60 of the song (three bars, 35.6 s to
- * 44.4 s). Every half beat is a note and the fall is LEAD_DROP.
+ * The headphone drop: beats 48 to 60 of the song (three bars, 31.8 s to
+ * 39.6 s). Every half beat is a note and the fall is LEAD_DROP.
  */
 export const DROP = { from: SONG.offset + 48 * PERIOD, to: SONG.offset + 60 * PERIOD, bonus: 300 } as const
 

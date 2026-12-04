@@ -163,6 +163,12 @@ test.describe('L-2 journeys, by mouse', () => {
   test('B — the room: TV → radio → fridge → cabinet → LIMINAL case → playground → secret door', async ({ page, browserName }) => {
     test.setTimeout(180_000)
     const stars = !linuxWebkit(browserName)
+    // Without the stars it still lost the web process there, at the same step (12-03: CI runs on
+    // 7c0a982, 65d7fb1 and 4e73369 — Enter on the playground's garage door hung until the 3-minute
+    // limit or the room never came back). The animated crossing is the trigger (PR #31: with less
+    // motion, never), so on Linux WebKit only B crosses as a cut. The animated crossing is still
+    // walked by Chromium, Firefox and macOS WebKit; the playground is first edition only (2.0 closes it).
+    if (linuxWebkit(browserName)) await page.emulateMedia({ reducedMotion: 'reduce' })
     const w = watch(page)
     await seed(page, stars)
     await enterGarage(page)
