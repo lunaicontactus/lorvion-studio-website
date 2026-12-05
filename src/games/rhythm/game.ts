@@ -15,6 +15,8 @@ import { audio, trimFor } from '@/systems/audio'
 import { sound } from '@/systems/sound'
 import { seededRandom } from '@/scenes/npc'
 import { FEVER, LANES, LIFE, RHYTHM_SECONDS, RhythmRound, SONG, chart, starsFor } from '@/games/rhythm/round'
+import { SongClock } from '@/games/rhythm/clock'
+import type { SongReading } from '@/games/rhythm/clock'
 import { NOTE } from '@/games/v2/icons'
 import { frame } from '@/games/v2/art'
 import { seedFrom } from '@/games/v2/rand'
@@ -58,9 +60,11 @@ class RhythmGame implements GameInstance {
   #fever = false
   #running = false
   #ended = false
-  /** The song's own time, in seconds. */
+  /** The song's own time, in seconds, as this frame shows it (./clock.ts). */
   #t = 0
-  #stepAt = 0
+  /** The one clock: the song while it plays, real time while it does not (./clock.ts). */
+  readonly #clock = new SongClock()
+  #presses = 0
   #beat = -1
   #el: HTMLAudioElement | null = null
   #playing = false
@@ -118,11 +122,20 @@ class RhythmGame implements GameInstance {
     this.#draw()
     // The sound switch (the game's own 🔊, or the nav's) reaches the song too (11-30): its player is
     // the round's, not the site's, so the site's switch alone left it playing. Off: the song stops and
-    // the round goes on, on its own clock. On: the song again, from where the round is.
+    // the round goes on in real time. On: the song again, from where the round is.
     this.#offSound = sound.subscribe(() => {
       this.#paintSound()
-      if (!audio.enabled) this.#stopSong()
-      else if (this.#running && !this.#ended) this.#playSong(this.#t)
+      if (!this.#running || this.#ended) {
+        if (!audio.enabled) this.#stopSong()
+        return
+      }
+      const now = performance.now()
+      if (!audio.enabled) {
+        this.#stopSong()
+        this.#clock.wall(now)
+      } else {
+        this.#playSong(this.#clock.now(now))
+      }
     })
   }
 
@@ -138,9 +151,16 @@ class RhythmGame implements GameInstance {
 
   // ── The song ───────────────────────────────────────────────────────────
 
-  /** Only from `start`: after 시작 and the countdown. Never before. */
+  /**
+   * Only from `start`, `resume` and the sound switch: after 시작 and the countdown, never before.
+   * The clock waits at `at` until the song is heard there; with no song it runs in real time.
+   */
   #playSong(at: number): void {
-    if (!audio.enabled) return
+    const now = performance.now()
+    if (!audio.enabled) {
+      this.#clock.wall(now)
+      return
+    }
     if (!songEl) {
       songEl = new Audio()
       songEl.preload = 'auto'
@@ -156,15 +176,24 @@ class RhythmGame implements GameInstance {
     // top on the beat, and two of it at once for 200 ms is an echo.
     audio.leaveRoom(200)
     audio.stopWorld(0)
-    try { el.currentTime = at } catch { /* not seekable yet: from the top */ }
+    try { el.currentTime = at } catch { /* not seekable yet: from the top, and the clock finds it there */ }
+    this.#clock.follow(at, now)
     void el.play().then(() => {
       if (!this.#running || this.#ended) el.pause()
       else this.#playing = true
     }).catch(() => {
       // Refused (no gesture this browser will count, or no file): the
-      // round goes on in silence, on its own clock.
+      // round goes on in silence, in real time, from where it is.
       this.#playing = false
+      if (this.#running && !this.#ended && this.#el === el) this.#clock.wall(performance.now())
     })
+  }
+
+  /** What the song says this frame, for the clock. */
+  #reading(): SongReading | null {
+    const el = this.#el
+    if (!el || !this.#playing) return null
+    return { time: el.currentTime, flowing: !el.paused && !el.seeking && !el.ended && el.readyState >= 3 }
   }
 
   #stopSong(): void {
@@ -175,19 +204,19 @@ class RhythmGame implements GameInstance {
   start(): void {
     this.#running = true
     this.#t = 0
-    this.#stepAt = performance.now()
     this.#paintSound()
     this.#playSong(0)
   }
 
   pause(): void {
     this.#running = false
+    this.#clock.stop(performance.now())
+    this.#t = this.#clock.now(performance.now())
     this.#stopSong()
   }
 
   resume(): void {
     this.#running = true
-    this.#stepAt = performance.now()
     this.#playSong(this.#t)
   }
 
@@ -199,18 +228,16 @@ class RhythmGame implements GameInstance {
     this.#wrap.remove()
   }
 
-  /** The song's time right now, between two frames. */
-  #now(): number {
-    return this.#t + Math.min(0.05, Math.max(0, (performance.now() - this.#stepAt) / 1000))
-  }
-
   onInput(e: GameInputEvent): void {
     if (!this.#running || this.#ended) return
     if (e.kind !== 'PRESS' || !e.control?.startsWith('l')) return
     const lane = Number(e.control.slice(1))
     if (!(lane >= 0 && lane < LANES)) return
     const r = this.#round
-    const ev = r.press(lane, this.#now())
+    // When the key went down, not when a busy page got to it (./clock.ts).
+    const now = performance.now()
+    const at = e.at !== undefined && e.at <= now + 1 && now - e.at < 1000 ? e.at : now
+    const ev = r.press(lane, this.#clock.when(at, now))
     flash(this.#pads[lane], 'is-pressed')
     if (ev.kind === 'hit') {
       this.#notes.get(ev.note)?.remove()
@@ -218,6 +245,7 @@ class RhythmGame implements GameInstance {
       flash(this.#lanes[lane], ev.judgement === 'perfect' ? 'is-perfect' : 'is-good')
       this.#judgeText(ev.judgement === 'perfect' ? 'PERFECT' : 'GOOD', ev.judgement)
       this.#host.sfx('rhythm_hit', 0.16)
+      this.#host.root.dataset['press'] = `${++this.#presses}:${ev.judgement}:${(ev.offset * 1000).toFixed(1)}:${ev.note}`
       if (ev.mult >= 4 && !this.#fever) this.#feverOn()
     } else if (ev.kind === 'miss') {
       this.#notes.get(ev.note)?.classList.add('is-missed')
@@ -271,18 +299,28 @@ class RhythmGame implements GameInstance {
 
   step(dt: number, secondsLeft: number): void {
     if (!this.#running || this.#ended) return
-    this.#secondsLeft = secondsLeft
-    const s = Math.min(dt, 64) / 1000
-    this.#t += s
-    this.#stepAt = performance.now()
-    // With the song playing, its clock is the clock: drift is eased out, a
-    // jump (a stall, a seek) is taken at once.
+    // The song is the clock (./clock.ts): read where it is, and draw and judge by that.
+    const now = performance.now()
+    const clock = this.#clock
     const el = this.#el
-    if (el && this.#playing && !el.paused && el.readyState >= 2) {
-      const d = el.currentTime - this.#t
-      if (Math.abs(d) > 0.25) this.#t = el.currentTime
-      else this.#t += d * 0.12
+    // The song is a little shorter than the round (59.6 s of 60): past its end, real time.
+    if (el && el.ended && (clock.mode === 'song' || clock.mode === 'lost')) clock.wall(now)
+    clock.read(this.#reading(), now)
+    const to = clock.seekTo(now)
+    if (to !== null && el) {
+      // It stalled and has not come back: put it where the round is.
+      try { el.currentTime = to } catch { /* not seekable: it is found wherever it plays */ }
+      if (el.paused && audio.enabled) void el.play().catch(() => undefined)
     }
+    const before = this.#t
+    this.#t = clock.now(now)
+    // The round's clock is the shell's and runs a frame at a time; what the song did not move
+    // (waiting for it to start or to buffer) is given back, so the round never ends ahead of its song.
+    const behind = Math.min(dt, 64) - (this.#t - before) * 1000
+    if (behind > 0) this.#host.wait?.(behind)
+    // …and it ends with the song's own minute, which a slow machine (whose shell clock runs slow) reaches first.
+    const left = Math.max(0, Math.min(secondsLeft, RHYTHM_SECONDS - this.#t))
+    this.#secondsLeft = left
     for (const ev of this.#round.advance(this.#t)) {
       if (ev.kind === 'miss') {
         this.#notes.get(ev.note)?.classList.add('is-missed')
@@ -323,11 +361,13 @@ class RhythmGame implements GameInstance {
       if (!this.#host.reduced) this.#yomi.src = this.#dancer.src = DANCE[beat % DANCE.length]!
     }
     this.#draw()
-    this.#host.hud(this.#round.score, secondsLeft)
-    this.#host.root.dataset['t'] = this.#t.toFixed(2)
+    this.#host.hud(this.#round.score, left)
+    this.#host.root.dataset['t'] = this.#t.toFixed(3)
+    this.#host.root.dataset['tAt'] = now.toFixed(1)
     this.#host.root.dataset['hits'] = String(this.#round.perfect + this.#round.good)
     this.#host.root.dataset['audio'] = this.#playing ? 'on' : 'off'
-    if (secondsLeft <= 0) this.#finish()
+    this.#host.root.dataset['clock'] = clock.waiting ? 'waiting' : clock.mode
+    if (left <= 0) this.#finish()
   }
 
   #draw(): void {

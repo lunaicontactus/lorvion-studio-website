@@ -364,6 +364,9 @@ export class GameRunner {
         this.#score = score
         this.#hud(score, seconds)
       },
+      wait: (ms) => {
+        this.#clock?.give(ms)
+      },
       penalty: (ms) => {
         this.#clock?.take(ms)
         if (this.#clock) this.#hud(this.#score, this.#clock.left)

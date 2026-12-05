@@ -1,0 +1,755 @@
+import { test, expect } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+/**
+ * 요미의 리듬 게임: the notes keep time with the song itself, at any frame rate (12-05).
+ *
+ * Played on a slow machine the round used to fall behind its song: the game kept a clock of its
+ * own, advanced at most 64 ms a frame and eased only 12% a frame towards the song, so below about
+ * 20 frames a second the notes ran tens of milliseconds late and a press on the beat was judged
+ * late. This plays the real song in a real browser with the page really dropping frames (a busy
+ * main thread, 60 → 15 frames a second) and checks two things against the song's own position:
+ *
+ *  - the clock the notes are drawn and judged by is the song's playback position, frame by frame;
+ *  - a press made exactly on a note — delivered late, the way a key is when the page is busy — is
+ *    judged by when it was pressed, not by when the page got round to it (Chromium only: the test
+ *    stamps the key with its real time through the DevTools protocol, as the OS does).
+ *
+ * And that pause, resume, a restart and the song buffering mid-round all come back in time.
+ *
+ * The song's true position is taken from currentTime the only honest way: Chromium caches it for a
+ * whole task (it reads up to ~12 ms old, measured 12-05), so the freshest reading — the smallest
+ * (now − currentTime) over a stretch of steady play — is the song's real zero.
+ */
+
+declare global {
+  interface Window {
+    __m: { els: Set<HTMLMediaElement>; errors: string[] }
+    __sync?: { frames: { now: number; cur: number; t: number; tAt: number; on: boolean; flowing: boolean; state: string; clock: string }[]; fps: number[]; stop: boolean }
+    __judged?: { kind: string; press: string; t: number }[]
+  }
+}
+
+const FPS = [60, 30, 20, 15] as const
+const SEED = 7
+/** The PERFECT window either side of the beat (src/games/rhythm/round.ts WINDOW.perfect). */
+const PERFECT = 0.06
+
+async function listen(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    try {
+      if (!sessionStorage.getItem('kept')) {
+        localStorage.clear()
+        localStorage.setItem('eungarage:garageHinted', 'true')
+        sessionStorage.setItem('kept', '1')
+      }
+    } catch { /* private mode */ }
+    const w = window
+    w.__m = { els: new Set(), errors: [] }
+    addEventListener('error', (e) => { if (e instanceof ErrorEvent) w.__m.errors.push(`pageerror: ${e.message}`) })
+    addEventListener('unhandledrejection', (e) => w.__m.errors.push(`rejection: ${String((e as PromiseRejectionEvent).reason)}`))
+    // A frame listener that throws is dropped by the site's ticker with a console.error, and the
+    // round would stand still with no page error at all: that is an error too.
+    const ce = console.error
+    console.error = function (this: Console, ...a: unknown[]) {
+      if (String(a[0]).startsWith('[tick]')) w.__m.errors.push(`tick: ${a.map((x) => (x instanceof Error ? x.stack ?? x.message : String(x))).join(' ')}`)
+      return ce.apply(this, a)
+    }
+    const play = HTMLMediaElement.prototype.play
+    const tr: string[] = ((w as unknown as { __tr: string[] }).__tr = [])
+    const t0 = performance.now()
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      if (!w.__m.els.has(this) && /desk_morning/.test(this.currentSrc || this.src)) {
+        for (const k of ['play', 'playing', 'pause', 'seeking', 'seeked', 'waiting', 'stalled', 'suspend', 'canplay', 'canplaythrough', 'emptied', 'abort', 'error', 'loadstart']) {
+          this.addEventListener(k, () => tr.push(`${Math.round(performance.now() - t0)} media ${k} t=${this.currentTime.toFixed(3)} rs=${this.readyState} ns=${this.networkState} b=${this.buffered.length ? `${this.buffered.start(0).toFixed(1)}-${this.buffered.end(this.buffered.length - 1).toFixed(1)}/${this.buffered.length}` : '-'}`))
+        }
+        tr.push(`${Math.round(performance.now() - t0)} media first play t=${this.currentTime.toFixed(3)}`)
+      }
+      w.__m.els.add(this)
+      return play.call(this)
+    }
+    document.addEventListener('click', (e) => tr.push(`${Math.round(performance.now() - t0)} click ${(e.target as HTMLElement)?.closest('button')?.outerHTML?.slice(0, 60) ?? (e.target as HTMLElement)?.tagName}`), true)
+    new MutationObserver((ms) => { for (const m of ms) if (m.attributeName === 'data-state') tr.push(`${Math.round(performance.now() - t0)} state ${(m.target as HTMLElement).getAttribute('data-state')}`) })
+      .observe(document, { subtree: true, attributes: true, attributeFilter: ['data-state'] })
+  })
+}
+
+/** The rhythm game, straight from a link, the sound on, a known chart. */
+async function open(page: Page): Promise<void> {
+  // The desktop window a little smaller than the other desktop specs': a headless browser draws
+  // 1440×900 at ~30 frames a second on an ordinary machine (1024×640 at ~46), and this needs a true
+  // 60 to slow down from.
+  if (page.viewportSize()!.width > 1100) await page.setViewportSize({ width: 800, height: 600 })
+  await listen(page)
+  await page.goto('/', { waitUntil: 'load' })
+  const b = page.locator('[data-sound-toggle]').first()
+  if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click()
+  await expect(b).toHaveAttribute('aria-pressed', 'true')
+  await page.goto(`/?play=rhythm&audiodebug&rhythmseed=${SEED}#garage`, { waitUntil: 'load' })
+  await expect(page.locator('[data-game-start]')).toBeVisible({ timeout: 30_000 })
+}
+
+const layer = (page: Page) => page.locator('.game-layer')
+
+async function begin(page: Page): Promise<void> {
+  // The ready card settles for its first ~100 ms (the button moves twice as it lays out, measured
+  // 12-05 on the iPhone viewport): pressed then, a tap can land beside it. Press once it is still,
+  // as a person does.
+  await page.evaluate(() => new Promise<void>((done) => {
+    let last = ''
+    let since = performance.now()
+    const tick = (): void => {
+      const b = document.querySelector('[data-game-start]')
+      const r = b?.getBoundingClientRect()
+      const k = r ? `${r.left},${r.top},${r.width},${r.height}` : ''
+      if (k !== last) { last = k; since = performance.now() }
+      if (k && performance.now() - since >= 300) done()
+      else requestAnimationFrame(tick)
+    }
+    tick()
+  }))
+  await page.locator('[data-game-start]').click()
+  try {
+    await expect(layer(page)).toHaveAttribute('data-state', 'PLAYING', { timeout: 20_000 })
+  } catch (e) {
+    console.log('TRACE ' + (await page.evaluate(() => (window as unknown as { __tr: string[] }).__tr.join(' | '))))
+    throw e
+  }
+}
+
+/**
+ * From now on every frame takes 1000/fps ms of main thread (a busy loop: a real frame drop, not a
+ * slower timer), and each frame — right after the game's own step, which runs first — records the
+ * song's currentTime beside the clock the game drew that frame with.
+ */
+async function throttle(page: Page, fps: number): Promise<void> {
+  await page.evaluate((fps) => {
+    const w = window
+    w.__sync = { frames: [], fps: [], stop: false }
+    const s = w.__sync
+    let last = performance.now()
+    let second = last
+    let n = 0
+    const frame = (): void => {
+      if (s.stop) return
+      const now = performance.now()
+      const root = document.querySelector<HTMLElement>('[data-audio]')
+      const el = [...w.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused)
+      if (root && el) {
+        s.frames.push({
+          now, cur: el.currentTime, t: Number(root.dataset['t']), tAt: Number(root.dataset['tAt'] ?? now),
+          on: root.dataset['audio'] === 'on', flowing: !el.paused && !el.seeking && el.readyState >= 3, clock: root.dataset['clock'] ?? '',
+          state: document.querySelector('.game-layer')?.getAttribute('data-state') ?? '',
+        })
+      }
+      n++
+      if (now - second >= 1000) { s.fps.push(n); n = 0; second = now }
+      if (fps < 60) { const until = last + 1000 / fps - 0.5; while (performance.now() < until) { /* the frame the page could not draw */ } }
+      last = performance.now()
+      requestAnimationFrame(frame)
+    }
+    requestAnimationFrame(frame)
+  }, fps)
+}
+
+interface Drift { n: number; median: number; p95: number; max: number; fps: number }
+
+/**
+ * How far the game's clock was from the song, frame by frame, while both were running. The song's
+ * true position at a moment is (moment − zero) where zero is the smallest (now − currentTime) over
+ * the stretch: the freshest reading there was. The stretch starts 2 s after the song does (from
+ * `from`, or from its first sound): WebKit's song slips ~380 ms late over its first second of play
+ * (12-05), which the game follows (test/rhythm-clock.test.ts) but one zero for the whole run cannot.
+ */
+async function drift(page: Page, from?: number, stop = true): Promise<Drift> {
+  const s = await page.evaluate((stop) => { const x = window.__sync!; if (stop) x.stop = true; return { frames: x.frames, fps: x.fps } }, stop)
+  const sounding = s.frames.find((x) => x.on && x.flowing && x.cur > 0)?.now ?? 0
+  const start = (from ?? sounding) + 2000
+  const f = s.frames.filter((x) => x.now >= start && x.state === 'PLAYING' && x.on && x.flowing && Number.isFinite(x.t))
+  const zero = Math.min(...f.map((x) => x.now - x.cur * 1000))
+  const d = f.map((x) => Math.abs(x.t - (x.tAt - zero) / 1000)).sort((a, b) => a - b)
+  const fps = [...s.fps].sort((a, b) => a - b)
+  return { n: d.length, median: d[d.length >> 1] ?? NaN, p95: d[Math.floor(d.length * 0.95)] ?? NaN, max: d.at(-1) ?? NaN, fps: fps[fps.length >> 1] ?? NaN }
+}
+
+const show = (label: string, x: Drift): string =>
+  `${label}: ${x.fps} fps, ${x.n} frames, off the song by median ${(x.median * 1000).toFixed(1)} ms, p95 ${(x.p95 * 1000).toFixed(1)} ms, max ${(x.max * 1000).toFixed(1)} ms`
+
+/** The song's clock, for the player: its true zero, refreshed as it plays. */
+interface Ear { zero: number; origin: number }
+
+async function hear(page: Page, ear: Ear | null): Promise<Ear | null> {
+  const r = await page.evaluate(() => {
+    const el = [...window.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused)
+    if (!el || el.seeking || el.readyState < 3) return null
+    return { origin: performance.timeOrigin, z: performance.now() - el.currentTime * 1000 }
+  })
+  // Nothing to hear (stopped, stalled, moving): forget where it was. A press timed to the song from
+  // before it stopped is no press a listener would make once it plays again.
+  if (!r) return null
+  // A jump of more than 40 ms is the song being moved (a seek, a stall): start again from it.
+  if (!ear || Math.abs(r.z - ear.zero) > 40) return { zero: r.z, origin: r.origin }
+  return { zero: Math.min(ear.zero, r.z), origin: r.origin }
+}
+
+const KEY = [
+  { key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 },
+  { key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 },
+  { key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 },
+] as const
+
+/**
+ * A player with perfect timing: every note pressed at the very moment the song reaches it, the key
+ * stamped with that moment, and handed to the page `late` ms after (on top of whatever the busy
+ * page adds). Plays until the song reaches `until` seconds.
+ */
+interface Played { pressed: number; planned: number; origin: number; presses: { id: string; at: number }[] }
+
+interface PlayOptions {
+  /** Whose time to press to: the song's (a listener), or the game's own (no song to hear). */
+  readonly source?: 'song' | 'game'
+  /** Tap the pads on the screen instead of the keys. */
+  readonly touch?: boolean
+}
+
+/** The game's own clock, for a round with no song: the moment its time was 0, from the frame's t and when it was taken. */
+async function watchGame(page: Page, ear: Ear | null): Promise<Ear | null> {
+  const r = await page.evaluate(() => {
+    const root = document.querySelector<HTMLElement>('[data-audio]')
+    if (!root?.dataset['tAt'] || root.dataset['clock'] === 'waiting' || root.dataset['clock'] === 'stopped') return null
+    return { origin: performance.timeOrigin, z: Number(root.dataset['tAt']) - Number(root.dataset['t']) * 1000 }
+  })
+  // The clock is held: forget where it ran from (it starts again from wherever it is let go).
+  if (!r) return null
+  if (!ear || Math.abs(r.z - ear.zero) > 40) return { zero: r.z, origin: r.origin }
+  return { zero: Math.min(ear.zero, r.z), origin: r.origin }
+}
+
+async function play(page: Page, until: number, late: () => number, opts: PlayOptions = {}): Promise<Played> {
+  const cdp = await page.context().newCDPSession(page)
+  const pads = opts.touch
+    ? await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.rhythm__pad')].map((b) => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }))
+    : []
+  await page.evaluate(() => {
+    // One record of every judgement for the whole round, however many times the player sits down.
+    if (window.__judged) return
+    window.__judged = []
+    const judge = document.querySelector<HTMLElement>('.rhythm__judge')!
+    const root = document.querySelector<HTMLElement>('[data-audio]')!
+    new MutationObserver(() => {
+      window.__judged!.push({ kind: judge.dataset['kind'] ?? '', press: root.dataset['press'] ?? '', t: Number(root.dataset['t']) })
+    }).observe(judge, { attributes: true, attributeFilter: ['data-kind'] })
+  })
+  const planned = new Set<string>()
+  const timers: ReturnType<typeof setTimeout>[] = []
+  let ear: Ear | null = null
+  let pressed = 0
+  const presses: { id: string; at: number }[] = []
+  let lastT = -1
+  let movedAt = Date.now()
+  for (;;) {
+    ear = opts.source === 'game' ? await watchGame(page, ear) : await hear(page, ear)
+    const s = await page.evaluate((game) => ({
+      // Something to press to: the song playing, or — to the game's own clock — a clock that is running.
+      flowing: game
+        ? /^(song|wall|lost)$/.test(document.querySelector<HTMLElement>('[data-audio]')?.dataset['clock'] ?? '')
+        : [...window.__m.els].some((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused && !e.seeking && e.readyState >= 3),
+      state: document.querySelector('.game-layer')?.getAttribute('data-state') ?? '',
+      t: Number(document.querySelector<HTMLElement>('[data-audio]')?.dataset['t'] ?? 0),
+      notes: [...document.querySelectorAll<HTMLElement>('.rhythm__note:not(.is-missed)')]
+        .map((n) => ({ id: n.dataset['note']!, time: Number(n.dataset['time']), lane: Number(n.closest<HTMLElement>('[data-lane]')!.dataset['lane']) })),
+    }), opts.source === 'game')
+    if (s.state !== 'PLAYING' || s.t >= until) break
+    if (s.t !== lastT) {
+      lastT = s.t
+      movedAt = Date.now()
+    } else if (Date.now() - movedAt > 20_000) {
+      // Longer than any wait for the song (8 s) and its asking back: the round has stopped.
+      const why = await page.evaluate(() => ({
+        clock: document.querySelector<HTMLElement>('[data-audio]')?.dataset['clock'],
+        errors: window.__m.errors,
+        hidden: document.hidden,
+        song: [...window.__m.els].filter((e) => /desk_morning/.test(e.currentSrc || e.src)).map((e) => `paused=${e.paused} t=${e.currentTime.toFixed(3)} rs=${e.readyState} ns=${e.networkState} err=${e.error?.code ?? ''}`),
+        frames: window.__sync?.frames.slice(-3).map((f) => `${Math.round(f.now)}:${f.t.toFixed(3)}/${f.clock}`),
+        now: Math.round(performance.now()),
+      }))
+      throw new Error(`the round stood still at t=${s.t} for 20 s: ${JSON.stringify(why)}`)
+    }
+    if (ear && s.flowing) {
+      for (const n of s.notes) {
+        if (planned.has(n.id) || n.time > until) continue
+        const at = ear.origin + ear.zero + n.time * 1000
+        // A listener: pressed against where the song is now, never planned far ahead of it.
+        if (at - Date.now() > 250) continue
+        planned.add(n.id)
+        const k = KEY[n.lane]!
+        const delay = Math.max(0, at - Date.now()) + late()
+        const pad = pads[n.lane]
+        timers.push(setTimeout(() => {
+          pressed++
+          presses.push({ id: n.id, at })
+          if (pad) {
+            // A finger on the pad, stamped with the moment it touched (a second finger for a chord).
+            const id = Number(n.id) % 8
+            void cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pad.x, y: pad.y, id }], timestamp: at / 1000 }).catch(() => undefined)
+            setTimeout(() => void cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).catch(() => undefined), 30)
+            return
+          }
+          void cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...k, timestamp: at / 1000 }).catch(() => undefined)
+          setTimeout(() => void cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...k }).catch(() => undefined), 30)
+        }, delay))
+      }
+    }
+    await page.waitForTimeout(60)
+  }
+  // The last presses land, and the round is paused there: what comes after is nobody's to play.
+  await page.waitForTimeout(400)
+  for (const x of timers) clearTimeout(x)
+  await cdp.detach().catch(() => undefined)
+  if ((await layer(page).getAttribute('data-state')) === 'PLAYING') await page.keyboard.press('Escape')
+  return { pressed, planned: planned.size, origin: ear?.origin ?? 0, presses }
+}
+
+/**
+ * When the round waited on its song (read off its own frames), and which presses were made then: a
+ * press made after the music had stopped — or before a song switched back on is heard — lands where
+ * the song is held, early by as much as its note was past the stop. No player can time that; those
+ * are counted apart, and every other press is held to the full bar.
+ */
+async function waits(page: Page, played: Played, after = 0): Promise<{ windows: { from: number; to: number }[]; into: Set<string> }> {
+  const frames = await page.evaluate(() => window.__sync!.frames.map((f) => ({ now: f.now, clock: f.clock })))
+  const windows: { from: number; to: number }[] = []
+  for (const f of frames) {
+    const last = windows.at(-1)
+    if (f.clock === 'waiting' && f.now > after) {
+      if (last && f.now - last.to < 200) last.to = f.now
+      else windows.push({ from: f.now, to: f.now })
+    }
+  }
+  const into = new Set(played.presses.filter((p) => windows.some((w) => p.at - played.origin >= w.from - 70 && p.at - played.origin <= w.to)).map((p) => p.id))
+  return { windows, into }
+}
+
+interface Judged { perfect: number; good: number; miss: number; offsets: number[]; byNote: Map<string, number> }
+
+/** What was judged up to song time `until` (a note at `until` is judged by until + 0.2 s, the late window). */
+async function judged(page: Page, until: number): Promise<Judged> {
+  const j = (await page.evaluate(() => window.__judged ?? [])).filter((x) => x.t <= until + 0.2)
+  return {
+    perfect: j.filter((x) => x.kind === 'perfect').length,
+    good: j.filter((x) => x.kind === 'good').length,
+    miss: j.filter((x) => x.kind === 'miss').length,
+    offsets: [...new Set(j.map((x) => x.press))].map((p) => Number(p.split(':')[2])).filter(Number.isFinite),
+    byNote: new Map([...new Set(j.map((x) => x.press))].filter((p) => p.split(':').length === 4).map((p) => [p.split(':')[3]!, Number(p.split(':')[2])])),
+  } satisfies Judged
+}
+
+test.describe('the song is the clock', () => {
+  for (const fps of FPS) {
+    test(`at ${fps} frames a second the notes stay on the song`, async ({ page }) => {
+      test.setTimeout(120_000)
+      await open(page)
+      await begin(page)
+      await throttle(page, fps)
+      // The song is a second in, the countdown long gone: twenty seconds of the round.
+      await page.waitForTimeout(20_000)
+      const d = await drift(page)
+      console.log(show(`sync ${test.info().project.name}`, d))
+      expect(d.n, 'frames measured with the song playing').toBeGreaterThan(fps * 9)
+      expect(d.fps, 'the page really ran at this rate').toBeLessThanOrEqual(fps + 2)
+      expect(d.fps, 'the page really ran at this rate').toBeGreaterThanOrEqual(Math.floor(fps * 0.8))
+      // Half a PERFECT window off at worst, a few milliseconds as a rule.
+      expect(d.median).toBeLessThan(0.012)
+      expect(d.max).toBeLessThan(PERFECT / 2)
+      expect(await page.evaluate(() => window.__m.errors)).toEqual([])
+    })
+  }
+})
+
+test.describe('a press is judged by when it was made', () => {
+  for (const fps of FPS) {
+    test(`at ${fps} frames a second, every note pressed on the beat is PERFECT, however late the page gets the key`, async ({ page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'the key is stamped with its real time through the DevTools protocol (Chromium)')
+      test.setTimeout(150_000)
+      await open(page)
+      await begin(page)
+      await throttle(page, fps)
+      // Through the headphone drop (31.8–39.6 s, every half beat, the fastest fall) and out.
+      const { pressed } = await play(page, 42, () => Math.random() * 40)
+      const j = await judged(page, 42)
+      const abs = j.offsets.map(Math.abs).sort((a, b) => a - b)
+      const d = await drift(page)
+      console.log(`judge ${test.info().project.name} ${fps} fps (measured ${d.fps}): pressed ${pressed}, PERFECT ${j.perfect}, GOOD ${j.good}, MISS ${j.miss}; |offset| median ${abs[abs.length >> 1]?.toFixed(1)} ms, max ${abs.at(-1)?.toFixed(1)} ms`)
+      if (j.miss) {
+        const all = await page.evaluate(() => window.__judged ?? [])
+        console.log('MISSES ' + all.filter((x) => x.kind === 'miss').map((x) => `t=${x.t.toFixed(3)} last=${x.press}`).join(' | '))
+      }
+      expect(pressed).toBeGreaterThan(60)
+      expect(j.miss, 'no note pressed on its beat is a miss').toBe(0)
+      expect(j.good, 'no note pressed on its beat is only GOOD').toBe(0)
+      expect(j.perfect).toBe(pressed)
+      expect(abs.at(-1)!, 'the worst press, in ms off its beat').toBeLessThan(PERFECT * 1000 / 2)
+      expect(await page.evaluate(() => window.__m.errors)).toEqual([])
+    })
+  }
+})
+
+test('pause, resume and a restart: each comes back on the song', async ({ page }) => {
+  test.setTimeout(150_000)
+  await open(page)
+  await begin(page)
+  await throttle(page, 20)
+  await page.waitForTimeout(6000)
+  const state = (): Promise<{ t: number; now: number }> => page.evaluate(() => ({ t: Number(document.querySelector<HTMLElement>('[data-audio]')!.dataset['t']), now: performance.now() }))
+  await page.keyboard.press('Escape')
+  await expect(layer(page)).toHaveAttribute('data-state', 'PAUSED')
+  const paused = await state()
+  const song = await page.evaluate(() => [...window.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src))!.paused)
+  expect(song, 'the song stops with the round').toBe(true)
+  await page.waitForTimeout(2000)
+  expect((await state()).t, 'still while paused').toBe(paused.t)
+  await page.locator('[data-game-resume]').click()
+  await expect(layer(page)).toHaveAttribute('data-state', 'PLAYING')
+  await page.waitForTimeout(6000)
+  // The first frame of play after the pause: the moment of the resume, read off the page's own frames.
+  const resumedAt = await page.evaluate((at) => window.__sync!.frames.find((f) => f.now > at && f.state === 'PLAYING')!.now, paused.now)
+  const afterResume = await drift(page, resumedAt, false)
+  console.log(show(`resume ${test.info().project.name}`, afterResume))
+  expect(afterResume.n).toBeGreaterThan(50)
+  expect(afterResume.median).toBeLessThan(0.012)
+  expect(afterResume.max).toBeLessThan(PERFECT / 2)
+  // From where it stopped, not from where the wall clock got to.
+  const first = await page.evaluate((at) => window.__sync!.frames.find((f) => f.now >= at)!.t, resumedAt)
+  expect(Math.abs(first - paused.t), 'resumed where it was paused, not where the wall clock got to').toBeLessThan(0.1)
+
+  await page.keyboard.press('Escape')
+  await expect(layer(page)).toHaveAttribute('data-state', 'PAUSED')
+  await page.locator('[data-game-paused] [data-game-restart]').click()
+  await expect(layer(page)).toHaveAttribute('data-state', 'PLAYING', { timeout: 20_000 })
+  const restartedAt = (await state()).now
+  await page.waitForTimeout(6000)
+  const restarted = await state()
+  expect(restarted.t, 'a restart is the song from the top').toBeLessThan(7)
+  const afterRestart = await drift(page, restartedAt)
+  console.log(show(`restart ${test.info().project.name}`, afterRestart))
+  expect(afterRestart.n).toBeGreaterThan(50)
+  expect(afterRestart.median).toBeLessThan(0.012)
+  expect(afterRestart.max).toBeLessThan(PERFECT / 2)
+  // Exactly one song sounding.
+  const sounding = await page.evaluate(() => [...window.__m.els].filter((e) => !e.paused && !e.ended && /\/music\//.test(e.currentSrc || e.src)).length)
+  expect(sounding).toBe(1)
+  expect(await page.evaluate(() => window.__m.errors)).toEqual([])
+})
+
+test('the song runs out of data mid-round: the notes wait for it, and every note played to the song is still PERFECT', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'presses stamped through the DevTools protocol; the held download is Chromium\'s media fetch')
+  test.setTimeout(150_000)
+  // Only the first 250 KB of the song (~20 s) at first; the rest is held back until the test lets it go.
+  const SIZE = 744_060
+  const FIRST = 250_000
+  let release: () => void = () => undefined
+  const held = new Promise<void>((r) => { release = r })
+  let waited = false
+  await page.route('**/assets/audio/music/desk_morning.m4a', async (route) => {
+    const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers()['range'] ?? '')
+    const from = range ? Number(range[1]) : 0
+    const resp = await route.fetch({ headers: { ...route.request().headers(), range: `bytes=${from}-` } })
+    const body = await resp.body()
+    if (from < FIRST) {
+      const part = body.subarray(0, FIRST - from)
+      await route.fulfill({ status: 206, body: part, headers: { 'content-type': 'audio/mp4', 'accept-ranges': 'bytes', 'content-range': `bytes ${from}-${FIRST - 1}/${SIZE}`, 'content-length': String(part.length) } })
+      return
+    }
+    waited = true
+    await held
+    await route.fulfill({ status: 206, body, headers: { 'content-type': 'audio/mp4', 'accept-ranges': 'bytes', 'content-range': `bytes ${from}-${SIZE - 1}/${SIZE}`, 'content-length': String(body.length) } })
+  })
+  await open(page)
+  await page.evaluate(() => {
+    const w = window as unknown as { __stall: { at: number; t: number; cur: number }[] }
+    w.__stall = []
+    addEventListener('waiting', (e) => {
+      const el = e.target as HTMLMediaElement
+      if (!/desk_morning/.test(el.currentSrc || el.src)) return
+      const root = document.querySelector<HTMLElement>('[data-audio]')
+      w.__stall.push({ at: performance.now(), t: Number(root?.dataset['t']), cur: el.currentTime })
+    }, true)
+  })
+  await begin(page)
+  await throttle(page, 30)
+  // Play to the song; once it has stalled for 2.5 s, let the rest of it come.
+  const player = play(page, 30, () => Math.random() * 40)
+  // Stalled: the song, asked to play, not moving (a 'waiting' event, or its position still for 300 ms).
+  // (The round's own song: the one asked to play. The ready card's copy of it is paused by then.)
+  const stalled = (): Promise<string> => page.evaluate(async () => {
+    const el = [...window.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused)
+    const layerState = document.querySelector('.game-layer')?.getAttribute('data-state')
+    if (!el || el.paused) return `no song (${layerState})`
+    const a = el.currentTime
+    await new Promise((r) => setTimeout(r, 300))
+    const w = (window as unknown as { __stall: unknown[] }).__stall.length
+    return a > 5 && (w > 0 || el.currentTime === a) ? 'stalled' : `playing at ${a.toFixed(2)} (${layerState}, readyState ${el.readyState})`
+  })
+  await expect.poll(stalled, { timeout: 60_000, intervals: [100] }).toBe('stalled')
+  expect(waited, 'the rest of the song was asked for and held back').toBe(true)
+  const stalledAt = await page.evaluate(() => ({ now: performance.now(), t: Number(document.querySelector<HTMLElement>('[data-audio]')!.dataset['t']), cur: [...window.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused)!.currentTime }))
+  await page.waitForTimeout(2500)
+  const during = await page.evaluate(() => ({ t: Number(document.querySelector<HTMLElement>('[data-audio]')!.dataset['t']), cur: [...window.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused)!.currentTime, clock: document.querySelector<HTMLElement>('[data-audio]')!.dataset['clock'], state: document.querySelector('.game-layer')!.getAttribute('data-state') }))
+  console.log(`stall: song stopped at ${stalledAt.cur.toFixed(3)} s; 2.5 s later the song is at ${during.cur.toFixed(3)} s and the notes at ${during.t.toFixed(3)} s`)
+  // Waiting with the song: no further on than where it stopped (one frame, and the 200 ms it takes to call a song stuck).
+  expect(during.state).toBe('PLAYING')
+  expect(during.clock, 'the clock is waiting on the song').toBe('waiting')
+  expect(during.t - during.cur, 'the notes did not run on without the song').toBeLessThan(0.25)
+  expect(during.t - stalledAt.t, 'the notes did not run on without the song').toBeLessThan(0.25)
+  release()
+  const { pressed, planned, origin, presses } = await player
+  const j = await judged(page, 30)
+  // When the round was waiting on the song, read off its own frames.
+  const frames = await page.evaluate(() => window.__sync!.frames.map((f) => ({ now: f.now, clock: f.clock })))
+  const waits: { from: number; to: number }[] = []
+  for (const f of frames) {
+    const last = waits.at(-1)
+    if (f.clock === 'waiting' && f.now > stalledAt.now - 3000) {
+      if (last && f.now - last.to < 200) last.to = f.now
+      else waits.push({ from: f.now, to: f.now })
+    }
+  }
+  // A press made after the music had stopped (the player cannot hear that yet) lands where the song
+  // is held: early, by as much as the note was past the stop. Counted apart; every other press is
+  // held to the same bar as the steady rounds.
+  const intoStall = presses.filter((p) => waits.some((w) => p.at - origin >= w.from - 1000 / 30 && p.at - origin <= w.to))
+  const steady = presses.filter((p) => !intoStall.includes(p)).map((p) => Math.abs(j.byNote.get(p.id) ?? Number.NaN)).sort((a, b) => a - b)
+  const after = await drift(page, stalledAt.now + 2500)
+  console.log(`stall ${test.info().project.name}: waited ${waits.map((w) => `${Math.round(w.to - w.from)} ms`).join(', ')}; pressed ${pressed} of ${planned}, PERFECT ${j.perfect}, GOOD ${j.good}, MISS ${j.miss}; pressed into the stall ${intoStall.length} (${intoStall.map((p) => `${j.byNote.get(p.id)?.toFixed(1)} ms`).join(', ')}); the rest |offset| median ${steady[steady.length >> 1]?.toFixed(1)} ms, max ${steady.at(-1)?.toFixed(1)} ms; ${show('after', after)}`)
+  expect(waits.length, 'the round waited for the song').toBeGreaterThan(0)
+  expect(j.miss, 'no note missed: none fell while the song was not playing').toBe(0)
+  expect(j.good).toBe(0)
+  expect(j.perfect).toBe(pressed)
+  expect(pressed).toBeGreaterThan(30)
+  expect(intoStall.length, 'only a note or two can fall in the moment the music stops').toBeLessThanOrEqual(2)
+  expect(steady.every(Number.isFinite), 'every press was judged').toBe(true)
+  expect(steady.at(-1)!, 'presses made to the playing song, ms off their beat').toBeLessThan(PERFECT * 1000 / 2)
+  expect(after.median).toBeLessThan(0.012)
+  expect(after.max).toBeLessThan(PERFECT / 2)
+  expect(await page.evaluate(() => window.__m.errors)).toEqual([])
+})
+
+test.describe('a finger on the pads (phones)', () => {
+  for (const fps of [60, 30, 15]) {
+    test(`at ${fps} frames a second, every pad tapped on the beat is PERFECT`, async ({ page, browserName, isMobile }) => {
+      test.skip(browserName !== 'chromium' || !isMobile, 'a phone, with the touch stamped with its real time through the DevTools protocol (Android Chromium)')
+      test.setTimeout(150_000)
+      await open(page)
+      await begin(page)
+      await throttle(page, fps)
+      const { pressed } = await play(page, 30, () => Math.random() * 40, { touch: true })
+      const j = await judged(page, 30)
+      const abs = j.offsets.map(Math.abs).sort((a, b) => a - b)
+      const d = await drift(page)
+      console.log(`touch ${test.info().project.name} ${fps} fps (measured ${d.fps}): tapped ${pressed}, PERFECT ${j.perfect}, GOOD ${j.good}, MISS ${j.miss}; |offset| median ${abs[abs.length >> 1]?.toFixed(1)} ms, max ${abs.at(-1)?.toFixed(1)} ms; ${show('sync', d)}`)
+      expect(pressed).toBeGreaterThan(30)
+      expect(j.miss).toBe(0)
+      expect(j.good).toBe(0)
+      expect(j.perfect).toBe(pressed)
+      expect(abs.at(-1)!).toBeLessThan(PERFECT * 1000 / 2)
+      expect(d.max).toBeLessThan(PERFECT / 2)
+      expect(await page.evaluate(() => window.__m.errors)).toEqual([])
+    })
+  }
+
+  test('iPhone: real taps on the pads, on the beat, are PERFECT (end to end: no timestamp is set, the tap is the tap)', async ({ page, isMobile, browserName }) => {
+    test.skip(browserName !== 'webkit' || !isMobile, 'the iPhone (WebKit)')
+    test.setTimeout(150_000)
+    await open(page)
+    await begin(page)
+    await page.evaluate(() => {
+      window.__judged = []
+      const judge = document.querySelector<HTMLElement>('.rhythm__judge')!
+      const root = document.querySelector<HTMLElement>('[data-audio]')!
+      new MutationObserver(() => {
+        window.__judged!.push({ kind: judge.dataset['kind'] ?? '', press: root.dataset['press'] ?? '', t: Number(root.dataset['t']) })
+      }).observe(judge, { attributes: true, attributeFilter: ['data-kind'] })
+    })
+    const pads = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.rhythm__pad')].map((b) => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }))
+    const planned = new Set<string>()
+    let ear: Ear | null = null
+    let tapped = 0
+    for (;;) {
+      ear = await hear(page, ear)
+      const s = await page.evaluate(() => ({
+        state: document.querySelector('.game-layer')?.getAttribute('data-state') ?? '',
+        t: Number(document.querySelector<HTMLElement>('[data-audio]')?.dataset['t'] ?? 0),
+        notes: [...document.querySelectorAll<HTMLElement>('.rhythm__note:not(.is-missed)')]
+          .map((n) => ({ id: n.dataset['note']!, time: Number(n.dataset['time']), lane: Number(n.closest<HTMLElement>('[data-lane]')!.dataset['lane']), chord: n.classList.contains('is-chord') })),
+      }))
+      if (s.state !== 'PLAYING' || s.t >= 24) break
+      if (ear) {
+        for (const n of s.notes) {
+          // One finger at a time: chords (two lanes at once) are for the stamped test above.
+          if (planned.has(n.id) || n.time > 24 || n.chord) continue
+          const at = ear.origin + ear.zero + n.time * 1000
+          if (at - Date.now() > 250) continue
+          planned.add(n.id)
+          setTimeout(() => { tapped++; void page.touchscreen.tap(pads[n.lane]!.x, pads[n.lane]!.y).catch(() => undefined) }, Math.max(0, at - Date.now()))
+        }
+      }
+      await page.waitForTimeout(40)
+    }
+    await page.waitForTimeout(400)
+    if ((await layer(page).getAttribute('data-state')) === 'PLAYING') await page.keyboard.press('Escape')
+    const j = await judged(page, 24)
+    const signed = j.offsets
+    const abs = signed.map(Math.abs).sort((a, b) => a - b)
+    console.log(`touch ${test.info().project.name}: tapped ${tapped}, PERFECT ${j.perfect}, GOOD ${j.good}, MISS ${j.miss}; offset median ${[...signed].sort((a, b) => a - b)[signed.length >> 1]?.toFixed(1)} ms, |offset| max ${abs.at(-1)?.toFixed(1)} ms`)
+    expect(tapped).toBeGreaterThan(15)
+    expect(j.miss).toBe(0)
+    expect(j.good).toBe(0)
+    expect(j.perfect).toBe(tapped)
+    expect(await page.evaluate(() => window.__m.errors)).toEqual([])
+  })
+})
+
+test.describe('when the music stops or never comes', () => {
+  test('the sound switched off mid-round and on again: the notes keep real time without it, and are back on the song after', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'presses stamped through the DevTools protocol (Chromium)')
+    test.setTimeout(150_000)
+    await open(page)
+    await begin(page)
+    await throttle(page, 30)
+    // Someone playing the whole time, to the game's own clock — song or no song.
+    const player = play(page, 28, () => Math.random() * 40, { source: 'game' })
+    await page.waitForTimeout(5000)
+    await page.locator('[data-game-sound]').click()
+    await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('[data-audio]')!.dataset['clock'])).toBe('wall')
+    const silent = await page.evaluate(() => [...window.__m.els].filter((e) => !e.paused && /\/music\//.test(e.currentSrc || e.src)).length)
+    expect(silent, 'no song while the sound is off').toBe(0)
+    const offAt = await page.evaluate(() => ({ t: Number(document.querySelector<HTMLElement>('[data-audio]')!.dataset['t']), now: performance.now() }))
+    await page.waitForTimeout(7000)
+    const offEnd = await page.evaluate(() => ({ t: Number(document.querySelector<HTMLElement>('[data-audio]')!.dataset['t']), now: performance.now() }))
+    const onAt = await page.evaluate(() => performance.now())
+    const dump = async (why: string): Promise<void> => {
+      const fr = await page.evaluate((from) => window.__sync!.frames.filter((f) => f.now > from - 100), onAt)
+      const t0 = await page.evaluate(() => performance.now())
+      const tr = await page.evaluate(() => (window as unknown as { __tr: string[] }).__tr.filter((x) => / media /.test(x)).slice(-40))
+      console.log(`${why} (trace clock ends ${Math.round(t0)}, sound on at ${Math.round(onAt)}) FRAMES ` + fr.filter((_, i) => i % 6 === 0 || i < 12).slice(0, 60).map((f) => `${Math.round(f.now - onAt)}:cur=${f.cur.toFixed(3)} t=${f.t.toFixed(3)} fl=${f.flowing ? 1 : 0} ${f.clock}`).join(' | '))
+      console.log('MEDIA ' + tr.join(' || '))
+    }
+    const longWait = setTimeout(() => void dump('STILL NOT BACK 20 s after sound on').catch(() => undefined), 20_000)
+    await page.locator('[data-game-sound]').click()
+    try {
+      await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('[data-audio]')!.dataset['clock']), { intervals: [50] }).toBe('song')
+    } catch (e) {
+      const fr = await page.evaluate((from) => window.__sync!.frames.filter((f) => f.now > from - 100), onAt)
+      const els = await page.evaluate(() => [...window.__m.els].map((x) => `${(x.currentSrc || x.src).split('/').pop()} paused=${x.paused} t=${x.currentTime.toFixed(3)} rs=${x.readyState} ns=${x.networkState} seeking=${x.seeking} err=${x.error?.code ?? ''}`))
+      await dump('POLL FAILED')
+      console.log('SOUND-ON FRAMES ' + fr.filter((_, i) => i % 5 === 0 || i < 12).map((f) => `${Math.round(f.now - onAt)}:cur=${f.cur.toFixed(3)} t=${f.t.toFixed(3)} fl=${f.flowing ? 1 : 0} on=${f.on ? 1 : 0} ${f.clock}`).join(' | '))
+      console.log('ELS ' + els.join(' || '))
+      throw e
+    }
+    const backAt = await page.evaluate(() => performance.now())
+    if (backAt - onAt > 1000) await dump(`BACK ONLY AFTER ${Math.round(backAt - onAt)} ms`)
+    const played = await player
+    clearTimeout(longWait)
+    const j = await judged(page, 28)
+    const w = await waits(page, played)
+    const steady = played.presses.filter((p) => !w.into.has(p.id)).map((p) => Math.abs(j.byNote.get(p.id) ?? Number.NaN)).sort((a, b) => a - b)
+    const into = played.presses.filter((p) => w.into.has(p.id)).map((p) => j.byNote.get(p.id))
+    const d = await drift(page, backAt)
+    const rate = (offEnd.t - offAt.t) / ((offEnd.now - offAt.now) / 1000)
+    console.log(`sound off/on ${test.info().project.name}: silent for ${((offEnd.now - offAt.now) / 1000).toFixed(1)} s at ${rate.toFixed(3)}× real time; pressed ${played.pressed}, PERFECT ${j.perfect}, GOOD ${j.good}, MISS ${j.miss}; waits ${w.windows.map((x) => `${Math.round(x.to - x.from)} ms`).join(', ')}, pressed into them ${into.length} (${into.map((x) => `${x?.toFixed(1)} ms`).join(', ')}); the rest |offset| max ${steady.at(-1)?.toFixed(1)} ms; ${show('sync after', d)}`)
+    expect(rate, 'real time while the sound is off').toBeGreaterThan(0.97)
+    expect(rate).toBeLessThan(1.03)
+    expect(j.miss).toBe(0)
+    expect(played.pressed).toBeGreaterThan(25)
+    expect(steady.every(Number.isFinite), 'every press was judged').toBe(true)
+    expect(steady.at(-1)!, 'presses made to a running clock, ms off their beat').toBeLessThan(PERFECT * 1000 / 2)
+    expect(into.length).toBeLessThanOrEqual(2)
+    expect(d.max).toBeLessThan(PERFECT / 2)
+    expect(await page.evaluate(() => window.__m.errors)).toEqual([])
+  })
+
+  test('the song fails to load: the round plays out in real time to its end, every note on time, nothing broken', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'presses stamped through the DevTools protocol (Chromium)')
+    test.setTimeout(150_000)
+    await page.route('**/assets/audio/music/desk_morning.m4a', (route) => route.abort('failed'))
+    await open(page)
+    await begin(page)
+    await throttle(page, 30)
+    await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('[data-audio]')?.dataset['clock']), { timeout: 15_000 }).toBe('wall')
+    const t0 = await page.evaluate(() => ({ t: Number(document.querySelector<HTMLElement>('[data-audio]')!.dataset['t']), now: performance.now() }))
+    const { pressed } = await play(page, 61, () => Math.random() * 40, { source: 'game' })
+    await expect(layer(page), 'the round ends by itself, with its result').toHaveAttribute('data-state', 'RESULT', { timeout: 10_000 })
+    await expect(page.locator('[data-game-result]')).toBeVisible()
+    const j = await judged(page, 61)
+    const t1 = await page.evaluate(() => ({ t: Number(document.querySelector<HTMLElement>('[data-audio]')!.dataset['t']), now: performance.now() }))
+    const rate = (t1.t - t0.t) / ((t1.now - t0.now) / 1000)
+    console.log(`no song ${test.info().project.name}: clock ran at ${rate.toFixed(3)}× real time at 30 fps; pressed ${pressed}, PERFECT ${j.perfect}, GOOD ${j.good}, MISS ${j.miss}`)
+    expect(rate, 'real time, not a capped frame at a time').toBeGreaterThan(0.97)
+    expect(rate).toBeLessThan(1.03)
+    expect(pressed).toBeGreaterThan(80)
+    expect(j.miss).toBe(0)
+    expect(j.perfect).toBe(pressed)
+    // A missing song is the song's problem, not the page's: nothing thrown, nothing unhandled.
+    expect(await page.evaluate(() => window.__m.errors.filter((e) => /^(pageerror|rejection)/.test(e)))).toEqual([])
+  })
+
+  test('the song stalls for longer than any buffering (10 s): the round goes on without it, then the song is put back where the round is', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'the held download is Chromium\'s media fetch')
+    test.setTimeout(150_000)
+    const SIZE = 744_060
+    const FIRST = 250_000
+    let release: () => void = () => undefined
+    const held = new Promise<void>((r) => { release = r })
+    await page.route('**/assets/audio/music/desk_morning.m4a', async (route) => {
+      const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers()['range'] ?? '')
+      const from = range ? Number(range[1]) : 0
+      const resp = await route.fetch({ headers: { ...route.request().headers(), range: `bytes=${from}-` } })
+      const body = await resp.body()
+      if (from < FIRST) {
+        const part = body.subarray(0, FIRST - from)
+        await route.fulfill({ status: 206, body: part, headers: { 'content-type': 'audio/mp4', 'accept-ranges': 'bytes', 'content-range': `bytes ${from}-${FIRST - 1}/${SIZE}`, 'content-length': String(part.length) } })
+        return
+      }
+      await held
+      await route.fulfill({ status: 206, body, headers: { 'content-type': 'audio/mp4', 'accept-ranges': 'bytes', 'content-range': `bytes ${from}-${SIZE - 1}/${SIZE}`, 'content-length': String(body.length) } })
+    })
+    await open(page)
+    await begin(page)
+    await throttle(page, 30)
+    // Someone playing all the while, to whatever the game's clock says.
+    const player = play(page, 48, () => Math.random() * 40, { source: 'game' })
+    const clock = (): Promise<string> => page.evaluate(() => document.querySelector<HTMLElement>('[data-audio]')!.dataset['clock'] ?? '')
+    await expect.poll(clock, { timeout: 40_000, intervals: [100] }).toBe('waiting')
+    // Past the 8 s it waits: lost, and the round goes on in real time.
+    await expect.poll(clock, { timeout: 15_000, intervals: [200] }).toBe('lost')
+    const a = await page.evaluate(() => ({ t: Number(document.querySelector<HTMLElement>('[data-audio]')!.dataset['t']), now: performance.now() }))
+    await page.waitForTimeout(1500)
+    const b = await page.evaluate(() => ({ t: Number(document.querySelector<HTMLElement>('[data-audio]')!.dataset['t']), now: performance.now() }))
+    expect((b.t - a.t) / ((b.now - a.now) / 1000), 'real time while the song is gone').toBeGreaterThan(0.95)
+    expect(await layer(page).getAttribute('data-state')).toBe('PLAYING')
+    // The song comes back: put where the round is, and the clock is the song again.
+    release()
+    await expect.poll(clock, { timeout: 15_000, intervals: [100] }).toBe('song')
+    const backAt = await page.evaluate(() => performance.now())
+    await page.waitForTimeout(5000)
+    const d = await drift(page, backAt, false)
+    const where = await page.evaluate(() => ({ t: Number(document.querySelector<HTMLElement>('[data-audio]')!.dataset['t']), cur: [...window.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused)!.currentTime }))
+    const played = await player
+    const j = await judged(page, 48)
+    const w = await waits(page, played)
+    const steady = played.presses.filter((p) => !w.into.has(p.id)).map((p) => Math.abs(j.byNote.get(p.id) ?? Number.NaN)).sort((a, b) => a - b)
+    const into = played.presses.filter((p) => w.into.has(p.id)).map((p) => j.byNote.get(p.id))
+    if (j.miss) {
+      const all = await page.evaluate(() => window.__judged ?? [])
+      console.log('MISSES ' + all.filter((x) => x.kind === 'miss').map((x) => `t=${x.t.toFixed(3)}`).join(' | ') + ' WAITS ' + w.windows.map((x) => `${Math.round(x.from)}-${Math.round(x.to)}`).join(', '))
+    }
+    console.log(`lost and found ${test.info().project.name}: back on the song at ${where.cur.toFixed(2)} s with the round at ${where.t.toFixed(2)} s; ${show('sync after', d)}; played ${played.pressed}, PERFECT ${j.perfect}, GOOD ${j.good}, MISS ${j.miss}; pressed into the waits ${into.length} (${into.map((x) => `${x?.toFixed(1)} ms`).join(', ')}); the rest |offset| max ${steady.at(-1)?.toFixed(1)} ms`)
+    expect(Math.abs(where.cur - where.t)).toBeLessThan(0.05)
+    expect(j.miss, 'nothing missed for the song going away and coming back').toBe(0)
+    expect(steady.every(Number.isFinite), 'every press was judged').toBe(true)
+    expect(steady.at(-1)!, 'presses made to a running clock, ms off their beat').toBeLessThan(PERFECT * 1000 / 2)
+    expect(into.length).toBeLessThanOrEqual(2)
+    expect(d.max).toBeLessThan(PERFECT / 2)
+    expect(await page.evaluate(() => window.__m.errors)).toEqual([])
+  })
+})

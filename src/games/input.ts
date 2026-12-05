@@ -59,6 +59,11 @@ export interface GameInputEvent {
    * be kind about that; none of them may ignore it.
    */
   readonly forced?: boolean
+  /**
+   * When it happened: the event's own timestamp, on `performance.now()`'s clock. A busy page
+   * hands a key over late; a game that judges timing (the rhythm game) places it by this.
+   */
+  readonly at?: number
 }
 
 export interface GameInputOptions {
@@ -207,7 +212,7 @@ export class GameInput {
         if (e.repeat || this.#controlKeys.has(e.key)) return
         const was = this.#isDown(control)
         this.#controlKeys.set(e.key, control)
-        if (!was) this.#send({ kind: 'PRESS', control, key: e.key })
+        if (!was) this.#send({ kind: 'PRESS', control, key: e.key, at: e.timeStamp })
         return
       }
       if (e.repeat) return
@@ -255,7 +260,7 @@ export class GameInput {
         } catch {
           /* already gone */
         }
-        if (!was) this.#send({ kind: 'PRESS', control })
+        if (!was) this.#send({ kind: 'PRESS', control, at: e.timeStamp })
         return
       }
       const target = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-choice]')

@@ -22,9 +22,10 @@
  * every MISS and on presses with no note near, and fills a little on every
  * hit; empty, and the round is over.
  *
- * Timing is judged against the song's own clock, which is the audio when
- * there is audio and the round's clock when the sound is off: the notes fall
- * to the line on the beat either way, so it plays the same in silence.
+ * Timing is judged against the song's own clock (./clock.ts), which is the
+ * audio's playback position when there is audio and real time when the sound
+ * is off: the notes fall to the line on the beat either way, at any frame
+ * rate, so it plays the same in silence and on a slow machine.
  *
  * Pure: a seed in, the same chart out.
  */
