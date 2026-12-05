@@ -214,6 +214,18 @@ jobs:
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - if: steps.pw-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps ${{ matrix.browser }}
+      # 12-05: a runner has no sound card. WebKit's GStreamer then has no audio clock to play to and
+      # the rhythm game's song barely moves (runs 47485347283, 47488351555), so a test of keeping in
+      # sync with it measures nothing. A silent virtual output (PulseAudio's null sink) gives the
+      # song a real-time clock, as any visitor's speakers do. Nothing is heard and nothing is skipped.
+      - name: A silent sound output for WebKit
+        if: matrix.browser == 'webkit'
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio gstreamer1.0-pulseaudio
+          pulseaudio -D --exit-idle-time=-1 --system=false
+          pactl load-module module-null-sink sink_name=silent
+          pactl set-default-sink silent
+          pactl info | grep -E 'Default Sink|Server Name'
       - run: npx playwright test -c playwright.v2.config.ts --project=${{ matrix.project }}
       - name: Keep what a failed 2.0 test saw (its last screen)
         if: failure()
