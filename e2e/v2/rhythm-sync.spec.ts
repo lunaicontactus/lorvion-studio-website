@@ -25,7 +25,7 @@ import type { Page } from '@playwright/test'
 declare global {
   interface Window {
     __m: { els: Set<HTMLMediaElement>; errors: string[] }
-    __sync?: { frames: { now: number; cur: number; t: number; tAt: number; on: boolean; flowing: boolean; state: string; clock: string; rs: number }[]; fps: number[]; stop: boolean; count: number; busy: number }
+    __sync?: { frames: { now: number; cur: number; t: number; tAt: number; on: boolean; flowing: boolean; state: string; clock: string; rs: number; sk: boolean; pa: boolean }[]; fps: number[]; stop: boolean; count: number; busy: number }
     __pc?: number
     __judged?: { kind: string; press: string; t: number }[]
   }
@@ -136,7 +136,7 @@ async function throttle(page: Page, fps: number): Promise<void> {
       if (s.stop) return
       const now = performance.now()
       const root = document.querySelector<HTMLElement>('[data-audio]')
-      const el = [...w.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused)
+      const el = [...w.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused) ?? [...w.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src))
       if (root && el) {
         // Playing: settled with data ahead, or — an engine that says otherwise while it plays (Linux
         // WebKit: seeking, little data) — its time seen to move since the last frame.
@@ -145,7 +145,7 @@ async function throttle(page: Page, fps: number): Promise<void> {
         s.frames.push({
           now, cur: el.currentTime, t: Number(root.dataset['t']), tAt: Number(root.dataset['tAt'] ?? now),
           on: root.dataset['audio'] === 'on', flowing: !el.paused && !el.ended && ((el.readyState >= 3 && !el.seeking) || moved), clock: root.dataset['clock'] ?? '',
-          state: document.querySelector('.game-layer')?.getAttribute('data-state') ?? '', rs: el.readyState,
+          state: document.querySelector('.game-layer')?.getAttribute('data-state') ?? '', rs: el.readyState, sk: el.seeking, pa: el.paused,
         })
       }
       n++
@@ -394,6 +394,17 @@ test.describe('the song is the clock', () => {
         return Object.entries(c).map(([k, v]) => `${k}×${v}`).join(' ')
       })
       console.log(show(`sync ${test.info().project.name}`, d) + ` (frames by readyState/clock: ${mix})`)
+      if (d.median >= 0.012 || d.max >= PERFECT / 2) {
+        // What the song and the clock said, frame by frame, from the start: the evidence for a fix.
+        const fr = await page.evaluate(() => {
+          const f = window.__sync!.frames
+          const t0 = f[0]?.now ?? 0
+          return f.slice(0, 60).map((x) => `${Math.round(x.now - t0)}:${x.cur.toFixed(3)}${x.pa ? 'P' : ''}${x.sk ? 'S' : ''}r${x.rs}/${x.clock}/${x.t.toFixed(3)}${x.on ? '' : '/off'}`).join(' ')
+        })
+        console.log(`FRAMES ${test.info().project.name} ${fps}: ${fr}`)
+        const els = await page.evaluate(() => [...window.__m.els].filter((e) => /\/music\//.test(e.currentSrc || e.src)).map((e) => `${(e.currentSrc || e.src).split('/').pop()} paused=${e.paused} t=${e.currentTime.toFixed(2)} rs=${e.readyState} seeking=${e.seeking} ended=${e.ended}`))
+        console.log(`SONGS ${test.info().project.name} ${fps}: ${els.join(' || ')}`)
+      }
       const at = reached(d, fps)
       expect(d.n, 'frames measured with the song playing').toBeGreaterThan(at * 9)
       expect(d.fps, 'the page really ran at this rate').toBeLessThanOrEqual(fps + 2)
