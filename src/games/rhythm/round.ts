@@ -22,9 +22,10 @@
  * every MISS and on presses with no note near, and fills a little on every
  * hit; empty, and the round is over.
  *
- * Timing is judged against the song's own clock, which is the audio when
- * there is audio and the round's clock when the sound is off: the notes fall
- * to the line on the beat either way, so it plays the same in silence.
+ * Timing is judged against the song's own clock (./clock.ts), which is the
+ * audio's playback position when there is audio and real time when the sound
+ * is off: the notes fall to the line on the beat either way, at any frame
+ * rate, so it plays the same in silence and on a slow machine.
  *
  * Pure: a seed in, the same chart out.
  */
@@ -40,8 +41,13 @@ export const LEAD = 1.7
 export const LEAD_END = 1.1
 /** …inside the headphone drop. */
 export const LEAD_DROP = 0.8
-/** The windows, in seconds either side of the beat. Past `late` it is a MISS. */
-export const WINDOW = { perfect: 0.06, good: 0.12, late: 0.2 } as const
+/**
+ * The windows, in seconds either side of the beat. A press past `good` (up to `late`) is a MISS.
+ * A note nobody pressed is called missed once the song is `gone` past it — as it leaves the screen
+ * (12-05; it was `late`): a press made in time can reach a busy page late (a phone's first touch,
+ * ~270 ms), and is judged by when it was made, not shown a MISS first.
+ */
+export const WINDOW = { perfect: 0.06, good: 0.12, late: 0.2, gone: 0.35 } as const
 export const POINTS = { perfect: 100, good: 50 } as const
 /** The life gauge. */
 export const LIFE = { max: 100, miss: 10, empty: 3, perfect: 3, good: 2 } as const
@@ -194,6 +200,13 @@ export class RhythmRound {
   dropMisses = 0
   dropBonus = 0
   readonly #hasDrop: boolean
+  /**
+   * Notes called missed because the song went past them (not because a press was off), with what
+   * that cost. A press is judged by when it was made (./clock.ts): one made on the beat that the
+   * page is handed late — a phone's first touch on a busy page comes ~270 ms after it was made
+   * (measured on CI 12-05) — finds its note already called missed, and takes the miss back.
+   */
+  readonly #passed = new Map<number, { combo: number; lost: number }>()
 
   constructor(notes: Note[]) {
     this.notes = notes
@@ -229,9 +242,12 @@ export class RhythmRound {
     if (this.out) return { kind: 'empty', lane }
     let best: Note | null = null
     for (const n of this.notes) {
-      if (n.hit || n.lane !== lane) continue
+      if (n.lane !== lane) continue
+      // A note gone past is still there for a press made in time to hit it, and only for that.
+      const passed = n.hit === 'miss' && this.#passed.has(n.id)
+      if (n.hit && !passed) continue
       const d = Math.abs(n.time - t)
-      if (d > WINDOW.late) continue
+      if (d > (passed ? WINDOW.good : WINDOW.late)) continue
       if (!best || d < Math.abs(best.time - t)) best = n
     }
     if (!best) {
@@ -243,6 +259,16 @@ export class RhythmRound {
     if (Math.abs(offset) > WINDOW.good) {
       this.#miss(best)
       return { kind: 'miss', note: best.id, lane, early: offset < 0 }
+    }
+    const undo = this.#passed.get(best.id)
+    if (undo) {
+      // Made in time, handed over late: the miss is taken back — its life, its place in the drop,
+      // and the combo it broke (with whatever was hit since carried on from it).
+      this.#passed.delete(best.id)
+      this.missed -= 1
+      this.life = Math.min(LIFE.max, this.life + undo.lost)
+      if (best.drop) this.dropMisses = Math.max(0, this.dropMisses - 1)
+      this.combo += undo.combo
     }
     const judgement: Judgement = Math.abs(offset) <= WINDOW.perfect ? 'perfect' : 'good'
     best.hit = judgement
@@ -265,8 +291,10 @@ export class RhythmRound {
     const out: RhythmEvent[] = []
     if (this.out) return out
     for (const n of this.notes) {
-      if (n.hit || t - n.time <= WINDOW.late) continue
+      if (n.hit || t - n.time <= WINDOW.gone) continue
+      const before = { combo: this.combo, life: this.life }
       this.#miss(n)
+      this.#passed.set(n.id, { combo: before.combo, lost: before.life - this.life })
       out.push({ kind: 'miss', note: n.id, lane: n.lane })
     }
     if (this.#hasDrop && this.drop === 'before' && t >= DROP.from - LEAD_DROP) {
@@ -274,7 +302,7 @@ export class RhythmRound {
       this.drop = 'on'
       out.push({ kind: 'dropStart' })
     }
-    if (this.drop === 'on' && !this.out && t >= DROP.to + WINDOW.late) {
+    if (this.drop === 'on' && !this.out && t >= DROP.to + WINDOW.gone) {
       this.drop = 'done'
       const clean = this.dropMisses === 0
       this.dropBonus = DROP.bonus * (clean ? 2 : 1)
@@ -287,6 +315,6 @@ export class RhythmRound {
 
   /** Notes to draw at song time `t`: coming down, or just past the line. */
   visible(t: number): Note[] {
-    return this.notes.filter((n) => n.time - t <= n.lead && t - n.time <= 0.35 && n.hit !== 'perfect' && n.hit !== 'good')
+    return this.notes.filter((n) => n.time - t <= n.lead && t - n.time <= WINDOW.gone && n.hit !== 'perfect' && n.hit !== 'good')
   }
 }

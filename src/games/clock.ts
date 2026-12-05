@@ -73,6 +73,15 @@ export class RoundClock {
   }
 
   /**
+   * Give back time the game spent waiting (GameHost.wait): never past the round's length, and not
+   * once the round is over or stopped.
+   */
+  give(ms: number): void {
+    if (!this.#running || this.#left <= 0) return
+    this.#left = Math.min(this.#total, this.#left + Math.max(0, ms))
+  }
+
+  /**
    * Take `dt` milliseconds off the clock, and say whether that ended the
    * round. Returns true exactly once per round: on the step that reached
    * zero, and never again until a reset.

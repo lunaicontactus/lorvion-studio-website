@@ -181,7 +181,12 @@ jobs:
   e2e-v2:
     needs: [changes]
     if: needs.changes.outputs.e2e_v2 == 'true'
-    runs-on: ubuntu-latest
+    # 12-05: both WebKit jobs run on macOS — the Linux runner draws WebKit at 4–5 frames a second
+    # (the iPhone 13's 3× screen in software at 4) and its media engine reports the song's position
+    # tens of ms off now and then, too coarse for the rhythm game's timing tests; macOS's WebKit is
+    # Safari's own. Same tests, same bars. Free for a public repository. Every other browser stays
+    # on Linux.
+    runs-on: ${{ matrix.os || 'ubuntu-latest' }}
     timeout-minutes: 35
     concurrency:
       group: e2e-v2-${{ github.event_name }}-${{ github.ref }}-${{ matrix.project }}
@@ -192,8 +197,8 @@ jobs:
         include:
           - { project: chromium, browser: chromium }
           - { project: firefox, browser: firefox }
-          - { project: webkit, browser: webkit }
-          - { project: iphone-webkit, browser: webkit }
+          - { project: webkit, browser: webkit, os: macos-latest }
+          - { project: iphone-webkit, browser: webkit, os: macos-latest }
           - { project: android-chromium, browser: chromium }
     name: e2e-v2 (${{ matrix.project }})
     steps:
@@ -208,11 +213,11 @@ jobs:
       - id: pw-cache
         uses: actions/cache@v4
         with:
-          path: ~/.cache/ms-playwright
+          path: ${{ runner.os == 'macOS' && '~/Library/Caches/ms-playwright' || '~/.cache/ms-playwright' }}
           key: pw-${{ runner.os }}-${{ steps.pw.outputs.version }}-${{ matrix.browser }}
       - if: steps.pw-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps ${{ matrix.browser }}
-      - if: steps.pw-cache.outputs.cache-hit == 'true'
+      - if: steps.pw-cache.outputs.cache-hit == 'true' && runner.os == 'Linux'
         run: npx playwright install-deps ${{ matrix.browser }}
       - run: npx playwright test -c playwright.v2.config.ts --project=${{ matrix.project }}
       - name: Keep what a failed 2.0 test saw (its last screen)
