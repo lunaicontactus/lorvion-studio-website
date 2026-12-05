@@ -563,9 +563,11 @@ test('pause, resume and a restart: each comes back on the song', async ({ page }
   expect(afterResume.n).toBeGreaterThan(reached(afterResume, 20) * 2.5)
   expect(afterResume.median).toBeLessThan(0.012)
   expect(afterResume.max).toBeLessThan(PERFECT / 2)
-  // From where it stopped, not from where the wall clock got to.
+  // From where it stopped, not from where the wall clock got to (2 s on): within two frames of it —
+  // 0.1 s at 20 a second; at the rate drawn on a machine that draws fewer (owner's choice, 12-05),
+  // where the song has played on that long before the first frame comes.
   const first = await page.evaluate((at) => window.__sync!.frames.find((f) => f.now >= at)!.t, resumedAt)
-  expect(Math.abs(first - paused.t), 'resumed where it was paused, not where the wall clock got to').toBeLessThan(0.1)
+  expect(Math.abs(first - paused.t), 'resumed where it was paused, not where the wall clock got to').toBeLessThan(2 / reached(afterResume, 20))
 
   await page.keyboard.press('Escape')
   await expect(layer(page)).toHaveAttribute('data-state', 'PAUSED')
@@ -723,6 +725,8 @@ test.describe('a finger on the pads (phones)', () => {
     const planned = new Set<string>()
     let ear: Ear | null = null
     let tapped = 0
+    // When each tap was really sent (this runner's timers can run late) — evidence, printed below.
+    const sends: { id: string; time: number; stamp: number; late: number }[] = []
     for (;;) {
       ear = await hear(page, ear)
       const s = await page.evaluate(() => ({
@@ -739,7 +743,8 @@ test.describe('a finger on the pads (phones)', () => {
           const at = ear.origin + ear.zero + n.time * 1000
           if (at - Date.now() > 250) continue
           planned.add(n.id)
-          setTimeout(() => { tapped++; void page.touchscreen.tap(pads[n.lane]!.x, pads[n.lane]!.y).catch(() => undefined) }, Math.max(0, at - Date.now()))
+          const stamp = ear.zero + n.time * 1000
+          setTimeout(() => { tapped++; sends.push({ id: n.id, time: n.time, stamp, late: Date.now() - at }); void page.touchscreen.tap(pads[n.lane]!.x, pads[n.lane]!.y).catch(() => undefined) }, Math.max(0, at - Date.now()))
         }
       }
       await page.waitForTimeout(40)
@@ -751,6 +756,13 @@ test.describe('a finger on the pads (phones)', () => {
     const abs = signed.map(Math.abs).sort((a, b) => a - b)
     console.log(`touch ${test.info().project.name}: tapped ${tapped}, PERFECT ${j.perfect}, GOOD ${j.good}, MISS ${j.miss}; offset median ${[...signed].sort((a, b) => a - b)[signed.length >> 1]?.toFixed(1)} ms, |offset| max ${abs.at(-1)?.toFixed(1)} ms`)
     if (j.perfect !== tapped) {
+      const got = await page.evaluate(() => window.__got ?? [])
+      for (const x of sends) {
+        const off = j.byNote.get(x.id)
+        if (off !== undefined && Math.abs(off) <= PERFECT * 1000) continue
+        const g = got.filter((e) => e.s > x.stamp - 50).sort((a, b) => a.s - b.s)[0]
+        console.log(`NOT PERFECT note ${x.id} (at ${x.time.toFixed(3)} s): judged ${off?.toFixed(1) ?? 'never'} ms; the runner sent it ${x.late.toFixed(0)} ms after its beat; the page stamped it ${g ? `${(g.s - x.stamp).toFixed(0)} ms` : '-'} and got it ${g ? `${(g.g - x.stamp).toFixed(0)} ms` : '-'} after its beat`)
+      }
       // What the taps landed on, what the game took, and what the round and the song did meanwhile.
       const ev = await page.evaluate(() => ({ taps: window.__taps ?? [], tr: (window as unknown as { __tr: string[] }).__tr.filter((x) => / state |click|#\d/.test(x)).slice(0, 60), t0: window.__t0 ?? 0, pads: [...document.querySelectorAll<HTMLElement>('.rhythm__pad')].map((b) => { const r = b.getBoundingClientRect(); return `${b.dataset['control']}@${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)}` }), clock: document.querySelector<HTMLElement>('[data-audio]')?.dataset['clock'], t: document.querySelector<HTMLElement>('[data-audio]')?.dataset['t'] }))
       console.log(`TAPS ${test.info().project.name}: pads then ${JSON.stringify(pads.map((x) => `${Math.round(x.x)},${Math.round(x.y)}`))}, now ${ev.pads.join(' ')}; clock ${ev.clock} t=${ev.t}; down: ${ev.taps.slice(0, 80).join(' ')}`)
