@@ -677,6 +677,18 @@ test('the song runs out of data mid-round: the notes wait for it, and every note
   const steady = presses.filter((p) => !intoStall.includes(p)).map((p) => Math.abs(j.byNote.get(p.id) ?? Number.NaN)).sort((a, b) => a - b)
   const after = await drift(page, stalledAt.now + 2500)
   console.log(`stall ${test.info().project.name}: waited ${waits.map((w) => `${Math.round(w.to - w.from)} ms`).join(', ')}; pressed ${pressed} of ${planned}, PERFECT ${j.perfect}, GOOD ${j.good}, MISS ${j.miss}; pressed into the stall ${intoStall.length} (${intoStall.map((p) => `${j.byNote.get(p.id)?.toFixed(1)} ms`).join(', ')}); the rest |offset| median ${steady[steady.length >> 1]?.toFixed(1)} ms, max ${steady.at(-1)?.toFixed(1)} ms; ${show('after', after)}`)
+  // Evidence (12-06: once, every press after the stall judged ~30 ms off while the round's clock was
+  // 0.3 ms off the song): each press signed, and where its song began by the player's ear (stamp −
+  // note) next to where it began by the round's frames and by the song's own position, before and
+  // after the stall. Prints only; changes no bar.
+  const zeros = await page.evaluate((at) => {
+    const fr = window.__sync!.frames.filter((f) => f.clock === 'song')
+    const mid = (xs: number[]): number => xs.sort((a, b) => a - b)[xs.length >> 1] ?? Number.NaN
+    const side = (fs: typeof fr): string => `round ${mid(fs.map((f) => f.now - f.t * 1000)).toFixed(1)} song ${mid(fs.map((f) => f.now - f.cur * 1000)).toFixed(1)} min-song ${Math.min(...fs.map((f) => f.now - f.cur * 1000)).toFixed(1)}`
+    return `before: ${side(fr.filter((f) => f.now < at))} | after: ${side(fr.filter((f) => f.now > at + 2500))}`
+  }, stalledAt.now)
+  console.log(`stall presses ${test.info().project.name}: ${presses.map((p) => `${p.time.toFixed(2)}s ${(j.byNote.get(p.id) ?? Number.NaN).toFixed(1)}ms ear0=${(p.stamp - p.time * 1000).toFixed(1)}`).join(' | ')}`)
+  console.log(`stall zeros ${test.info().project.name} (page ms): ${zeros}`)
   expect(waits.length, 'the round waited for the song').toBeGreaterThan(0)
   expect(j.miss, 'no note missed: none fell while the song was not playing').toBe(0)
   expect(j.good).toBe(0)
