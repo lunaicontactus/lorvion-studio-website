@@ -28,7 +28,9 @@ declare global {
     __sync?: { frames: { now: number; cur: number; t: number; tAt: number; on: boolean; flowing: boolean; state: string; clock: string; rs: number; sk: boolean; pa: boolean; ix: number }[]; fps: number[]; stop: boolean; count: number; busy: number }
     __pc?: number
     __t0?: number
+    __epoch?: () => number
     __taps?: string[]
+    __got?: { s: number; g: number }[]
     __judged?: { kind: string; press: string; t: number }[]
   }
 }
@@ -93,8 +95,30 @@ async function listen(page: Page): Promise<void> {
       if (!this.paused && /desk_morning/.test(this.currentSrc || this.src)) tr.push(`${Math.round(performance.now() - t0)} #${[...w.__m.els].indexOf(this)} pause() at ${this.currentTime.toFixed(3)}`)
       return pause.call(this)
     }
+    // The wall clock at performance.now() 0, as it is now: the DevTools protocol takes an input's
+    // timestamp on the wall clock and places it with the wall clock of the moment, so a wall clock
+    // that has stepped since the page began (measured locally 12-05: 69 ms, every press GOOD) has to be
+    // followed. Date.now() is whole ms: moved only by more than 2.
+    let base = performance.timeOrigin
+    w.__epoch = () => {
+      const d = Date.now() - (base + performance.now())
+      if (Math.abs(d) > 2) base += d
+      return base
+    }
+    // When each key or finger really reached the page (its listeners run), beside its stamp: evidence
+    // for a press that was not counted (on a loaded machine the browser can hand one over late).
+    w.__got = []
+    for (const k of ['keydown', 'pointerdown'] as const) addEventListener(k, (e) => { if (!(e instanceof KeyboardEvent && e.repeat)) w.__got!.push({ s: e.timeStamp, g: performance.now() }) }, true)
     // Every finger down, and what it landed on: a tap that missed its pad is evidence, not a mystery.
+    // And each time the game itself took a press on a pad (it flashes the pad): got there or not.
     w.__taps = []
+    new MutationObserver((ms) => {
+      for (const m of ms) {
+        const el = m.target as HTMLElement
+        const was = m.oldValue ?? ''
+        for (const c of ['is-pressed', 'is-empty']) if (el.classList.contains(c) && !was.split(' ').includes(c)) w.__taps!.push(`${performance.now().toFixed(1)}:game ${c} ${el.dataset['control'] ?? ''}`)
+      }
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true })
     addEventListener('pointerdown', (e) => {
       const t = e.target as HTMLElement | null
       const c = t?.closest<HTMLElement>('[data-control]')?.dataset['control']
@@ -238,7 +262,7 @@ async function hear(page: Page, ear: Ear | null): Promise<Ear | null> {
   const r = await page.evaluate(() => {
     const el = [...window.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused)
     if (!el || el.ended) return null
-    return { origin: performance.timeOrigin, z: performance.now() - el.currentTime * 1000, cur: el.currentTime, ready: el.readyState >= 3 && !el.seeking }
+    return { origin: window.__epoch!(), z: performance.now() - el.currentTime * 1000, cur: el.currentTime, ready: el.readyState >= 3 && !el.seeking }
   })
   // Not settled and not moving since the last look: stopped, or being moved (an engine that plays
   // saying otherwise — Linux WebKit — is heard by its time moving).
@@ -262,7 +286,10 @@ const KEY = [
  * stamped with that moment, and handed to the page `late` ms after (on top of whatever the busy
  * page adds). Plays until the song reaches `until` seconds.
  */
-interface Played { pressed: number; planned: number; origin: number; presses: { id: string; at: number; sent: number }[] }
+/** A press the player made: for which note (its lane, its time), stamped when, and really sent when. */
+interface Press { id: string; lane: number; time: number; at: number; stamp: number; sent: number }
+
+interface Played { pressed: number; planned: number; origin: number; presses: Press[] }
 
 interface PlayOptions {
   /** Whose time to press to: the song's (a listener), or the game's own (no song to hear). */
@@ -276,7 +303,7 @@ async function watchGame(page: Page, ear: Ear | null): Promise<Ear | null> {
   const r = await page.evaluate(() => {
     const root = document.querySelector<HTMLElement>('[data-audio]')
     if (!root?.dataset['tAt'] || root.dataset['clock'] === 'waiting' || root.dataset['clock'] === 'stopped') return null
-    return { origin: performance.timeOrigin, z: Number(root.dataset['tAt']) - Number(root.dataset['t']) * 1000 }
+    return { origin: window.__epoch!(), z: Number(root.dataset['tAt']) - Number(root.dataset['t']) * 1000 }
   })
   // The clock is held: forget where it ran from (it starts again from wherever it is let go).
   if (!r) return null
@@ -303,7 +330,7 @@ async function play(page: Page, until: number, late: () => number, opts: PlayOpt
   const timers: ReturnType<typeof setTimeout>[] = []
   let ear: Ear | null = null
   let pressed = 0
-  const presses: { id: string; at: number; sent: number }[] = []
+  const presses: Press[] = []
   let lastT = -1
   let movedAt = Date.now()
   for (;;) {
@@ -344,6 +371,7 @@ async function play(page: Page, until: number, late: () => number, opts: PlayOpt
       for (const n of s.notes) {
         if (planned.has(n.id) || n.time > until) continue
         const at = ear.origin + ear.zero + n.time * 1000
+        const stamp = ear.zero + n.time * 1000
         // A listener: pressed against where the song is now, never planned far ahead of it.
         if (at - Date.now() > 250) continue
         planned.add(n.id)
@@ -353,7 +381,7 @@ async function play(page: Page, until: number, late: () => number, opts: PlayOpt
         timers.push(setTimeout(() => {
           pressed++
           // When the player really sent it (this runner's clock: on a loaded machine its timers run late).
-          presses.push({ id: n.id, at, sent: Date.now() })
+          presses.push({ id: n.id, lane: n.lane, time: n.time, at, stamp, sent: Date.now() })
           if (pad) {
             // A finger on the pad, stamped with the moment it touched (a second finger for a chord).
             const id = Number(n.id) % 8
@@ -410,6 +438,23 @@ async function judged(page: Page, until: number): Promise<Judged> {
   } satisfies Judged
 }
 
+/**
+ * A press the round did not count: the note, how late the runner really sent it, every finger or
+ * key that went down near it, and what the clock said in the frames around it. Evidence, printed.
+ */
+async function uncounted(page: Page, played: Played, j: Judged): Promise<void> {
+  const missing = played.presses.filter((x) => !j.byNote.has(x.id))
+  if (!missing.length) return
+  const ev = await page.evaluate(() => ({ got: window.__got ?? [], taps: window.__taps ?? [], frames: (window.__sync?.frames ?? []).map((f) => ({ now: f.now, t: f.t, tAt: f.tAt, cur: f.cur, clock: f.clock })), judged: window.__judged ?? [] }))
+  for (const p of missing) {
+    const at = p.stamp
+    const near = (x: number): boolean => Math.abs(x - at) < 400
+    const got = ev.got.find((x) => Math.abs(x.s - p.stamp) < 2)?.g
+    const gone = ev.frames.find((f) => f.t > p.time + 0.2)?.tAt
+    console.log(`UNCOUNTED note ${p.id} (lane ${p.lane}, at ${p.time.toFixed(3)} s): stamped ${at.toFixed(1)}, sent ${(p.sent - p.at).toFixed(0)} ms and reached the page ${got === undefined ? 'never' : `${(got - p.stamp).toFixed(0)} ms`} after its beat, its note called missed at ${gone?.toFixed(0) ?? '-'}; down: ${ev.taps.filter((x) => near(Number(x.split(':')[0]))).join(' ')}; frames: ${ev.frames.filter((f) => near(f.now)).map((f) => `${f.now.toFixed(0)}:${f.clock}/${f.t.toFixed(3)}/${f.cur.toFixed(3)}`).join(' ')}; judged: ${ev.judged.filter((x) => Math.abs(x.t - p.time) < 0.5).map((x) => `${x.kind}@${x.t.toFixed(3)}(${x.press})`).join(' ')}`)
+  }
+}
+
 test.describe('the song is the clock', () => {
   for (const fps of FPS) {
     test(`at ${fps} frames a second the notes stay on the song`, async ({ page }) => {
@@ -460,9 +505,10 @@ test.describe('a press is judged by when it was made', () => {
       await begin(page)
       await throttle(page, fps)
       // Through the headphone drop (31.8–39.6 s, every half beat, the fastest fall) and out.
-      const { pressed, presses } = await play(page, 42, () => Math.random() * 40)
+      const played = await play(page, 42, () => Math.random() * 40)
+      const { pressed, presses } = played
       const j = await judged(page, 42)
-      for (const p of presses.filter((x) => !j.byNote.has(x.id))) console.log(`UNCOUNTED note ${p.id}: sent ${(p.sent - p.at).toFixed(0)} ms after its beat`)
+      await uncounted(page, played, j)
       const lateSends = presses.map((x) => x.sent - x.at).sort((a, b) => a - b)
       console.log(`(sent after the beat: median ${lateSends[lateSends.length >> 1]?.toFixed(0)} ms, max ${lateSends.at(-1)?.toFixed(0)} ms — 0–40 of it on purpose)`)
       const abs = j.offsets.map(Math.abs).sort((a, b) => a - b)
@@ -630,16 +676,10 @@ test.describe('a finger on the pads (phones)', () => {
       await open(page)
       await begin(page)
       await throttle(page, fps)
-      const { pressed, presses, origin } = await play(page, 30, () => Math.random() * 40, { touch: true })
+      const played = await play(page, 30, () => Math.random() * 40, { touch: true })
+      const { pressed } = played
       const j = await judged(page, 30)
-      if (j.miss > 0 || j.perfect !== pressed) {
-        // Which tap did not count, and every finger that went down near it.
-        const taps = await page.evaluate(() => window.__taps ?? [])
-        for (const p of presses.filter((x) => !j.byNote.has(x.id))) {
-          const at = p.at - origin
-          console.log(`UNCOUNTED note ${p.id} tapped for ${at.toFixed(1)}, sent ${(p.sent - p.at).toFixed(0)} ms after its beat: ${taps.filter((x) => Math.abs(Number(x.split(':')[0]) - at) < 400).join(' ')}`)
-        }
-      }
+      await uncounted(page, played, j)
       const abs = j.offsets.map(Math.abs).sort((a, b) => a - b)
       const d = await drift(page)
       console.log(`touch ${test.info().project.name} ${fps} fps (measured ${d.fps}): tapped ${pressed}, PERFECT ${j.perfect}, GOOD ${j.good}, MISS ${j.miss}; |offset| median ${abs[abs.length >> 1]?.toFixed(1)} ms, max ${abs.at(-1)?.toFixed(1)} ms; ${show('sync', d)}`)
@@ -697,6 +737,12 @@ test.describe('a finger on the pads (phones)', () => {
     const signed = j.offsets
     const abs = signed.map(Math.abs).sort((a, b) => a - b)
     console.log(`touch ${test.info().project.name}: tapped ${tapped}, PERFECT ${j.perfect}, GOOD ${j.good}, MISS ${j.miss}; offset median ${[...signed].sort((a, b) => a - b)[signed.length >> 1]?.toFixed(1)} ms, |offset| max ${abs.at(-1)?.toFixed(1)} ms`)
+    if (j.perfect !== tapped) {
+      // What the taps landed on, what the game took, and what the round and the song did meanwhile.
+      const ev = await page.evaluate(() => ({ taps: window.__taps ?? [], tr: (window as unknown as { __tr: string[] }).__tr.filter((x) => / state |click|#\d/.test(x)).slice(0, 60), t0: window.__t0 ?? 0, pads: [...document.querySelectorAll<HTMLElement>('.rhythm__pad')].map((b) => { const r = b.getBoundingClientRect(); return `${b.dataset['control']}@${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)}` }), clock: document.querySelector<HTMLElement>('[data-audio]')?.dataset['clock'], t: document.querySelector<HTMLElement>('[data-audio]')?.dataset['t'] }))
+      console.log(`TAPS ${test.info().project.name}: pads then ${JSON.stringify(pads.map((x) => `${Math.round(x.x)},${Math.round(x.y)}`))}, now ${ev.pads.join(' ')}; clock ${ev.clock} t=${ev.t}; down: ${ev.taps.slice(0, 80).join(' ')}`)
+      console.log(`TRACE ${test.info().project.name} (from ${Math.round(ev.t0)}): ${ev.tr.join(' | ')}`)
+    }
     expect(tapped).toBeGreaterThan(15)
     expect(j.miss).toBe(0)
     expect(j.good).toBe(0)

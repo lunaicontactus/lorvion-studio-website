@@ -67,7 +67,6 @@ class RhythmGame implements GameInstance {
   #presses = 0
   #beat = -1
   #el: HTMLAudioElement | null = null
-  #playing = false
   /**
    * The song has been asked to play (and not stopped or refused since). Read from then on, not from
    * when play()'s promise settles: Linux WebKit plays for seconds before it does (CI, 12-05), and the
@@ -195,12 +194,10 @@ class RhythmGame implements GameInstance {
     void el.play().then(() => {
       if (ask !== this.#ask) return
       if (!this.#running || this.#ended) el.pause()
-      else this.#playing = true
     }).catch(() => {
       if (ask !== this.#ask) return
       // Refused (no gesture this browser will count, or no file): the
       // round goes on in silence, in real time, from where it is.
-      this.#playing = false
       this.#asked = false
       if (this.#running && !this.#ended && this.#el === el) this.#clock.wall(performance.now())
     })
@@ -214,7 +211,6 @@ class RhythmGame implements GameInstance {
   }
 
   #stopSong(): void {
-    this.#playing = false
     this.#asked = false
     this.#ask++
     this.#el?.pause()
@@ -384,7 +380,9 @@ class RhythmGame implements GameInstance {
     this.#host.root.dataset['t'] = this.#t.toFixed(3)
     this.#host.root.dataset['tAt'] = now.toFixed(1)
     this.#host.root.dataset['hits'] = String(this.#round.perfect + this.#round.good)
-    this.#host.root.dataset['audio'] = this.#playing ? 'on' : 'off'
+    // The round's song is playing: asked for and not paused — whether or not play() has settled yet
+    // (Linux WebKit plays for seconds before it does, CI 12-05).
+    this.#host.root.dataset['audio'] = this.#asked && el !== null && !el.paused ? 'on' : 'off'
     this.#host.root.dataset['clock'] = clock.waiting ? 'waiting' : clock.mode
     if (left <= 0) this.#finish()
   }
