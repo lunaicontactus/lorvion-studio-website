@@ -195,6 +195,13 @@ export class RhythmRound {
   dropMisses = 0
   dropBonus = 0
   readonly #hasDrop: boolean
+  /**
+   * Notes called missed because the song went past them (not because a press was off), with what
+   * that cost. A press is judged by when it was made (./clock.ts): one made on the beat that the
+   * page is handed late — a phone's first touch on a busy page comes ~270 ms after it was made
+   * (measured on CI 12-05) — finds its note already called missed, and takes the miss back.
+   */
+  readonly #passed = new Map<number, { combo: number; lost: number }>()
 
   constructor(notes: Note[]) {
     this.notes = notes
@@ -230,9 +237,12 @@ export class RhythmRound {
     if (this.out) return { kind: 'empty', lane }
     let best: Note | null = null
     for (const n of this.notes) {
-      if (n.hit || n.lane !== lane) continue
+      if (n.lane !== lane) continue
+      // A note gone past is still there for a press made in time to hit it, and only for that.
+      const passed = n.hit === 'miss' && this.#passed.has(n.id)
+      if (n.hit && !passed) continue
       const d = Math.abs(n.time - t)
-      if (d > WINDOW.late) continue
+      if (d > (passed ? WINDOW.good : WINDOW.late)) continue
       if (!best || d < Math.abs(best.time - t)) best = n
     }
     if (!best) {
@@ -244,6 +254,16 @@ export class RhythmRound {
     if (Math.abs(offset) > WINDOW.good) {
       this.#miss(best)
       return { kind: 'miss', note: best.id, lane, early: offset < 0 }
+    }
+    const undo = this.#passed.get(best.id)
+    if (undo) {
+      // Made in time, handed over late: the miss is taken back — its life, its place in the drop,
+      // and the combo it broke (with whatever was hit since carried on from it).
+      this.#passed.delete(best.id)
+      this.missed -= 1
+      this.life = Math.min(LIFE.max, this.life + undo.lost)
+      if (best.drop) this.dropMisses = Math.max(0, this.dropMisses - 1)
+      this.combo += undo.combo
     }
     const judgement: Judgement = Math.abs(offset) <= WINDOW.perfect ? 'perfect' : 'good'
     best.hit = judgement
@@ -267,7 +287,9 @@ export class RhythmRound {
     if (this.out) return out
     for (const n of this.notes) {
       if (n.hit || t - n.time <= WINDOW.late) continue
+      const before = { combo: this.combo, life: this.life }
       this.#miss(n)
+      this.#passed.set(n.id, { combo: before.combo, lost: before.life - this.life })
       out.push({ kind: 'miss', note: n.id, lane: n.lane })
     }
     if (this.#hasDrop && this.drop === 'before' && t >= DROP.from - LEAD_DROP) {

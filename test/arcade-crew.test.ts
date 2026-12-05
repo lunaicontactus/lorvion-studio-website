@@ -707,6 +707,34 @@ describe('요미의 리듬 게임', () => {
     expect([r.perfect, r.good, r.missed]).toEqual([1, 1, 2])
   })
 
+  it('a press made on the beat that the page is handed late — after its note was called missed — takes the miss back and is judged by when it was made', () => {
+    const r = new RhythmRound([note(1, 3, 0), note(2, 3.2, 1), note(3, 4, 1), note(4, 5, 2)])
+    r.press(0, 3)
+    expect(r.combo).toBe(1)
+    // The song goes past note 2 (lane 1, at 3.2): MISS, the combo broken, the life down.
+    expect(r.advance(3.2 + WINDOW.late + 0.05)).toEqual([{ kind: 'miss', note: 2, lane: 1 }])
+    const lifeAfterMiss = r.life
+    expect([r.combo, r.missed]).toEqual([0, 1])
+    // Its press arrives now, made 4 ms after the beat: PERFECT, and nothing of the miss remains.
+    expect(r.press(1, 3.204)).toMatchObject({ kind: 'hit', note: 2, judgement: 'perfect', combo: 2 })
+    expect([r.missed, r.perfect]).toEqual([0, 2])
+    expect(r.life).toBe(Math.min(LIFE.max, lifeAfterMiss + LIFE.miss + LIFE.perfect))
+    // Taken back once: the same press again is a stray one.
+    expect(r.press(1, 3.204)).toEqual({ kind: 'empty', lane: 1 })
+  })
+
+  it('a note gone past is not taken back by a press that would not have hit it, nor is a miss a press made', () => {
+    const r = new RhythmRound([note(1, 3, 0), note(2, 5, 1)])
+    r.advance(3 + WINDOW.late + 0.05)
+    // Made outside the GOOD window: the note stays missed, and that press is a stray.
+    expect(r.press(0, 3 - WINDOW.good - 0.01)).toEqual({ kind: 'empty', lane: 0 })
+    expect(r.missed).toBe(1)
+    // Too early on note 2 is a MISS that the player made: no later press takes it back.
+    expect(r.press(1, 5 - (WINDOW.good + WINDOW.late) / 2)).toEqual({ kind: 'miss', note: 2, lane: 1, early: true })
+    expect(r.press(1, 5)).toEqual({ kind: 'empty', lane: 1 })
+    expect(r.missed).toBe(2)
+  })
+
   it('the combo multiplies — ×2 from 8, ×3 from 20, ×4 FEVER from 40 — and a chord is two hits', () => {
     expect([1, 7, 8, 19, 20, 39, 40, 99].map(rhythmMult)).toEqual([1, 1, 2, 2, 3, 3, 4, 4])
     const r = new RhythmRound([note(1, 3, 0, { chord: true }), note(2, 3, 2, { chord: true })])

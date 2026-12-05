@@ -321,9 +321,11 @@ async function play(page: Page, until: number, late: () => number, opts: PlayOpt
     if (window.__judged) return
     window.__judged = []
     const judge = document.querySelector<HTMLElement>('.rhythm__judge')!
-    const root = document.querySelector<HTMLElement>('[data-audio]')!
     new MutationObserver(() => {
-      window.__judged!.push({ kind: judge.dataset['kind'] ?? '', press: root.dataset['press'] ?? '', t: Number(root.dataset['t']) })
+      // The round's root is looked up as it judges: on a slow machine its first frame (which marks
+      // it) can come after this is set up.
+      const root = document.querySelector<HTMLElement>('[data-audio]')
+      window.__judged!.push({ kind: judge.dataset['kind'] ?? '', press: root?.dataset['press'] ?? '', t: Number(root?.dataset['t'] ?? 0) })
     }).observe(judge, { attributes: true, attributeFilter: ['data-kind'] })
   })
   const planned = new Set<string>()
@@ -467,16 +469,17 @@ test.describe('the song is the clock', () => {
       const d = await drift(page)
       const mix = await page.evaluate(() => {
         const c: Record<string, number> = {}
-        for (const f of window.__sync!.frames) { const k = `rs${f.rs}/${f.clock}`; c[k] = (c[k] ?? 0) + 1 }
+        for (const f of window.__sync!.frames) { const k = `rs${f.rs}/${f.clock}${f.on ? '' : '/off'}${f.flowing ? '' : '/still'}${f.sk ? '/seeking' : ''}`; c[k] = (c[k] ?? 0) + 1 }
         return Object.entries(c).map(([k, v]) => `${k}×${v}`).join(' ')
       })
       console.log(show(`sync ${test.info().project.name}`, d) + ` (frames by readyState/clock: ${mix})`)
-      if (d.median >= 0.012 || d.max >= PERFECT / 2) {
+      const at = reached(d, fps)
+      if (d.median >= 0.012 || d.max >= PERFECT / 2 || d.n <= at * 9) {
         // What the song and the clock said, frame by frame, from the start: the evidence for a fix.
         const fr = await page.evaluate(() => {
           const f = window.__sync!.frames
           const t0 = f[0]?.now ?? 0
-          return f.slice(0, 60).map((x) => `${Math.round(x.now - t0)}:#${x.ix}:${x.cur.toFixed(3)}${x.pa ? 'P' : ''}${x.sk ? 'S' : ''}r${x.rs}/${x.clock}/${x.t.toFixed(3)}${x.on ? '' : '/off'}`).join(' ')
+          return f.slice(0, 60).map((x) => `${Math.round(x.now - t0)}:#${x.ix}:${x.cur.toFixed(3)}${x.pa ? 'P' : ''}${x.sk ? 'S' : ''}${x.flowing ? '' : 'F'}r${x.rs}/${x.clock}/${x.t.toFixed(3)}${x.on ? '' : '/off'}${x.state === 'PLAYING' ? '' : `/${x.state}`}`).join(' ')
         })
         console.log(`FRAMES ${test.info().project.name} ${fps}: ${fr}`)
         const els = await page.evaluate(() => [...window.__m.els].filter((e) => /\/music\//.test(e.currentSrc || e.src)).map((e) => `${(e.currentSrc || e.src).split('/').pop()} paused=${e.paused} t=${e.currentTime.toFixed(2)} rs=${e.readyState} seeking=${e.seeking} ended=${e.ended}`))
@@ -484,7 +487,6 @@ test.describe('the song is the clock', () => {
         const tr = await page.evaluate(() => (window as unknown as { __tr: string[] }).__tr.filter((x) => / media |#\d| state /.test(x)).slice(0, 80))
         console.log(`TRACE ${test.info().project.name} ${fps}: ${tr.join(' | ')} (frames from ${await page.evaluate(() => Math.round((window.__sync!.frames[0]?.now ?? 0) - window.__t0!))})`)
       }
-      const at = reached(d, fps)
       expect(d.n, 'frames measured with the song playing').toBeGreaterThan(at * 9)
       expect(d.fps, 'the page really ran at this rate').toBeLessThanOrEqual(fps + 2)
       expect(d.fps, 'the page really ran at this rate').toBeGreaterThanOrEqual(Math.floor(at * 0.8))
@@ -701,9 +703,11 @@ test.describe('a finger on the pads (phones)', () => {
     await page.evaluate(() => {
       window.__judged = []
       const judge = document.querySelector<HTMLElement>('.rhythm__judge')!
-      const root = document.querySelector<HTMLElement>('[data-audio]')!
       new MutationObserver(() => {
-        window.__judged!.push({ kind: judge.dataset['kind'] ?? '', press: root.dataset['press'] ?? '', t: Number(root.dataset['t']) })
+        // Looked up as it judges: on a slow machine the round's first frame (which marks its root)
+        // can come after this is set up (CI's Linux WebKit, 12-05: nothing recorded at all).
+        const root = document.querySelector<HTMLElement>('[data-audio]')
+        window.__judged!.push({ kind: judge.dataset['kind'] ?? '', press: root?.dataset['press'] ?? '', t: Number(root?.dataset['t'] ?? 0) })
       }).observe(judge, { attributes: true, attributeFilter: ['data-kind'] })
     })
     const pads = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.rhythm__pad')].map((b) => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }))
