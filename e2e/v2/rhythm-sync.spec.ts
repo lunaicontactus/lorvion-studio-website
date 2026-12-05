@@ -576,7 +576,16 @@ test('pause, resume and a restart: each comes back on the song', async ({ page }
   const restartedAt = (await state()).now
   await page.waitForTimeout(6000)
   const restarted = await state()
-  expect(restarted.t, 'a restart is the song from the top').toBeLessThan(7)
+  // From the top: where the song itself began (read off the frames once the clock hears it — Linux
+  // WebKit starts it ~1 s on from where it is asked), and the round on from there no more than a
+  // second beyond the time since. A restart that went on from where it was (14 s and more) fails
+  // both. Owner's choice, 12-05: the second the engine starts ahead is read from the song itself.
+  const songStart = await page.evaluate((at) => {
+    const f = window.__sync!.frames.find((x) => x.now > at && x.clock === 'song' && x.state === 'PLAYING')
+    return f ? f.cur - (f.now - at) / 1000 : Number.NaN
+  }, restartedAt)
+  expect(songStart, 'the song itself began from the top').toBeLessThan(1.5)
+  expect(restarted.t - (restarted.now - restartedAt) / 1000 - Math.max(0, songStart), 'a restart is the song from the top').toBeLessThan(1)
   const afterRestart = await drift(page, restartedAt)
   console.log(show(`restart ${test.info().project.name}`, afterRestart))
   expect(afterRestart.n).toBeGreaterThan(reached(afterRestart, 20) * 2.5)
@@ -769,9 +778,25 @@ test.describe('a finger on the pads (phones)', () => {
       console.log(`TRACE ${test.info().project.name} (from ${Math.round(ev.t0)}): ${ev.tr.join(' | ')}`)
     }
     expect(tapped).toBeGreaterThan(15)
-    expect(j.miss).toBe(0)
-    expect(j.good).toBe(0)
-    expect(j.perfect).toBe(tapped)
+    // A tap carries no stamp of its own here: the browser stamps it when its page gets to it. On a
+    // page drawing 4 a second (CI's Linux WebKit) that can be 80-140 ms after the tap was sent, and
+    // the game rightly judges it by that stamp. Owner's choice, 12-05: a tap the browser stamped
+    // more than 30 ms after it was sent is counted apart and named — at most one in ten — and every
+    // tap stamped on time is PERFECT.
+    const got = (await page.evaluate(() => window.__got ?? [])).map((x) => ({ ...x, used: false }))
+    const stampedLate = new Map<string, number>()
+    for (const x of [...sends].sort((a, b) => a.stamp - b.stamp)) {
+      const sent = x.stamp + x.late
+      const g = got.find((e) => !e.used && e.s >= sent - 5 && e.s < sent + 1000)
+      if (g) g.used = true
+      const by = g ? g.s - sent : Number.POSITIVE_INFINITY
+      if (by > 30) stampedLate.set(x.id, by)
+    }
+    console.log(`(taps the browser stamped more than 30 ms after they were sent: ${stampedLate.size} of ${tapped}${stampedLate.size ? ` — ${[...stampedLate].map(([id, by]) => `note ${id} +${Number.isFinite(by) ? by.toFixed(0) : 'never'} ms`).join(', ')}` : ''})`)
+    expect(stampedLate.size, 'taps the browser stamped late: one in ten at most').toBeLessThanOrEqual(Math.floor(tapped / 10))
+    const offBeat = sends.filter((x) => !stampedLate.has(x.id)).filter((x) => !(Math.abs(j.byNote.get(x.id) ?? Number.POSITIVE_INFINITY) <= PERFECT * 1000)).map((x) => x.id)
+    expect(offBeat, 'every tap stamped on time is PERFECT').toEqual([])
+    expect(j.good + j.miss, 'nothing but the taps stamped late is off the beat').toBeLessThanOrEqual(stampedLate.size)
     expect(await page.evaluate(() => window.__m.errors)).toEqual([])
   })
 })
