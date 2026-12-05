@@ -181,9 +181,11 @@ jobs:
   e2e-v2:
     needs: [changes]
     if: needs.changes.outputs.e2e_v2 == 'true'
-    # 12-05: the iPhone runs on macOS — the Linux runner draws an iPhone 13's screen (3× pixels, in
-    # software) at 4 frames a second, too slow for the rhythm game's timing tests; macOS's WebKit is
-    # Safari's own. Free for a public repository. Every other browser stays on Linux.
+    # 12-05: both WebKit jobs run on macOS — the Linux runner draws WebKit at 4–5 frames a second
+    # (the iPhone 13's 3× screen in software at 4) and its media engine reports the song's position
+    # tens of ms off now and then, too coarse for the rhythm game's timing tests; macOS's WebKit is
+    # Safari's own. Same tests, same bars. Free for a public repository. Every other browser stays
+    # on Linux.
     runs-on: ${{ matrix.os || 'ubuntu-latest' }}
     timeout-minutes: 35
     concurrency:
@@ -195,7 +197,7 @@ jobs:
         include:
           - { project: chromium, browser: chromium }
           - { project: firefox, browser: firefox }
-          - { project: webkit, browser: webkit }
+          - { project: webkit, browser: webkit, os: macos-latest }
           - { project: iphone-webkit, browser: webkit, os: macos-latest }
           - { project: android-chromium, browser: chromium }
     name: e2e-v2 (${{ matrix.project }})
