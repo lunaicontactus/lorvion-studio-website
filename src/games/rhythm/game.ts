@@ -68,6 +68,14 @@ class RhythmGame implements GameInstance {
   #beat = -1
   #el: HTMLAudioElement | null = null
   #playing = false
+  /**
+   * The song has been asked to play (and not stopped or refused since). Read from then on, not from
+   * when play()'s promise settles: Linux WebKit plays for seconds before it does (CI, 12-05), and the
+   * clock waits on the song's own time anyway.
+   */
+  #asked = false
+  /** Which ask is the latest: an older play()'s late answer (a pause cuts it short) is not this one's. */
+  #ask = 0
   #secondsLeft = RHYTHM_SECONDS
 
   constructor(host: GameHost) {
@@ -182,13 +190,18 @@ class RhythmGame implements GameInstance {
       try { el.currentTime = at } catch { /* not seekable yet: from the top, and the clock finds it there */ }
     }
     this.#clock.follow(at, now)
+    this.#asked = true
+    const ask = ++this.#ask
     void el.play().then(() => {
+      if (ask !== this.#ask) return
       if (!this.#running || this.#ended) el.pause()
       else this.#playing = true
     }).catch(() => {
+      if (ask !== this.#ask) return
       // Refused (no gesture this browser will count, or no file): the
       // round goes on in silence, in real time, from where it is.
       this.#playing = false
+      this.#asked = false
       if (this.#running && !this.#ended && this.#el === el) this.#clock.wall(performance.now())
     })
   }
@@ -196,12 +209,14 @@ class RhythmGame implements GameInstance {
   /** What the song says this frame, for the clock. */
   #reading(): SongReading | null {
     const el = this.#el
-    if (!el || !this.#playing) return null
+    if (!el || !this.#asked) return null
     return { time: el.currentTime, flowing: !el.paused && !el.ended, ready: el.readyState >= 3 && !el.seeking }
   }
 
   #stopSong(): void {
     this.#playing = false
+    this.#asked = false
+    this.#ask++
     this.#el?.pause()
   }
 
