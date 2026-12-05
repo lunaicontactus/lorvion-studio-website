@@ -65,6 +65,15 @@ export const SYNC = {
   reseek: 2000,
   /** After a reseek, the song is taken back as the clock if it is this close (s). */
   rejoin: 0.5,
+  /**
+   * A song that plays on steadily from somewhere other than where it was asked — within this many
+   * seconds of it, seen going for `settle` ms — is where it says: followed there, not waited on.
+   * Linux WebKit's song starts ~1 s on from where it was asked, and plays on from there in real
+   * time (measured on CI, 12-05); a browser that still reports where it was before a move does so
+   * for a frame or two, never steadily for that long.
+   */
+  astray: 2,
+  settle: 300,
 } as const
 
 export type ClockMode =
@@ -105,6 +114,8 @@ export class SongClock {
   #from: { t: number; at: number } | null = null
   /** Lost: the last reading of a song said to be flowing, to see whether it really moves. */
   #seen: { time: number; at: number } | null = null
+  /** Readings from somewhere else than `#from` allows, steady with each other: since when, and the last. */
+  #astray: { since: number; z: number; time: number; n: number } | null = null
 
   get mode(): ClockMode {
     return this.#mode
@@ -151,6 +162,7 @@ export class SongClock {
     this.#asked = null
     this.#from = null
     this.#seen = null
+    this.#astray = null
   }
 
   /**
@@ -173,8 +185,10 @@ export class SongClock {
       if (!moving || this.#asked === null) return
       if (Math.abs(r.time - this.#value(now)) > SYNC.rejoin) {
         // Playing again, but from where it was asked to be a while ago (it came back late): ask for it
-        // where the round is now, at once, rather than let it play behind the notes until the next ask.
-        this.#askedAt = Number.NEGATIVE_INFINITY
+        // where the round is now, at once, rather than let it play behind the notes until the next ask —
+        // unless it says it is still on its way to the last ask (settling): a move asked again every
+        // frame never ends, and Linux WebKit's take a while (CI, 12-05).
+        if (r.ready !== false) this.#askedAt = Number.NEGATIVE_INFINITY
         return
       }
       // Back where it was asked to be and going: the song is the clock again, heard already.
@@ -213,7 +227,16 @@ export class SongClock {
     if (!r || !r.flowing) return false
     if (this.#from) {
       const f = this.#from
-      if (r.time < f.t - 0.25 || r.time > f.t + (now - f.at) / 1000 + 0.25) return false
+      if (r.time < f.t - 0.25 || r.time > f.t + (now - f.at) / 1000 + 0.25) {
+        const before = this.#steadyElsewhere(r, now)
+        if (before === null) return false
+        // Playing, steadily, from where it is: that is the song, seen moving.
+        this.#lastTime = before
+        this.#from = null
+        this.#astray = null
+      } else {
+        this.#astray = null
+      }
     }
     if (r.time !== this.#lastTime) {
       // Seen to move: since the last reading, or already on from where it was asked to play.
@@ -246,6 +269,28 @@ export class SongClock {
     }
     this.#zero = zero
     return true
+  }
+
+  /**
+   * A reading from somewhere `#from` does not allow. Once such readings, near where the song was
+   * asked to be (`SYNC.astray`), have gone on steadily — each later than the last, all with the
+   * same zero — for `SYNC.settle` ms: the time of the one before this. Until then, null.
+   */
+  #steadyElsewhere(r: SongReading, now: number): number | null {
+    const f = this.#from!
+    const z = now - r.time * 1000
+    const o = this.#astray
+    const near = Math.abs(r.time - (f.t + (now - f.at) / 1000)) <= SYNC.astray
+    if (!near) {
+      this.#astray = null
+      return null
+    }
+    if (!o || r.time <= o.time || Math.abs(z - o.z) > SYNC.jump * 1000) {
+      this.#astray = { since: now, z, time: r.time, n: 1 }
+      return null
+    }
+    this.#astray = { since: o.since, z: o.z, time: r.time, n: o.n + 1 }
+    return o.n + 1 >= 3 && now - o.since >= SYNC.settle ? o.time : null
   }
 
   /** The song time at `now` with nothing held back: what the song (or the wall) says. */

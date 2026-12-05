@@ -287,6 +287,60 @@ describe('buffering, stopping and starting again', () => {
     }
   })
 
+  it('a song that starts on from where it was asked (Linux WebKit: ~1 s on, CI 12-05) and plays steadily: followed where it is, at once', () => {
+    for (const fps of [7, 15, 30, 60]) {
+      const clock = new SongClock()
+      clock.follow(0, 0)
+      const step = 1000 / fps
+      let worst = 0
+      let last = -1
+      for (let p = 0; p < 20_000; p += step) {
+        const truth = 1.1 + p / 1000
+        clock.read({ time: truth, flowing: true, ready: true }, p)
+        const t = clock.now(p)
+        expect(t, `${fps} fps: never back`).toBeGreaterThanOrEqual(last)
+        last = t
+        if (p > SYNC.settle + 2 * step) {
+          expect(clock.mode).toBe('song')
+          expect(clock.waiting, `${fps} fps: following by ${Math.round(p)} ms`).toBe(false)
+          worst = Math.max(worst, Math.abs(ms(t - truth)))
+        }
+      }
+      expect(worst, `${fps} fps: ms off the song`).toBeLessThan(1)
+    }
+  })
+
+  it('a song far from where it was asked (the move did not take) is not followed there: waited on, then asked back', () => {
+    const clock = new SongClock()
+    clock.follow(0, 0)
+    let p = 0
+    for (; p < SYNC.holdMax + 100; p += 33) clock.read({ time: 30 + p / 1000, flowing: true }, p)
+    expect(clock.mode).toBe('lost')
+    expect(clock.seekTo(p)).not.toBeNull()
+  })
+
+  it('lost: a song still on its way to the last ask (settling, its time anywhere) is not asked again every frame', () => {
+    const clock = new SongClock()
+    clock.follow(0, 0)
+    let p = 0
+    for (; p < 3000; p += 33) clock.read({ time: p / 1000, flowing: true }, p)
+    for (; p < 3000 + SYNC.holdMax + 100; p += 33) clock.read({ time: 3, flowing: false }, p)
+    expect(clock.mode).toBe('lost')
+    const first = clock.seekTo(p)!
+    // Moving, far from the ask, and saying it is not settled (Linux WebKit: seeking, little data).
+    let asks = 0
+    const p0 = p
+    for (p += 33; p < p0 + SYNC.reseek - 50; p += 33) {
+      clock.read({ time: 9 + (p - p0) / 1000, flowing: true, ready: false }, p)
+      if (clock.seekTo(p) !== null) asks++
+    }
+    expect(asks, 'the ask left to finish').toBe(0)
+    // Settled where it was asked: the clock again.
+    const back = p
+    for (; p < back + 600; p += 33) clock.read({ time: first + (p - p0) / 1000, flowing: true, ready: true }, p)
+    expect(clock.mode).toBe('song')
+  })
+
   it('pause and resume: still while paused, then on the song again from exactly where it stopped', () => {
     for (const fps of [15, 30, 60]) {
       const clock = new SongClock()

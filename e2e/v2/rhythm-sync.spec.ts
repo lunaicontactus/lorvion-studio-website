@@ -25,8 +25,10 @@ import type { Page } from '@playwright/test'
 declare global {
   interface Window {
     __m: { els: Set<HTMLMediaElement>; errors: string[] }
-    __sync?: { frames: { now: number; cur: number; t: number; tAt: number; on: boolean; flowing: boolean; state: string; clock: string; rs: number; sk: boolean; pa: boolean }[]; fps: number[]; stop: boolean; count: number; busy: number }
+    __sync?: { frames: { now: number; cur: number; t: number; tAt: number; on: boolean; flowing: boolean; state: string; clock: string; rs: number; sk: boolean; pa: boolean; ix: number }[]; fps: number[]; stop: boolean; count: number; busy: number }
     __pc?: number
+    __t0?: number
+    __taps?: string[]
     __judged?: { kind: string; press: string; t: number }[]
   }
 }
@@ -59,16 +61,45 @@ async function listen(page: Page): Promise<void> {
     const play = HTMLMediaElement.prototype.play
     const tr: string[] = ((w as unknown as { __tr: string[] }).__tr = [])
     const t0 = performance.now()
+    w.__t0 = t0
     HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
       if (!w.__m.els.has(this) && /desk_morning/.test(this.currentSrc || this.src)) {
         for (const k of ['play', 'playing', 'pause', 'seeking', 'seeked', 'waiting', 'stalled', 'suspend', 'canplay', 'canplaythrough', 'emptied', 'abort', 'error', 'loadstart']) {
-          this.addEventListener(k, () => tr.push(`${Math.round(performance.now() - t0)} media ${k} t=${this.currentTime.toFixed(3)} rs=${this.readyState} ns=${this.networkState} b=${this.buffered.length ? `${this.buffered.start(0).toFixed(1)}-${this.buffered.end(this.buffered.length - 1).toFixed(1)}/${this.buffered.length}` : '-'}`))
+          this.addEventListener(k, () => tr.push(`${Math.round(performance.now() - t0)} #${[...w.__m.els].indexOf(this)} ${k} t=${this.currentTime.toFixed(3)} rs=${this.readyState} ns=${this.networkState} b=${this.buffered.length ? `${this.buffered.start(0).toFixed(1)}-${this.buffered.end(this.buffered.length - 1).toFixed(1)}/${this.buffered.length}` : '-'}`))
         }
         tr.push(`${Math.round(performance.now() - t0)} media first play t=${this.currentTime.toFixed(3)}`)
       }
       w.__m.els.add(this)
-      return play.call(this)
+      const ix = [...w.__m.els].indexOf(this)
+      const out = play.call(this)
+      if (/desk_morning/.test(this.currentSrc || this.src)) {
+        tr.push(`${Math.round(performance.now() - t0)} #${ix} play() at ${this.currentTime.toFixed(3)}`)
+        out.then(() => tr.push(`${Math.round(performance.now() - t0)} #${ix} play() ok at ${this.currentTime.toFixed(3)}`), (e: unknown) => tr.push(`${Math.round(performance.now() - t0)} #${ix} play() refused ${String(e)}`))
+      }
+      return out
     }
+    // Who moves or stops the song, and when: the evidence for an engine that does not do as asked.
+    const ct = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime')!
+    Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
+      configurable: true,
+      get(this: HTMLMediaElement) { return ct.get!.call(this) as number },
+      set(this: HTMLMediaElement, v: number) {
+        if (/desk_morning/.test(this.currentSrc || this.src)) tr.push(`${Math.round(performance.now() - t0)} #${[...w.__m.els].indexOf(this)} set ${(ct.get!.call(this) as number).toFixed(3)}→${v.toFixed(3)} seeking=${this.seeking} rs=${this.readyState}`)
+        ct.set!.call(this, v)
+      },
+    })
+    const pause = HTMLMediaElement.prototype.pause
+    HTMLMediaElement.prototype.pause = function (this: HTMLMediaElement) {
+      if (!this.paused && /desk_morning/.test(this.currentSrc || this.src)) tr.push(`${Math.round(performance.now() - t0)} #${[...w.__m.els].indexOf(this)} pause() at ${this.currentTime.toFixed(3)}`)
+      return pause.call(this)
+    }
+    // Every finger down, and what it landed on: a tap that missed its pad is evidence, not a mystery.
+    w.__taps = []
+    addEventListener('pointerdown', (e) => {
+      const t = e.target as HTMLElement | null
+      const c = t?.closest<HTMLElement>('[data-control]')?.dataset['control']
+      w.__taps!.push(`${e.timeStamp.toFixed(1)}:${c ?? `${t?.tagName}.${String(t?.className ?? '').slice(0, 24)}`}:p${e.pointerId}${e.isPrimary ? '' : '/2'}`)
+    }, true)
     document.addEventListener('click', (e) => tr.push(`${Math.round(performance.now() - t0)} click ${(e.target as HTMLElement)?.closest('button')?.outerHTML?.slice(0, 60) ?? (e.target as HTMLElement)?.tagName}`), true)
     new MutationObserver((ms) => { for (const m of ms) if (m.attributeName === 'data-state') tr.push(`${Math.round(performance.now() - t0)} state ${(m.target as HTMLElement).getAttribute('data-state')}`) })
       .observe(document, { subtree: true, attributes: true, attributeFilter: ['data-state'] })
@@ -145,7 +176,7 @@ async function throttle(page: Page, fps: number): Promise<void> {
         s.frames.push({
           now, cur: el.currentTime, t: Number(root.dataset['t']), tAt: Number(root.dataset['tAt'] ?? now),
           on: root.dataset['audio'] === 'on', flowing: !el.paused && !el.ended && ((el.readyState >= 3 && !el.seeking) || moved), clock: root.dataset['clock'] ?? '',
-          state: document.querySelector('.game-layer')?.getAttribute('data-state') ?? '', rs: el.readyState, sk: el.seeking, pa: el.paused,
+          state: document.querySelector('.game-layer')?.getAttribute('data-state') ?? '', rs: el.readyState, sk: el.seeking, pa: el.paused, ix: [...w.__m.els].indexOf(el),
         })
       }
       n++
@@ -231,7 +262,7 @@ const KEY = [
  * stamped with that moment, and handed to the page `late` ms after (on top of whatever the busy
  * page adds). Plays until the song reaches `until` seconds.
  */
-interface Played { pressed: number; planned: number; origin: number; presses: { id: string; at: number }[] }
+interface Played { pressed: number; planned: number; origin: number; presses: { id: string; at: number; sent: number }[] }
 
 interface PlayOptions {
   /** Whose time to press to: the song's (a listener), or the game's own (no song to hear). */
@@ -272,7 +303,7 @@ async function play(page: Page, until: number, late: () => number, opts: PlayOpt
   const timers: ReturnType<typeof setTimeout>[] = []
   let ear: Ear | null = null
   let pressed = 0
-  const presses: { id: string; at: number }[] = []
+  const presses: { id: string; at: number; sent: number }[] = []
   let lastT = -1
   let movedAt = Date.now()
   for (;;) {
@@ -321,7 +352,8 @@ async function play(page: Page, until: number, late: () => number, opts: PlayOpt
         const pad = pads[n.lane]
         timers.push(setTimeout(() => {
           pressed++
-          presses.push({ id: n.id, at })
+          // When the player really sent it (this runner's clock: on a loaded machine its timers run late).
+          presses.push({ id: n.id, at, sent: Date.now() })
           if (pad) {
             // A finger on the pad, stamped with the moment it touched (a second finger for a chord).
             const id = Number(n.id) % 8
@@ -399,11 +431,13 @@ test.describe('the song is the clock', () => {
         const fr = await page.evaluate(() => {
           const f = window.__sync!.frames
           const t0 = f[0]?.now ?? 0
-          return f.slice(0, 60).map((x) => `${Math.round(x.now - t0)}:${x.cur.toFixed(3)}${x.pa ? 'P' : ''}${x.sk ? 'S' : ''}r${x.rs}/${x.clock}/${x.t.toFixed(3)}${x.on ? '' : '/off'}`).join(' ')
+          return f.slice(0, 60).map((x) => `${Math.round(x.now - t0)}:#${x.ix}:${x.cur.toFixed(3)}${x.pa ? 'P' : ''}${x.sk ? 'S' : ''}r${x.rs}/${x.clock}/${x.t.toFixed(3)}${x.on ? '' : '/off'}`).join(' ')
         })
         console.log(`FRAMES ${test.info().project.name} ${fps}: ${fr}`)
         const els = await page.evaluate(() => [...window.__m.els].filter((e) => /\/music\//.test(e.currentSrc || e.src)).map((e) => `${(e.currentSrc || e.src).split('/').pop()} paused=${e.paused} t=${e.currentTime.toFixed(2)} rs=${e.readyState} seeking=${e.seeking} ended=${e.ended}`))
         console.log(`SONGS ${test.info().project.name} ${fps}: ${els.join(' || ')}`)
+        const tr = await page.evaluate(() => (window as unknown as { __tr: string[] }).__tr.filter((x) => / media |#\d| state /.test(x)).slice(0, 80))
+        console.log(`TRACE ${test.info().project.name} ${fps}: ${tr.join(' | ')} (frames from ${await page.evaluate(() => Math.round((window.__sync!.frames[0]?.now ?? 0) - window.__t0!))})`)
       }
       const at = reached(d, fps)
       expect(d.n, 'frames measured with the song playing').toBeGreaterThan(at * 9)
@@ -426,8 +460,11 @@ test.describe('a press is judged by when it was made', () => {
       await begin(page)
       await throttle(page, fps)
       // Through the headphone drop (31.8–39.6 s, every half beat, the fastest fall) and out.
-      const { pressed } = await play(page, 42, () => Math.random() * 40)
+      const { pressed, presses } = await play(page, 42, () => Math.random() * 40)
       const j = await judged(page, 42)
+      for (const p of presses.filter((x) => !j.byNote.has(x.id))) console.log(`UNCOUNTED note ${p.id}: sent ${(p.sent - p.at).toFixed(0)} ms after its beat`)
+      const lateSends = presses.map((x) => x.sent - x.at).sort((a, b) => a - b)
+      console.log(`(sent after the beat: median ${lateSends[lateSends.length >> 1]?.toFixed(0)} ms, max ${lateSends.at(-1)?.toFixed(0)} ms — 0–40 of it on purpose)`)
       const abs = j.offsets.map(Math.abs).sort((a, b) => a - b)
       const d = await drift(page)
       console.log(`judge ${test.info().project.name} ${fps} fps (measured ${d.fps}): pressed ${pressed}, PERFECT ${j.perfect}, GOOD ${j.good}, MISS ${j.miss}; |offset| median ${abs[abs.length >> 1]?.toFixed(1)} ms, max ${abs.at(-1)?.toFixed(1)} ms`)
@@ -593,8 +630,16 @@ test.describe('a finger on the pads (phones)', () => {
       await open(page)
       await begin(page)
       await throttle(page, fps)
-      const { pressed } = await play(page, 30, () => Math.random() * 40, { touch: true })
+      const { pressed, presses, origin } = await play(page, 30, () => Math.random() * 40, { touch: true })
       const j = await judged(page, 30)
+      if (j.miss > 0 || j.perfect !== pressed) {
+        // Which tap did not count, and every finger that went down near it.
+        const taps = await page.evaluate(() => window.__taps ?? [])
+        for (const p of presses.filter((x) => !j.byNote.has(x.id))) {
+          const at = p.at - origin
+          console.log(`UNCOUNTED note ${p.id} tapped for ${at.toFixed(1)}, sent ${(p.sent - p.at).toFixed(0)} ms after its beat: ${taps.filter((x) => Math.abs(Number(x.split(':')[0]) - at) < 400).join(' ')}`)
+        }
+      }
       const abs = j.offsets.map(Math.abs).sort((a, b) => a - b)
       const d = await drift(page)
       console.log(`touch ${test.info().project.name} ${fps} fps (measured ${d.fps}): tapped ${pressed}, PERFECT ${j.perfect}, GOOD ${j.good}, MISS ${j.miss}; |offset| median ${abs[abs.length >> 1]?.toFixed(1)} ms, max ${abs.at(-1)?.toFixed(1)} ms; ${show('sync', d)}`)
@@ -681,7 +726,7 @@ test.describe('when the music stops or never comes', () => {
     const dump = async (why: string): Promise<void> => {
       const fr = await page.evaluate((from) => window.__sync!.frames.filter((f) => f.now > from - 100), onAt)
       const t0 = await page.evaluate(() => performance.now())
-      const tr = await page.evaluate(() => (window as unknown as { __tr: string[] }).__tr.filter((x) => / media /.test(x)).slice(-40))
+      const tr = await page.evaluate(() => (window as unknown as { __tr: string[] }).__tr.filter((x) => / media |#\d/.test(x)).slice(-40))
       console.log(`${why} (trace clock ends ${Math.round(t0)}, sound on at ${Math.round(onAt)}) FRAMES ` + fr.filter((_, i) => i % 6 === 0 || i < 12).slice(0, 60).map((f) => `${Math.round(f.now - onAt)}:cur=${f.cur.toFixed(3)} t=${f.t.toFixed(3)} fl=${f.flowing ? 1 : 0} ${f.clock}`).join(' | '))
       console.log('MEDIA ' + tr.join(' || '))
     }
