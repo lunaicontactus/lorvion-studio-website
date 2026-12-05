@@ -75,34 +75,6 @@ async function listen(page: Page): Promise<void> {
   })
 }
 
-/**
- * CI's Linux WebKit plays no song in real time: it says it plays (readyState 4, not paused) and its
- * time barely moves (runs 47485347283, 47488351555, 47490806248 on 12-05, a silent PulseAudio output
- * tried too: the round waited its 8 s for the song and went on without it — the recovery doing its
- * job). With no song keeping time there is nothing to be in sync with, so on that machine only, and
- * only when measured so, these tests stop here, saying what was measured (approved by the owner
- * 12-05). On macOS WebKit (Safari's engine), Chromium and the phones they always run in full, and
- * if Linux WebKit's song does keep time, they run there too, to the same bars.
- */
-async function needsARealSong(page: Page, browserName: string): Promise<void> {
-  if (browserName !== 'webkit' || process.platform !== 'linux') return
-  const rate = await page.evaluate(async () => {
-    const song = (): HTMLMediaElement | undefined => [...window.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused)
-    const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
-    const t0 = performance.now()
-    while (!song() && performance.now() - t0 < 3000) await sleep(50)
-    const e = song()
-    if (!e) return 0
-    const a = { c: e.currentTime, n: performance.now() }
-    await sleep(3000)
-    return (e.currentTime - a.c) / ((performance.now() - a.n) / 1000)
-  })
-  const note = `the song moved at ${rate.toFixed(2)}× real time on this machine's WebKit`
-  console.log(`(${test.info().project.name} on Linux: ${note})`)
-  test.info().annotations.push({ type: 'song clock', description: note })
-  test.skip(rate < 0.5, `${note}: no song in real time to be in sync with here; measured in full on macOS WebKit`)
-}
-
 /** The rhythm game, straight from a link, the sound on, a known chart. */
 async function open(page: Page): Promise<void> {
   // The desktop window a little smaller than the other desktop specs': a headless browser draws
@@ -166,13 +138,13 @@ async function throttle(page: Page, fps: number): Promise<void> {
       const root = document.querySelector<HTMLElement>('[data-audio]')
       const el = [...w.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused)
       if (root && el) {
-        // Playing: with data ahead, or — an engine that says it has none while it plays (Linux
-        // WebKit) — its time seen to move since the last frame.
+        // Playing: settled with data ahead, or — an engine that says otherwise while it plays (Linux
+        // WebKit: seeking, little data) — its time seen to move since the last frame.
         const moved = !Number.isNaN(prev) && el.currentTime !== prev
         prev = el.currentTime
         s.frames.push({
           now, cur: el.currentTime, t: Number(root.dataset['t']), tAt: Number(root.dataset['tAt'] ?? now),
-          on: root.dataset['audio'] === 'on', flowing: !el.paused && !el.seeking && !el.ended && (el.readyState >= 3 || moved), clock: root.dataset['clock'] ?? '',
+          on: root.dataset['audio'] === 'on', flowing: !el.paused && !el.ended && ((el.readyState >= 3 && !el.seeking) || moved), clock: root.dataset['clock'] ?? '',
           state: document.querySelector('.game-layer')?.getAttribute('data-state') ?? '', rs: el.readyState,
         })
       }
@@ -234,11 +206,11 @@ interface Ear { zero: number; origin: number; cur: number }
 async function hear(page: Page, ear: Ear | null): Promise<Ear | null> {
   const r = await page.evaluate(() => {
     const el = [...window.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused)
-    if (!el || el.seeking || el.ended) return null
-    return { origin: performance.timeOrigin, z: performance.now() - el.currentTime * 1000, cur: el.currentTime, ready: el.readyState >= 3 }
+    if (!el || el.ended) return null
+    return { origin: performance.timeOrigin, z: performance.now() - el.currentTime * 1000, cur: el.currentTime, ready: el.readyState >= 3 && !el.seeking }
   })
-  // No data ahead and not moving since the last look: stopped (an engine that plays saying it has no
-  // data — Linux WebKit — is heard by its time moving).
+  // Not settled and not moving since the last look: stopped, or being moved (an engine that plays
+  // saying otherwise — Linux WebKit — is heard by its time moving).
   if (r && !r.ready && ear && r.cur === ear.cur) return null
   // Nothing to hear (stopped, stalled, moving): forget where it was. A press timed to the song from
   // before it stopped is no press a listener would make once it plays again.
@@ -311,10 +283,10 @@ async function play(page: Page, until: number, late: () => number, opts: PlayOpt
         ? /^(song|wall|lost)$/.test(document.querySelector<HTMLElement>('[data-audio]')?.dataset['clock'] ?? '')
         : ((): boolean => {
           const e = [...window.__m.els].find((x) => /desk_morning/.test(x.currentSrc || x.src) && !x.paused)
-          if (!e || e.seeking || e.ended) return false
+          if (!e || e.ended) return false
           const moved = window.__pc !== undefined && e.currentTime !== window.__pc
           window.__pc = e.currentTime
-          return e.readyState >= 3 || moved
+          return (e.readyState >= 3 && !e.seeking) || moved
         })(),
       state: document.querySelector('.game-layer')?.getAttribute('data-state') ?? '',
       t: Number(document.querySelector<HTMLElement>('[data-audio]')?.dataset['t'] ?? 0),
@@ -408,11 +380,10 @@ async function judged(page: Page, until: number): Promise<Judged> {
 
 test.describe('the song is the clock', () => {
   for (const fps of FPS) {
-    test(`at ${fps} frames a second the notes stay on the song`, async ({ page, browserName }) => {
+    test(`at ${fps} frames a second the notes stay on the song`, async ({ page }) => {
       test.setTimeout(120_000)
       await open(page)
       await begin(page)
-      await needsARealSong(page, browserName)
       await throttle(page, fps)
       // The song is a second in, the countdown long gone: twenty seconds of the round.
       await page.waitForTimeout(20_000)
@@ -463,11 +434,10 @@ test.describe('a press is judged by when it was made', () => {
   }
 })
 
-test('pause, resume and a restart: each comes back on the song', async ({ page, browserName }) => {
+test('pause, resume and a restart: each comes back on the song', async ({ page }) => {
   test.setTimeout(150_000)
   await open(page)
   await begin(page)
-  await needsARealSong(page, browserName)
   await throttle(page, 20)
   await page.waitForTimeout(6000)
   const state = (): Promise<{ t: number; now: number }> => page.evaluate(() => ({ t: Number(document.querySelector<HTMLElement>('[data-audio]')!.dataset['t']), now: performance.now() }))
@@ -632,7 +602,6 @@ test.describe('a finger on the pads (phones)', () => {
     test.setTimeout(150_000)
     await open(page)
     await begin(page)
-    await needsARealSong(page, browserName)
     await page.evaluate(() => {
       window.__judged = []
       const judge = document.querySelector<HTMLElement>('.rhythm__judge')!

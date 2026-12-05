@@ -176,7 +176,11 @@ class RhythmGame implements GameInstance {
     // top on the beat, and two of it at once for 200 ms is an echo.
     audio.leaveRoom(200)
     audio.stopWorld(0)
-    try { el.currentTime = at } catch { /* not seekable yet: from the top, and the clock finds it there */ }
+    // Moved only if it is not there already (a start from the top, a resume from where it paused):
+    // a needless seek is a wait, and Linux WebKit keeps saying `seeking` long after one (CI, 12-05).
+    if (Math.abs(el.currentTime - at) > 0.05) {
+      try { el.currentTime = at } catch { /* not seekable yet: from the top, and the clock finds it there */ }
+    }
     this.#clock.follow(at, now)
     void el.play().then(() => {
       if (!this.#running || this.#ended) el.pause()
@@ -193,7 +197,7 @@ class RhythmGame implements GameInstance {
   #reading(): SongReading | null {
     const el = this.#el
     if (!el || !this.#playing) return null
-    return { time: el.currentTime, flowing: !el.paused && !el.seeking && !el.ended, ready: el.readyState >= 3 }
+    return { time: el.currentTime, flowing: !el.paused && !el.ended, ready: el.readyState >= 3 && !el.seeking }
   }
 
   #stopSong(): void {

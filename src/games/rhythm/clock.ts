@@ -30,13 +30,13 @@
 export interface SongReading {
   /** `currentTime`, in seconds. */
   readonly time: number
-  /** Playing, as far as the element says: not paused, not seeking, not ended. */
+  /** Playing, as far as the element says: not paused, not ended. */
   readonly flowing: boolean
   /**
-   * Data ahead of it (`readyState` ≥ 3); absent is taken as yes. Only a hint: a song that is not
-   * ready and has not moved is held at once (Chromium and Safari drop it the moment they run dry),
-   * but one whose time moves is followed whatever it says (Linux WebKit's GStreamer reports less
-   * than 3 while it plays, measured on CI 12-05).
+   * Settled with data ahead of it (`readyState` ≥ 3, not seeking); absent is taken as yes. Only a
+   * hint: a song that is not ready and has not moved is held at once (Chromium and Safari drop it
+   * the moment they run dry or move), but one whose time moves is followed whatever it says (Linux
+   * WebKit's song played at real time while saying `seeking`, measured on CI 12-05).
    */
   readonly ready?: boolean
 }
