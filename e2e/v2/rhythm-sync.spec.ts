@@ -221,12 +221,14 @@ async function throttle(page: Page, fps: number): Promise<void> {
 interface Drift { n: number; median: number; p95: number; max: number; fps: number; busy: number }
 
 /**
- * The rate a stretch was measured at: the one asked for — or, on a machine that cannot draw that
- * many at all (the throttle never had to hold a frame back; CI's Linux WebKit draws ~7 a second),
- * what it did draw, which is slower still. Said so in the report; the bars on sync are the same.
+ * The rate a stretch was measured at: the one asked for — or, on a machine that does not draw that
+ * many (CI's Linux WebKit draws 5–7 a second, now and then a burst faster), what it did draw, which
+ * is slower still. Said so in the report; the bars on sync are the same. (The throttle only ever
+ * holds frames back, so a rate below the one asked for is the machine's.) Decided 12-05 with the
+ * owner: measured at the rate drawn, at every rate asked for.
  */
 function reached(d: Drift, fps: number): number {
-  const limited = fps >= 60 ? d.fps < Math.floor(fps * 0.8) : d.busy < 0.2 && d.fps < Math.floor(fps * 0.8)
+  const limited = d.fps < Math.floor(fps * 0.8)
   if (!limited) return fps
   const note = `asked for ${fps} frames a second, this machine drew at most ${d.fps}: measured at ${d.fps}`
   test.info().annotations.push({ type: 'slower machine', description: note })
@@ -312,7 +314,9 @@ async function watchGame(page: Page, ear: Ear | null): Promise<Ear | null> {
 }
 
 async function play(page: Page, until: number, late: () => number, opts: PlayOptions = {}): Promise<Played> {
-  const cdp = await page.context().newCDPSession(page)
+  // The DevTools protocol stamps a press with when it was made (Chromium). Elsewhere (WebKit) a key
+  // is pressed as it is sent, and is judged when it arrives: enough to keep a round going.
+  const cdp = await page.context().newCDPSession(page).catch(() => null)
   const pads = opts.touch
     ? await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.rhythm__pad')].map((b) => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }))
     : []
@@ -384,11 +388,15 @@ async function play(page: Page, until: number, late: () => number, opts: PlayOpt
           pressed++
           // When the player really sent it (this runner's clock: on a loaded machine its timers run late).
           presses.push({ id: n.id, lane: n.lane, time: n.time, at, stamp, sent: Date.now() })
-          if (pad) {
+          if (pad && cdp) {
             // A finger on the pad, stamped with the moment it touched (a second finger for a chord).
             const id = Number(n.id) % 8
             void cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pad.x, y: pad.y, id }], timestamp: at / 1000 }).catch(() => undefined)
             setTimeout(() => void cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).catch(() => undefined), 30)
+            return
+          }
+          if (!cdp) {
+            void page.keyboard.down(k.key).then(() => page.keyboard.up(k.key)).catch(() => undefined)
             return
           }
           void cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...k, timestamp: at / 1000 }).catch(() => undefined)
@@ -401,7 +409,7 @@ async function play(page: Page, until: number, late: () => number, opts: PlayOpt
   // The last presses land, and the round is paused there: what comes after is nobody's to play.
   await page.waitForTimeout(400)
   for (const x of timers) clearTimeout(x)
-  await cdp.detach().catch(() => undefined)
+  await cdp?.detach().catch(() => undefined)
   if ((await layer(page).getAttribute('data-state')) === 'PLAYING') await page.keyboard.press('Escape')
   return { pressed, planned: planned.size, origin: ear?.origin ?? 0, presses }
 }
@@ -428,9 +436,9 @@ async function waits(page: Page, played: Played, after = 0): Promise<{ windows: 
 
 interface Judged { perfect: number; good: number; miss: number; offsets: number[]; byNote: Map<string, number> }
 
-/** What was judged up to song time `until` (a note at `until` is judged by until + 0.2 s, the late window). */
+/** What was judged up to song time `until` (a note at `until` is judged by until + 0.35 s, when it is gone: WINDOW.gone). */
 async function judged(page: Page, until: number): Promise<Judged> {
-  const j = (await page.evaluate(() => window.__judged ?? [])).filter((x) => x.t <= until + 0.2)
+  const j = (await page.evaluate(() => window.__judged ?? [])).filter((x) => x.t <= until + 0.35)
   return {
     perfect: j.filter((x) => x.kind === 'perfect').length,
     good: j.filter((x) => x.kind === 'good').length,
@@ -452,7 +460,7 @@ async function uncounted(page: Page, played: Played, j: Judged): Promise<void> {
     const at = p.stamp
     const near = (x: number): boolean => Math.abs(x - at) < 400
     const got = ev.got.find((x) => Math.abs(x.s - p.stamp) < 2)?.g
-    const gone = ev.frames.find((f) => f.t > p.time + 0.2)?.tAt
+    const gone = ev.frames.find((f) => f.t > p.time + 0.35)?.tAt
     console.log(`UNCOUNTED note ${p.id} (lane ${p.lane}, at ${p.time.toFixed(3)} s): stamped ${at.toFixed(1)}, sent ${(p.sent - p.at).toFixed(0)} ms and reached the page ${got === undefined ? 'never' : `${(got - p.stamp).toFixed(0)} ms`} after its beat, its note called missed at ${gone?.toFixed(0) ?? '-'}; down: ${ev.taps.filter((x) => near(Number(x.split(':')[0]))).join(' ')}; frames: ${ev.frames.filter((f) => near(f.now)).map((f) => `${f.now.toFixed(0)}:${f.clock}/${f.t.toFixed(3)}/${f.cur.toFixed(3)}`).join(' ')}; judged: ${ev.judged.filter((x) => Math.abs(x.t - p.time) < 0.5).map((x) => `${x.kind}@${x.t.toFixed(3)}(${x.press})`).join(' ')}`)
   }
 }
@@ -464,8 +472,9 @@ test.describe('the song is the clock', () => {
       await open(page)
       await begin(page)
       await throttle(page, fps)
-      // The song is a second in, the countdown long gone: twenty seconds of the round.
-      await page.waitForTimeout(20_000)
+      // The song is a second in, the countdown long gone: twenty seconds of the round — played, so it
+      // runs that long (left alone, its misses empty the gauge at ~13 s and the round is over).
+      await play(page, 21, () => 0)
       const d = await drift(page)
       const mix = await page.evaluate(() => {
         const c: Record<string, number> = {}

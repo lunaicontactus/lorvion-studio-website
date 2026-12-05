@@ -41,8 +41,13 @@ export const LEAD = 1.7
 export const LEAD_END = 1.1
 /** …inside the headphone drop. */
 export const LEAD_DROP = 0.8
-/** The windows, in seconds either side of the beat. Past `late` it is a MISS. */
-export const WINDOW = { perfect: 0.06, good: 0.12, late: 0.2 } as const
+/**
+ * The windows, in seconds either side of the beat. A press past `good` (up to `late`) is a MISS.
+ * A note nobody pressed is called missed once the song is `gone` past it — as it leaves the screen
+ * (12-05; it was `late`): a press made in time can reach a busy page late (a phone's first touch,
+ * ~270 ms), and is judged by when it was made, not shown a MISS first.
+ */
+export const WINDOW = { perfect: 0.06, good: 0.12, late: 0.2, gone: 0.35 } as const
 export const POINTS = { perfect: 100, good: 50 } as const
 /** The life gauge. */
 export const LIFE = { max: 100, miss: 10, empty: 3, perfect: 3, good: 2 } as const
@@ -286,7 +291,7 @@ export class RhythmRound {
     const out: RhythmEvent[] = []
     if (this.out) return out
     for (const n of this.notes) {
-      if (n.hit || t - n.time <= WINDOW.late) continue
+      if (n.hit || t - n.time <= WINDOW.gone) continue
       const before = { combo: this.combo, life: this.life }
       this.#miss(n)
       this.#passed.set(n.id, { combo: before.combo, lost: before.life - this.life })
@@ -297,7 +302,7 @@ export class RhythmRound {
       this.drop = 'on'
       out.push({ kind: 'dropStart' })
     }
-    if (this.drop === 'on' && !this.out && t >= DROP.to + WINDOW.late) {
+    if (this.drop === 'on' && !this.out && t >= DROP.to + WINDOW.gone) {
       this.drop = 'done'
       const clean = this.dropMisses === 0
       this.dropBonus = DROP.bonus * (clean ? 2 : 1)
@@ -310,6 +315,6 @@ export class RhythmRound {
 
   /** Notes to draw at song time `t`: coming down, or just past the line. */
   visible(t: number): Note[] {
-    return this.notes.filter((n) => n.time - t <= n.lead && t - n.time <= 0.35 && n.hit !== 'perfect' && n.hit !== 'good')
+    return this.notes.filter((n) => n.time - t <= n.lead && t - n.time <= WINDOW.gone && n.hit !== 'perfect' && n.hit !== 'good')
   }
 }

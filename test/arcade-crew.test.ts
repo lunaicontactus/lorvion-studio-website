@@ -699,8 +699,8 @@ describe('요미의 리듬 게임', () => {
     expect(r.press(0, 3 + WINDOW.perfect / 2)).toMatchObject({ kind: 'hit', judgement: 'perfect', combo: 1, mult: 1 })
     expect(r.life).toBe(LIFE.max - LIFE.empty + LIFE.perfect)
     expect(r.press(1, 4 - (WINDOW.perfect + WINDOW.good) / 2)).toMatchObject({ kind: 'hit', judgement: 'good', combo: 2, points: POINTS_R.good })
-    expect(r.advance(5 + WINDOW.late / 2)).toEqual([])
-    expect(r.advance(5 + WINDOW.late + 0.01)).toEqual([{ kind: 'miss', note: 3, lane: 2 }])
+    expect(r.advance(5 + WINDOW.gone - 0.01)).toEqual([])
+    expect(r.advance(5 + WINDOW.gone + 0.01)).toEqual([{ kind: 'miss', note: 3, lane: 2 }])
     expect(r.combo).toBe(0)
     // Too early is a MISS too, and it uses the note up.
     expect(r.press(0, 6 - (WINDOW.good + WINDOW.late) / 2)).toEqual({ kind: 'miss', note: 4, lane: 0, early: true })
@@ -712,7 +712,7 @@ describe('요미의 리듬 게임', () => {
     r.press(0, 3)
     expect(r.combo).toBe(1)
     // The song goes past note 2 (lane 1, at 3.2): MISS, the combo broken, the life down.
-    expect(r.advance(3.2 + WINDOW.late + 0.05)).toEqual([{ kind: 'miss', note: 2, lane: 1 }])
+    expect(r.advance(3.2 + WINDOW.gone + 0.05)).toEqual([{ kind: 'miss', note: 2, lane: 1 }])
     const lifeAfterMiss = r.life
     expect([r.combo, r.missed]).toEqual([0, 1])
     // Its press arrives now, made 4 ms after the beat: PERFECT, and nothing of the miss remains.
@@ -725,7 +725,7 @@ describe('요미의 리듬 게임', () => {
 
   it('a note gone past is not taken back by a press that would not have hit it, nor is a miss a press made', () => {
     const r = new RhythmRound([note(1, 3, 0), note(2, 5, 1)])
-    r.advance(3 + WINDOW.late + 0.05)
+    r.advance(3 + WINDOW.gone + 0.05)
     // Made outside the GOOD window: the note stays missed, and that press is a stray.
     expect(r.press(0, 3 - WINDOW.good - 0.01)).toEqual({ kind: 'empty', lane: 0 })
     expect(r.missed).toBe(1)
@@ -761,11 +761,11 @@ describe('요미의 리듬 게임', () => {
     expect(clean.advance(DROP.from - LEAD_DROP - 0.01).some((e) => e.kind === 'dropStart')).toBe(false)
     expect(clean.advance(DROP.from - LEAD_DROP)).toContainEqual({ kind: 'dropStart' })
     for (const n of clean.notes.filter((x) => x.time < DROP.to && !x.hit)) clean.press(n.lane, n.time)
-    expect(clean.advance(DROP.to + WINDOW.late)).toContainEqual({ kind: 'dropEnd', bonus: DROP.bonus * 2, clean: true })
+    expect(clean.advance(DROP.to + WINDOW.gone)).toContainEqual({ kind: 'dropEnd', bonus: DROP.bonus * 2, clean: true })
     const rough = new RhythmRound(notes.map((n) => ({ ...n })))
     const skip = rough.notes.find((x) => x.drop)!
     for (const n of rough.notes.filter((x) => x.time < DROP.to && x !== skip)) rough.press(n.lane, n.time)
-    expect(rough.advance(DROP.to + WINDOW.late)).toContainEqual({ kind: 'dropEnd', bonus: DROP.bonus, clean: false })
+    expect(rough.advance(DROP.to + WINDOW.gone)).toContainEqual({ kind: 'dropEnd', bonus: DROP.bonus, clean: false })
   })
 
   it('a perfect round is the most there is, and is three stars', () => {
