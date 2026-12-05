@@ -30,8 +30,15 @@
 export interface SongReading {
   /** `currentTime`, in seconds. */
   readonly time: number
-  /** Playing with data ahead of it: not paused, not seeking, not ended, `readyState` ≥ 3. */
+  /** Playing, as far as the element says: not paused, not seeking, not ended. */
   readonly flowing: boolean
+  /**
+   * Data ahead of it (`readyState` ≥ 3); absent is taken as yes. Only a hint: a song that is not
+   * ready and has not moved is held at once (Chromium and Safari drop it the moment they run dry),
+   * but one whose time moves is followed whatever it says (Linux WebKit's GStreamer reports less
+   * than 3 while it plays, measured on CI 12-05).
+   */
+  readonly ready?: boolean
 }
 
 export const SYNC = {
@@ -213,7 +220,8 @@ export class SongClock {
       if (!Number.isNaN(this.#lastTime) || (this.#from && r.time > this.#from.t + 0.002)) this.#heard = true
       this.#lastTime = r.time
       this.#lastChange = now
-    } else if (now - this.#lastChange > SYNC.stuck) {
+    } else if (r.ready === false || now - this.#lastChange > SYNC.stuck) {
+      // Not moving: out of data (at once), or said to be playing and stuck.
       return false
     }
     // Only once it has been seen to move: a song asked to play reports flowing a moment before it does.

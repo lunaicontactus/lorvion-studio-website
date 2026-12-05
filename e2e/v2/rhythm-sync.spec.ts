@@ -25,7 +25,8 @@ import type { Page } from '@playwright/test'
 declare global {
   interface Window {
     __m: { els: Set<HTMLMediaElement>; errors: string[] }
-    __sync?: { frames: { now: number; cur: number; t: number; tAt: number; on: boolean; flowing: boolean; state: string; clock: string }[]; fps: number[]; stop: boolean }
+    __sync?: { frames: { now: number; cur: number; t: number; tAt: number; on: boolean; flowing: boolean; state: string; clock: string; rs: number }[]; fps: number[]; stop: boolean; count: number; busy: number }
+    __pc?: number
     __judged?: { kind: string; press: string; t: number }[]
   }
 }
@@ -125,26 +126,36 @@ async function begin(page: Page): Promise<void> {
 async function throttle(page: Page, fps: number): Promise<void> {
   await page.evaluate((fps) => {
     const w = window
-    w.__sync = { frames: [], fps: [], stop: false }
+    w.__sync = { frames: [], fps: [], stop: false, count: 0, busy: 0 }
     const s = w.__sync
     let last = performance.now()
     let second = last
     let n = 0
+    let prev = Number.NaN
     const frame = (): void => {
       if (s.stop) return
       const now = performance.now()
       const root = document.querySelector<HTMLElement>('[data-audio]')
       const el = [...w.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused)
       if (root && el) {
+        // Playing: with data ahead, or — an engine that says it has none while it plays (Linux
+        // WebKit) — its time seen to move since the last frame.
+        const moved = !Number.isNaN(prev) && el.currentTime !== prev
+        prev = el.currentTime
         s.frames.push({
           now, cur: el.currentTime, t: Number(root.dataset['t']), tAt: Number(root.dataset['tAt'] ?? now),
-          on: root.dataset['audio'] === 'on', flowing: !el.paused && !el.seeking && el.readyState >= 3, clock: root.dataset['clock'] ?? '',
-          state: document.querySelector('.game-layer')?.getAttribute('data-state') ?? '',
+          on: root.dataset['audio'] === 'on', flowing: !el.paused && !el.seeking && !el.ended && (el.readyState >= 3 || moved), clock: root.dataset['clock'] ?? '',
+          state: document.querySelector('.game-layer')?.getAttribute('data-state') ?? '', rs: el.readyState,
         })
       }
       n++
       if (now - second >= 1000) { s.fps.push(n); n = 0; second = now }
-      if (fps < 60) { const until = last + 1000 / fps - 0.5; while (performance.now() < until) { /* the frame the page could not draw */ } }
+      s.count++
+      if (fps < 60) {
+        const until = last + 1000 / fps - 0.5
+        if (until - performance.now() > 1) s.busy++
+        while (performance.now() < until) { /* the frame the page could not draw */ }
+      }
       last = performance.now()
       requestAnimationFrame(frame)
     }
@@ -152,7 +163,21 @@ async function throttle(page: Page, fps: number): Promise<void> {
   }, fps)
 }
 
-interface Drift { n: number; median: number; p95: number; max: number; fps: number }
+interface Drift { n: number; median: number; p95: number; max: number; fps: number; busy: number }
+
+/**
+ * The rate a stretch was measured at: the one asked for — or, on a machine that cannot draw that
+ * many at all (the throttle never had to hold a frame back; CI's Linux WebKit draws ~7 a second),
+ * what it did draw, which is slower still. Said so in the report; the bars on sync are the same.
+ */
+function reached(d: Drift, fps: number): number {
+  const limited = fps >= 60 ? d.fps < Math.floor(fps * 0.8) : d.busy < 0.2 && d.fps < Math.floor(fps * 0.8)
+  if (!limited) return fps
+  const note = `asked for ${fps} frames a second, this machine drew at most ${d.fps}: measured at ${d.fps}`
+  test.info().annotations.push({ type: 'slower machine', description: note })
+  console.log(`(${test.info().project.name}: ${note})`)
+  return d.fps
+}
 
 /**
  * How far the game's clock was from the song, frame by frame, while both were running. The song's
@@ -162,34 +187,37 @@ interface Drift { n: number; median: number; p95: number; max: number; fps: numb
  * (12-05), which the game follows (test/rhythm-clock.test.ts) but one zero for the whole run cannot.
  */
 async function drift(page: Page, from?: number, stop = true): Promise<Drift> {
-  const s = await page.evaluate((stop) => { const x = window.__sync!; if (stop) x.stop = true; return { frames: x.frames, fps: x.fps } }, stop)
+  const s = await page.evaluate((stop) => { const x = window.__sync!; if (stop) x.stop = true; return { frames: x.frames, fps: x.fps, busy: x.count ? x.busy / x.count : 0 } }, stop)
   const sounding = s.frames.find((x) => x.on && x.flowing && x.cur > 0)?.now ?? 0
   const start = (from ?? sounding) + 2000
   const f = s.frames.filter((x) => x.now >= start && x.state === 'PLAYING' && x.on && x.flowing && Number.isFinite(x.t))
   const zero = Math.min(...f.map((x) => x.now - x.cur * 1000))
   const d = f.map((x) => Math.abs(x.t - (x.tAt - zero) / 1000)).sort((a, b) => a - b)
   const fps = [...s.fps].sort((a, b) => a - b)
-  return { n: d.length, median: d[d.length >> 1] ?? NaN, p95: d[Math.floor(d.length * 0.95)] ?? NaN, max: d.at(-1) ?? NaN, fps: fps[fps.length >> 1] ?? NaN }
+  return { n: d.length, median: d[d.length >> 1] ?? NaN, p95: d[Math.floor(d.length * 0.95)] ?? NaN, max: d.at(-1) ?? NaN, fps: fps[fps.length >> 1] ?? NaN, busy: s.busy }
 }
 
 const show = (label: string, x: Drift): string =>
   `${label}: ${x.fps} fps, ${x.n} frames, off the song by median ${(x.median * 1000).toFixed(1)} ms, p95 ${(x.p95 * 1000).toFixed(1)} ms, max ${(x.max * 1000).toFixed(1)} ms`
 
 /** The song's clock, for the player: its true zero, refreshed as it plays. */
-interface Ear { zero: number; origin: number }
+interface Ear { zero: number; origin: number; cur: number }
 
 async function hear(page: Page, ear: Ear | null): Promise<Ear | null> {
   const r = await page.evaluate(() => {
     const el = [...window.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused)
-    if (!el || el.seeking || el.readyState < 3) return null
-    return { origin: performance.timeOrigin, z: performance.now() - el.currentTime * 1000 }
+    if (!el || el.seeking || el.ended) return null
+    return { origin: performance.timeOrigin, z: performance.now() - el.currentTime * 1000, cur: el.currentTime, ready: el.readyState >= 3 }
   })
+  // No data ahead and not moving since the last look: stopped (an engine that plays saying it has no
+  // data — Linux WebKit — is heard by its time moving).
+  if (r && !r.ready && ear && r.cur === ear.cur) return null
   // Nothing to hear (stopped, stalled, moving): forget where it was. A press timed to the song from
   // before it stopped is no press a listener would make once it plays again.
   if (!r) return null
   // A jump of more than 40 ms is the song being moved (a seek, a stall): start again from it.
-  if (!ear || Math.abs(r.z - ear.zero) > 40) return { zero: r.z, origin: r.origin }
-  return { zero: Math.min(ear.zero, r.z), origin: r.origin }
+  if (!ear || Math.abs(r.z - ear.zero) > 40) return { zero: r.z, origin: r.origin, cur: r.cur }
+  return { zero: Math.min(ear.zero, r.z), origin: r.origin, cur: r.cur }
 }
 
 const KEY = [
@@ -221,8 +249,8 @@ async function watchGame(page: Page, ear: Ear | null): Promise<Ear | null> {
   })
   // The clock is held: forget where it ran from (it starts again from wherever it is let go).
   if (!r) return null
-  if (!ear || Math.abs(r.z - ear.zero) > 40) return { zero: r.z, origin: r.origin }
-  return { zero: Math.min(ear.zero, r.z), origin: r.origin }
+  if (!ear || Math.abs(r.z - ear.zero) > 40) return { zero: r.z, origin: r.origin, cur: 0 }
+  return { zero: Math.min(ear.zero, r.z), origin: r.origin, cur: 0 }
 }
 
 async function play(page: Page, until: number, late: () => number, opts: PlayOptions = {}): Promise<Played> {
@@ -253,7 +281,13 @@ async function play(page: Page, until: number, late: () => number, opts: PlayOpt
       // Something to press to: the song playing, or — to the game's own clock — a clock that is running.
       flowing: game
         ? /^(song|wall|lost)$/.test(document.querySelector<HTMLElement>('[data-audio]')?.dataset['clock'] ?? '')
-        : [...window.__m.els].some((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused && !e.seeking && e.readyState >= 3),
+        : ((): boolean => {
+          const e = [...window.__m.els].find((x) => /desk_morning/.test(x.currentSrc || x.src) && !x.paused)
+          if (!e || e.seeking || e.ended) return false
+          const moved = window.__pc !== undefined && e.currentTime !== window.__pc
+          window.__pc = e.currentTime
+          return e.readyState >= 3 || moved
+        })(),
       state: document.querySelector('.game-layer')?.getAttribute('data-state') ?? '',
       t: Number(document.querySelector<HTMLElement>('[data-audio]')?.dataset['t'] ?? 0),
       notes: [...document.querySelectorAll<HTMLElement>('.rhythm__note:not(.is-missed)')]
@@ -354,10 +388,16 @@ test.describe('the song is the clock', () => {
       // The song is a second in, the countdown long gone: twenty seconds of the round.
       await page.waitForTimeout(20_000)
       const d = await drift(page)
-      console.log(show(`sync ${test.info().project.name}`, d))
-      expect(d.n, 'frames measured with the song playing').toBeGreaterThan(fps * 9)
+      const mix = await page.evaluate(() => {
+        const c: Record<string, number> = {}
+        for (const f of window.__sync!.frames) { const k = `rs${f.rs}/${f.clock}`; c[k] = (c[k] ?? 0) + 1 }
+        return Object.entries(c).map(([k, v]) => `${k}×${v}`).join(' ')
+      })
+      console.log(show(`sync ${test.info().project.name}`, d) + ` (frames by readyState/clock: ${mix})`)
+      const at = reached(d, fps)
+      expect(d.n, 'frames measured with the song playing').toBeGreaterThan(at * 9)
       expect(d.fps, 'the page really ran at this rate').toBeLessThanOrEqual(fps + 2)
-      expect(d.fps, 'the page really ran at this rate').toBeGreaterThanOrEqual(Math.floor(fps * 0.8))
+      expect(d.fps, 'the page really ran at this rate').toBeGreaterThanOrEqual(Math.floor(at * 0.8))
       // Half a PERFECT window off at worst, a few milliseconds as a rule.
       expect(d.median).toBeLessThan(0.012)
       expect(d.max).toBeLessThan(PERFECT / 2)
@@ -415,7 +455,7 @@ test('pause, resume and a restart: each comes back on the song', async ({ page }
   const resumedAt = await page.evaluate((at) => window.__sync!.frames.find((f) => f.now > at && f.state === 'PLAYING')!.now, paused.now)
   const afterResume = await drift(page, resumedAt, false)
   console.log(show(`resume ${test.info().project.name}`, afterResume))
-  expect(afterResume.n).toBeGreaterThan(50)
+  expect(afterResume.n).toBeGreaterThan(reached(afterResume, 20) * 2.5)
   expect(afterResume.median).toBeLessThan(0.012)
   expect(afterResume.max).toBeLessThan(PERFECT / 2)
   // From where it stopped, not from where the wall clock got to.
@@ -432,7 +472,7 @@ test('pause, resume and a restart: each comes back on the song', async ({ page }
   expect(restarted.t, 'a restart is the song from the top').toBeLessThan(7)
   const afterRestart = await drift(page, restartedAt)
   console.log(show(`restart ${test.info().project.name}`, afterRestart))
-  expect(afterRestart.n).toBeGreaterThan(50)
+  expect(afterRestart.n).toBeGreaterThan(reached(afterRestart, 20) * 2.5)
   expect(afterRestart.median).toBeLessThan(0.012)
   expect(afterRestart.max).toBeLessThan(PERFECT / 2)
   // Exactly one song sounding.

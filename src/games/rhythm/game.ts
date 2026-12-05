@@ -193,7 +193,7 @@ class RhythmGame implements GameInstance {
   #reading(): SongReading | null {
     const el = this.#el
     if (!el || !this.#playing) return null
-    return { time: el.currentTime, flowing: !el.paused && !el.seeking && !el.ended && el.readyState >= 3 }
+    return { time: el.currentTime, flowing: !el.paused && !el.seeking && !el.ended, ready: el.readyState >= 3 }
   }
 
   #stopSong(): void {

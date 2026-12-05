@@ -49,10 +49,14 @@ class Song {
   }
 }
 
-/** A frame's reading, as a browser gives it: `stale` ms old (Chromium), flowing unless stalled or not yet started. */
+/**
+ * A frame's reading, as a browser gives it: `stale` ms old (Chromium). The element says it plays
+ * throughout (asked to, never paused); before it starts and while it is stalled it has no data
+ * ahead (`readyState` < 3).
+ */
 function reading(song: Song, p: number, stale: number): SongReading {
   const q = p - stale
-  return { time: song.at(q), flowing: song.started(q) && !song.stalled(q) }
+  return { time: song.at(q), flowing: true, ready: song.started(q) && !song.stalled(q) }
 }
 
 /** A deterministic random for the frame jitter and the stale readings. */
@@ -257,6 +261,30 @@ describe('buffering, stopping and starting again', () => {
     }
     expect(clock.mode).toBe('song')
     expect(clock.waiting).toBe(false)
+  })
+
+  it('an engine that says it has no data ahead while the song plays (Linux WebKit): followed by its moving time, never held', () => {
+    for (const fps of [7, 15, 30, 60]) {
+      const clock = new SongClock()
+      clock.follow(0, 0)
+      const step = 1000 / fps
+      let worst = 0
+      let held = 0
+      let last = -1
+      for (let p = 0; p < 20_000; p += step) {
+        const truth = Math.max(0, p - 300) / 1000
+        clock.read({ time: truth, flowing: true, ready: false }, p)
+        const t = clock.now(p)
+        if (p > 1000) {
+          worst = Math.max(worst, Math.abs(ms(t - truth)))
+          if (t <= last) held++
+        }
+        last = t
+      }
+      expect(clock.mode).toBe('song')
+      expect(held, `${fps} fps: frames held`).toBe(0)
+      expect(worst, `${fps} fps: ms off the song`).toBeLessThan(1)
+    }
   })
 
   it('pause and resume: still while paused, then on the song again from exactly where it stopped', () => {
