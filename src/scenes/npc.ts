@@ -30,7 +30,7 @@ import { log } from '@/systems/log'
 import { navFor, objectPoints, pointNamed, type NavGraph, type SitPoint, type Waypoint } from '@/data/navigation'
 import { behaviourFor } from '@/data/behaviour'
 import { routinesFor, type RoutineStep } from '@/data/routines'
-import { chooseRoutine, detour, insideObstacle, resolveStep, tendencyFor, type Origin } from '@/systems/routine'
+import { chooseRoutine, detour, insideObstacle, resolveStep, tendencyFor, walkPatience, type Origin } from '@/systems/routine'
 import { clock } from '@/systems/clock'
 import { VISITOR_MOODS, chatterFor } from '@/data/chatter'
 import { bubbleMs, type DialogueDirector } from '@/systems/dialogue'
@@ -1384,21 +1384,20 @@ export function mountNpc(
         // Two of them wanting the same gap is not worth modelling as a
         // negotiation. Give up on the errand and find another; from outside
         // that is indistinguishable from changing your mind. Progress is
-        // getting nearer the target by a real amount, not moving at all.
-        if (distance < nearest - 6) {
-          nearest = distance
-          stuck = 0
-        } else {
-          stuck += dt
-          if (stuck > STUCK_MS) {
-            unbook()
-            target = null
-            sitAt = null
-            stayAfterAll()
-            crowd?.endWalk(id)
-            go('IDLE', 600 + rng() * 1400)
-            return
-          }
+        // getting nearer the target at a real rate, not moving at all — nor
+        // creeping a few units a second behind somebody who will not move
+        // (walkPatience, src/systems/routine.ts).
+        const patience = walkPatience({ stuck, nearest }, distance, dt, pace)
+        stuck = patience.stuck
+        nearest = patience.nearest
+        if (stuck > STUCK_MS) {
+          unbook()
+          target = null
+          sitAt = null
+          stayAfterAll()
+          crowd?.endWalk(id)
+          go('IDLE', 600 + rng() * 1400)
+          return
         }
         if (crowd && !exiting && !entering) {
           // Somebody coming the other way on the same stretch: the two keep
