@@ -209,6 +209,9 @@ export function mountWorld(): () => void {
       const track = GAME_MUSIC[gameId]
       playground?.setPaused(open || !outside)
       garage?.setPaused(open || outside || inArchive)
+      // The game covers the screen: the crew behind it are not drawn while it is up (they go on
+      // living, and are drawn where they have got to when it closes).
+      garage?.setCovered(open)
       document.body.classList.toggle('is-playing', open)
       if (open) {
         starredBefore = new Set(SECRET_GAMES.filter((id) => (allProgress(SECRET_GAMES)[id]?.stars ?? 0) >= 1))

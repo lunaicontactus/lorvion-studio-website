@@ -262,6 +262,12 @@ export interface GarageHandle {
   readonly npc: NpcHandle | null
   /** Stop reacting while a panel is open, so the room does not slide behind it. */
   setPaused(v: boolean): void
+  /**
+   * A game covers the whole screen: nobody in the room is in shot. The crew go on living (they
+   * think, walk and keep their places, as when the camera is elsewhere); only their drawing waits,
+   * and catches up in one write when the room is uncovered.
+   */
+  setCovered(v: boolean): void
   /** Fast travel: put an object in the middle of the view. */
   focusObject(id: string): void
   /** Put the camera back where the visitor had left it. */
@@ -1291,7 +1297,14 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
    * when the camera came back, and it would be somewhere it had never been.
    */
   const OFFSCREEN_MARGIN = 280
+  // 12-06: a game over the room (it covers the screen) left the crew drawn behind it every frame —
+  // measured on the iPhone, a fifth of each frame's work, for nothing anybody could see.
+  let covered = false
   const cull = (): void => {
+    if (covered) {
+      for (const one of crew) one.setOnscreen(false)
+      return
+    }
     if (crew.length === 0 || viewW === 0) return
     const x0 = camera.viewX - OFFSCREEN_MARGIN
     const x1 = camera.viewX + viewW + OFFSCREEN_MARGIN
@@ -1536,6 +1549,10 @@ export function mountGarage(root: ParentNode = document, opts: GarageOptions = {
       dialogue?.setPaused(v)
       if (v) keys.clear()
       scene.classList.toggle('is-paused', v)
+    },
+    setCovered(v: boolean): void {
+      covered = v
+      cull()
     },
     focusObject(id: string): void {
       const obj = world.objects.find((o) => o.id === id)

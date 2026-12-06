@@ -130,6 +130,16 @@ class RhythmGame implements GameInstance {
     // The sound switch (the game's own 🔊, or the nav's) reaches the song too (11-30): its player is
     // the round's, not the site's, so the site's switch alone left it playing. Off: the song stops and
     // the round goes on in real time. On: the song again, from where the round is.
+    // The lanes' height, for the notes' transform (12-06: a note moved by `top` re-laid out and
+    // repainted the lane every frame; by transform it is only moved). Same place on screen as before.
+    this.#laneH = this.#lanes[0]?.clientHeight ?? 0
+    if (typeof ResizeObserver !== 'undefined' && this.#lanes[0]) {
+      this.#sized = new ResizeObserver(() => {
+        this.#laneH = this.#lanes[0]?.clientHeight ?? 0
+        this.#draw()
+      })
+      this.#sized.observe(this.#lanes[0])
+    }
     this.#offSound = sound.subscribe(() => {
       this.#paintSound()
       if (!this.#running || this.#ended) {
@@ -147,6 +157,8 @@ class RhythmGame implements GameInstance {
   }
 
   #offSound: () => void
+  #laneH = 0
+  #sized: ResizeObserver | null = null
 
   #paintSound(): void {
     const on = audio.enabled
@@ -237,6 +249,7 @@ class RhythmGame implements GameInstance {
 
   destroy(): void {
     this.#running = false
+    this.#sized?.disconnect()
     this.#offSound()
     this.#stopSong()
     this.#el = null
@@ -402,9 +415,10 @@ class RhythmGame implements GameInstance {
         this.#lanes[n.lane]?.append(el)
         this.#notes.set(n.id, el)
       }
-      // 0 at the top, LINE at the line, a little past it after.
+      // 0 at the top, LINE at the line, a little past it after: as a share of the lane's height,
+      // moved by transform (the note stays at top 0; its CSS `translate` still centres it).
       const y = (1 - (n.time - t) / n.lead) * LINE
-      el.style.top = `${(y * 100).toFixed(2)}%`
+      el.style.transform = `translate3d(0, ${(y * this.#laneH).toFixed(1)}px, 0)`
     }
     for (const [id, el] of this.#notes) {
       if (seen.has(id)) continue

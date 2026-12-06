@@ -268,7 +268,7 @@
   color:var(--c);opacity:.35;box-shadow:inset 0 0 0 3px currentColor}
 .rhythm__target svg{width:60%;height:60%}
 .rhythm__note{position:absolute;left:50%;width:46px;height:46px;translate:-50% -50%;display:grid;place-items:center;border-radius:50%;
-  background:#fffdf8;color:var(--c);box-shadow:0 0 0 3px var(--c),0 4px 0 2px rgba(75,58,63,.12);will-change:top}
+  background:#fffdf8;color:var(--c);box-shadow:0 0 0 3px var(--c),0 4px 0 2px rgba(75,58,63,.12);top:0;will-change:transform}
 .rhythm__note svg{width:62%;height:62%}
 .rhythm__note.is-missed{opacity:.3;filter:grayscale(1)}
 .rhythm__lane.is-perfect{animation:laneHit .3s ease-out}
