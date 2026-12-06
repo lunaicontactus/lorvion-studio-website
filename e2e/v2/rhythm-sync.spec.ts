@@ -258,13 +258,18 @@ const show = (label: string, x: Drift): string =>
   `${label}: ${x.fps} fps, ${x.n} frames, off the song by median ${(x.median * 1000).toFixed(1)} ms, p95 ${(x.p95 * 1000).toFixed(1)} ms, max ${(x.max * 1000).toFixed(1)} ms`
 
 /** The song's clock, for the player: its true zero, refreshed as it plays. */
-interface Ear { zero: number; origin: number; cur: number }
+/**
+ * Where the song began (`zero`, page ms), as the player hears it. `last` is the latest reading and
+ * `sure` the sure readings of the last second (when, where it began) — see `hear`.
+ */
+interface Ear { zero: number; origin: number; cur: number; last?: number; sure?: [number, number][] }
 
 async function hear(page: Page, ear: Ear | null): Promise<Ear | null> {
   const r = await page.evaluate(() => {
     const el = [...window.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused)
     if (!el || el.ended) return null
-    return { origin: window.__epoch!(), z: performance.now() - el.currentTime * 1000, cur: el.currentTime, ready: el.readyState >= 3 && !el.seeking }
+    const now = performance.now()
+    return { origin: window.__epoch!(), now, z: now - el.currentTime * 1000, cur: el.currentTime, ready: el.readyState >= 3 && !el.seeking }
   })
   // Not settled and not moving since the last look: stopped, or being moved (an engine that plays
   // saying otherwise — Linux WebKit — is heard by its time moving).
@@ -273,8 +278,18 @@ async function hear(page: Page, ear: Ear | null): Promise<Ear | null> {
   // before it stopped is no press a listener would make once it plays again.
   if (!r) return null
   // A jump of more than 40 ms is the song being moved (a seek, a stall): start again from it.
-  if (!ear || Math.abs(r.z - ear.zero) > 40) return { zero: r.z, origin: r.origin, cur: r.cur }
-  return { zero: Math.min(ear.zero, r.z), origin: r.origin, cur: r.cur }
+  if (!ear || Math.abs(r.z - ear.zero) > 40) return { zero: r.z, origin: r.origin, cur: r.cur, last: r.z, sure: [] }
+  // A sure reading: the song ran in real time since the last look (both readings put its start
+  // within 3 ms of each other). A song held still — macOS WebKit holds a starting song ~300 ms — reads
+  // as having started later and later at every look. The ear used to keep the lowest reading ever,
+  // and from such a hold it could keep a point up to 40 ms short of where the song then played
+  // steadily: 12-05/06, every press judged 7–31 ms early by a round within 1 ms of the song (local
+  // runs: the song steady to ±1 ms over 1,400 frames, the round on it, the ear 8–25 ms short).
+  // Where it began: the earliest sure reading of the last second; until there is one, the latest.
+  const kept = (ear.sure ?? []).filter(([at]) => r.now - at <= 1000)
+  const sure = ear.last !== undefined && Math.abs(r.z - ear.last) <= 3 ? [...kept, [r.now, r.z] as [number, number]] : kept
+  const zero = sure.length ? Math.min(...sure.map(([, z]) => z)) : (ear.sure?.length ? ear.zero : r.z)
+  return { zero, origin: r.origin, cur: r.cur, last: r.z, sure }
 }
 
 const KEY = [
@@ -565,9 +580,11 @@ test('pause, resume and a restart: each comes back on the song', async ({ page }
   expect(afterResume.max).toBeLessThan(PERFECT / 2)
   // From where it stopped, not from where the wall clock got to (2 s on): within two frames of it —
   // 0.1 s at 20 a second; at the rate drawn on a machine that draws fewer (owner's choice, 12-05),
-  // where the song has played on that long before the first frame comes.
+  // where the song has played on that long before the first frame comes. Two frames exactly counts
+  // (owner's choice, 12-06: ≤ two frames + 1 µs — the iPhone once came back 0.10000000000000053 s on,
+  // two 50 ms frames to the last bit of floating point). The game's judgement windows are untouched.
   const first = await page.evaluate((at) => window.__sync!.frames.find((f) => f.now >= at)!.t, resumedAt)
-  expect(Math.abs(first - paused.t), 'resumed where it was paused, not where the wall clock got to').toBeLessThan(2 / reached(afterResume, 20))
+  expect(Math.abs(first - paused.t), 'resumed where it was paused, not where the wall clock got to').toBeLessThanOrEqual(2 / reached(afterResume, 20) + 1e-6)
 
   await page.keyboard.press('Escape')
   await expect(layer(page)).toHaveAttribute('data-state', 'PAUSED')
@@ -742,13 +759,43 @@ test.describe('a finger on the pads (phones)', () => {
         window.__judged!.push({ kind: judge.dataset['kind'] ?? '', press: root?.dataset['press'] ?? '', t: Number(root?.dataset['t'] ?? 0) })
       }).observe(judge, { attributes: true, attributeFilter: ['data-kind'] })
     })
+    // Evidence (12-06), prints only: where a tap's time goes between the runner and the game.
+    // In the page — a 10 ms heartbeat (a gap is the page's main thread held up that long), how long
+    // each frame's work takes, and every touchstart/pointerdown with the browser's stamp and when the
+    // page ran it. In the runner — its own event-loop lag, and when each page.evaluate poll was in flight.
+    await page.evaluate(() => {
+      const w = window as unknown as { __diag: { hb: [number, number][]; raf: [number, number][]; touch: { type: string; s: number; g: number }[] } }
+      const d = (w.__diag = { hb: [], raf: [], touch: [] })
+      let last = performance.now()
+      const beat = (): void => { const now = performance.now(); if (now - last > 25) d.hb.push([last, now - last]); last = now; setTimeout(beat, 10) }
+      setTimeout(beat, 10)
+      const raf = window.requestAnimationFrame.bind(window)
+      window.requestAnimationFrame = (cb) => raf((ts) => { const a = performance.now(); cb(ts); const dur = performance.now() - a; if (dur > 8) d.raf.push([a, dur]) })
+      for (const k of ['touchstart', 'pointerdown'] as const) addEventListener(k, (e) => { d.touch.push({ type: k, s: e.timeStamp, g: performance.now() }) }, true)
+      // Every frame: where the song began by its own position now (now − currentTime), and by the
+      // round's clock (tAt − t), to set beside the player's ear.
+      const z = ((w as unknown as { __z: [number, number, number][] }).__z = [])
+      const look = (): void => {
+        const el = [...window.__m.els].find((e) => /desk_morning/.test(e.currentSrc || e.src) && !e.paused)
+        const root = document.querySelector<HTMLElement>('[data-audio]')
+        const now = performance.now()
+        if (el && root?.dataset['clock'] === 'song') z.push([now, now - el.currentTime * 1000, Number(root.dataset['tAt']) - Number(root.dataset['t']) * 1000])
+        raf(look)
+      }
+      raf(look)
+    })
+    const nodeLag: [number, number][] = []
+    let lastTick = Date.now()
+    const lagTimer = setInterval(() => { const n = Date.now(); if (n - lastTick > 25) nodeLag.push([lastTick, n - lastTick]); lastTick = n }, 10)
+    const polls: [number, number][] = []
     const pads = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.rhythm__pad')].map((b) => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }))
     const planned = new Set<string>()
     let ear: Ear | null = null
     let tapped = 0
     // When each tap was really sent (this runner's timers can run late) — evidence, printed below.
-    const sends: { id: string; time: number; stamp: number; late: number }[] = []
+    const sends: { id: string; time: number; stamp: number; late: number; at: number; fired: number; acked: number; origin: number }[] = []
     for (;;) {
+      const p0 = Date.now()
       ear = await hear(page, ear)
       const s = await page.evaluate(() => ({
         state: document.querySelector('.game-layer')?.getAttribute('data-state') ?? '',
@@ -756,6 +803,7 @@ test.describe('a finger on the pads (phones)', () => {
         notes: [...document.querySelectorAll<HTMLElement>('.rhythm__note:not(.is-missed)')]
           .map((n) => ({ id: n.dataset['note']!, time: Number(n.dataset['time']), lane: Number(n.closest<HTMLElement>('[data-lane]')!.dataset['lane']), chord: n.classList.contains('is-chord') })),
       }))
+      polls.push([p0, Date.now()])
       if (s.state !== 'PLAYING' || s.t >= 24) break
       if (ear) {
         for (const n of s.notes) {
@@ -765,14 +813,56 @@ test.describe('a finger on the pads (phones)', () => {
           if (at - Date.now() > 250) continue
           planned.add(n.id)
           const stamp = ear.zero + n.time * 1000
-          setTimeout(() => { tapped++; sends.push({ id: n.id, time: n.time, stamp, late: Date.now() - at }); void page.touchscreen.tap(pads[n.lane]!.x, pads[n.lane]!.y).catch(() => undefined) }, Math.max(0, at - Date.now()))
+          const origin = ear.origin
+          setTimeout(() => {
+            tapped++
+            const rec = { id: n.id, time: n.time, stamp, late: Date.now() - at, at, fired: Date.now(), acked: Number.NaN, origin }
+            sends.push(rec)
+            void page.touchscreen.tap(pads[n.lane]!.x, pads[n.lane]!.y).then(() => { rec.acked = Date.now() }).catch(() => undefined)
+          }, Math.max(0, at - Date.now()))
         }
       }
       await page.waitForTimeout(40)
     }
     await page.waitForTimeout(400)
+    clearInterval(lagTimer)
     if ((await layer(page).getAttribute('data-state')) === 'PLAYING') await page.keyboard.press('Escape')
     const j = await judged(page, 24)
+    {
+      // Each tap, in ms from its beat: the runner fired it (+fired), the protocol answered (+ack), the
+      // browser stamped touchstart (+stamp) and the page ran it (+got); the game's judgement; and,
+      // between the firing and the stamp, the longest hold-up of the page's main thread (heartbeat),
+      // the longest frame's work, the runner's longest event-loop lag, and whether a poll was in flight.
+      const d = await page.evaluate(() => (window as unknown as { __diag: { hb: [number, number][]; raf: [number, number][]; touch: { type: string; s: number; g: number }[] } }).__diag)
+      const os = await import('node:os')
+      const fps = await page.evaluate(() => window.__sync?.frames.length ?? 0)
+      const cause = { onTime: 0, pageBusy: 0, beforePage: 0, never: 0 }
+      const lines = [...sends].sort((a, b) => a.stamp - b.stamp).map((x) => {
+        const firedP = x.fired - x.origin // the firing, on the page's clock
+        const ts = d.touch.find((e) => e.type === 'touchstart' && e.s >= firedP - 5 && e.s < firedP + 1000)
+        const pd = d.touch.find((e) => e.type === 'pointerdown' && e.s >= firedP - 5 && e.s < firedP + 1000)
+        const upto = ts ? ts.s : firedP + 300
+        const over = (a: number, len: number): boolean => a < upto && a + len > firedP
+        const hb = Math.max(0, ...d.hb.filter(([a, len]) => over(a, len)).map(([, len]) => len))
+        const raf = Math.max(0, ...d.raf.filter(([a, len]) => over(a, len)).map(([, len]) => len))
+        const lag = Math.max(0, ...nodeLag.filter(([a, len]) => a < x.fired + 300 && a + len > x.fired - 50).map(([, len]) => len))
+        const inPoll = polls.some(([a, b]) => a <= x.fired && b >= x.fired)
+        const by = ts ? ts.s - firedP : Number.POSITIVE_INFINITY
+        const kind = !ts ? 'never' : by <= 30 ? 'onTime' : hb >= by - 15 ? 'pageBusy' : 'beforePage'
+        cause[kind as keyof typeof cause]++
+        const off = j.byNote.get(x.id)
+        return `n${x.id} fired +${(x.fired - x.at).toFixed(0)} ack +${Number.isFinite(x.acked) ? (x.acked - x.at).toFixed(0) : '-'} stamp +${ts ? (ts.s - x.stamp).toFixed(0) : '-'} (pointer +${pd ? (pd.s - x.stamp).toFixed(0) : '-'}) got +${ts ? (ts.g - x.stamp).toFixed(0) : '-'} judged ${off?.toFixed(1) ?? 'never'} | page held ${hb.toFixed(0)} frame ${raf.toFixed(0)} runner lag ${lag.toFixed(0)} poll ${inPoll ? 'yes' : 'no'} → ${kind}`
+      })
+      // Where the song began, page ms: by the song's own position (each frame), by the round's clock,
+      // and by the player's ear (stamp − note, per tap).
+      const zs = await page.evaluate(() => (window as unknown as { __z: [number, number, number][] }).__z)
+      const q = (xs: number[], f: number): number => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(xs.length * f))] ?? Number.NaN
+      const song = zs.map((r) => r[1]); const round = zs.map((r) => r[2]); const ears = [...new Set(sends.map((x) => (x.stamp - x.time * 1000).toFixed(1)))]
+      const med = q(song, 0.5)
+      const levels = new Map<number, number>(); for (const v of song) { const k = Math.round(v - med); levels.set(k, (levels.get(k) ?? 0) + 1) }
+      console.log(`ZEROS ${test.info().project.name}: song min ${Math.min(...song).toFixed(1)} p5 ${q(song, 0.05).toFixed(1)} median ${med.toFixed(1)} p95 ${q(song, 0.95).toFixed(1)} (${song.length} frames; ms from median → frames ${[...levels].sort((a, b) => a[0] - b[0]).map(([k, n]) => `${k}:${n}`).join(' ')}) | round median ${q(round, 0.5).toFixed(1)} first ${round[0]?.toFixed(1)} last ${round.at(-1)?.toFixed(1)} | ear ${ears.join(', ')}`)
+      console.log(`TAP TIMES ${test.info().project.name} (cpus ${os.cpus().length}, load ${os.loadavg().map((v) => v.toFixed(1)).join('/')}, frames ${fps}; page held >25 ms ${d.hb.length}×, frames >8 ms ${d.raf.length}×, runner lag >25 ms ${nodeLag.length}×): ${JSON.stringify(cause)}\n  ${lines.join('\n  ')}`)
+    }
     const signed = j.offsets
     const abs = signed.map(Math.abs).sort((a, b) => a - b)
     console.log(`touch ${test.info().project.name}: tapped ${tapped}, PERFECT ${j.perfect}, GOOD ${j.good}, MISS ${j.miss}; offset median ${[...signed].sort((a, b) => a - b)[signed.length >> 1]?.toFixed(1)} ms, |offset| max ${abs.at(-1)?.toFixed(1)} ms`)
