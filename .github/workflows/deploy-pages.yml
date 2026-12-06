@@ -219,6 +219,12 @@ jobs:
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - if: steps.pw-cache.outputs.cache-hit == 'true' && runner.os == 'Linux'
         run: npx playwright install-deps ${{ matrix.browser }}
+      # 12-06: the macOS runner indexes the freshly installed files for Spotlight while the tests run
+      # (mds_stores ~38% of its 3 CPUs, measured): no search index is needed here. And say what draws.
+      - if: runner.os == 'macOS'
+        run: |
+          sudo mdutil -a -i off || true
+          system_profiler SPDisplaysDataType | grep -E "Chipset|Type|Metal|Vendor|Resolution" || true
       - run: npx playwright test -c playwright.v2.config.ts --project=${{ matrix.project }}
       - name: Keep what a failed 2.0 test saw (its last screen)
         if: failure()
