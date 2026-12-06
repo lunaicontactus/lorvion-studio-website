@@ -24,6 +24,7 @@ import './rhythm.css'
 import { flash, floatText, frameGame, warm } from '@/games/v2/ui'
 import type { GameHost, GameInstance } from '@/games/types'
 import type { GameInputEvent } from '@/games/input'
+import { setText } from '@/games/text'
 
 const KEYS = ['←', '↓', '→'] as const
 const BEAT = 60 / SONG.bpm
@@ -319,7 +320,7 @@ class RhythmGame implements GameInstance {
     this.#lifeFill.style.width = `${(life / LIFE.max) * 100}%`
     this.#life.setAttribute('aria-valuenow', String(life))
     this.#life.dataset['low'] = String(life <= 30)
-    this.#mult.textContent = `×${r.mult}`
+    setText(this.#mult, `×${r.mult}`)
     this.#mult.dataset['on'] = String(r.mult > 1)
     this.#mult.dataset['hot'] = String(r.mult >= 4)
     this.#host.root.dataset['life'] = String(life)
@@ -426,7 +427,7 @@ class RhythmGame implements GameInstance {
       this.#notes.delete(id)
     }
     const c = this.#round.combo
-    this.#combo.textContent = c >= 3 ? `${c} COMBO` : ''
+    setText(this.#combo, c >= 3 ? `${c} COMBO` : '')
     this.#combo.dataset['hot'] = String(c >= FEVER)
   }
 

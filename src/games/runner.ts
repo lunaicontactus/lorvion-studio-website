@@ -23,6 +23,7 @@ import { GameStateMachine, type GameState } from '@/games/state'
 import { bestFor, persistent, record } from '@/games/scores'
 import type { GameDef, GameInstance, GameResult } from '@/games/types'
 import { ARCADE } from '@/data/arcade'
+import { setText } from '@/games/text'
 
 export type RunnerState = GameState
 
@@ -440,8 +441,9 @@ export class GameRunner {
   }
 
   #hud(score: number, seconds: number): void {
-    if (this.#hudScore) this.#hudScore.textContent = String(score)
-    if (this.#hudTime) this.#hudTime.textContent = String(Math.max(0, Math.ceil(seconds)))
+    // Called every frame by a game that runs on frames: only a number that changed is written (./text.ts).
+    setText(this.#hudScore, String(score))
+    setText(this.#hudTime, String(Math.max(0, Math.ceil(seconds))))
   }
 
   #show(html: string): void {
