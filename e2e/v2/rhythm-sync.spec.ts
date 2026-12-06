@@ -764,13 +764,25 @@ test.describe('a finger on the pads (phones)', () => {
     // each frame's work takes, and every touchstart/pointerdown with the browser's stamp and when the
     // page ran it. In the runner — its own event-loop lag, and when each page.evaluate poll was in flight.
     await page.evaluate(() => {
-      const w = window as unknown as { __diag: { hb: [number, number][]; raf: [number, number][]; touch: { type: string; s: number; g: number }[] } }
-      const d = (w.__diag = { hb: [], raf: [], touch: [] })
+      const w = window as unknown as { __diag: { hb: [number, number][]; raf: [number, number][]; render: [number, number][]; frames: number; touch: { type: string; s: number; g: number }[] } }
+      const d = (w.__diag = { hb: [], raf: [], render: [], frames: 0, touch: [] })
       let last = performance.now()
       const beat = (): void => { const now = performance.now(); if (now - last > 25) d.hb.push([last, now - last]); last = now; setTimeout(beat, 10) }
       setTimeout(beat, 10)
+      // A frame's whole main-thread turn: from its first rAF callback to the first task after it —
+      // the callbacks, then the browser's own style, layout and paint of the page.
+      const ch = new MessageChannel()
+      let turn = Number.NaN
+      ch.port1.onmessage = () => { const dur = performance.now() - turn; if (dur > 16) d.render.push([turn, dur]); turn = Number.NaN }
+      let seen = -1
       const raf = window.requestAnimationFrame.bind(window)
-      window.requestAnimationFrame = (cb) => raf((ts) => { const a = performance.now(); cb(ts); const dur = performance.now() - a; if (dur > 8) d.raf.push([a, dur]) })
+      window.requestAnimationFrame = (cb) => raf((ts) => {
+        const a = performance.now()
+        if (ts !== seen) { seen = ts; d.frames++; turn = a; ch.port2.postMessage(0) }
+        cb(ts)
+        const dur = performance.now() - a
+        if (dur > 8) d.raf.push([a, dur])
+      })
       for (const k of ['touchstart', 'pointerdown'] as const) addEventListener(k, (e) => { d.touch.push({ type: k, s: e.timeStamp, g: performance.now() }) }, true)
       // Every frame: where the song began by its own position now (now − currentTime), and by the
       // round's clock (tAt − t), to set beside the player's ear.
@@ -788,6 +800,15 @@ test.describe('a finger on the pads (phones)', () => {
     let lastTick = Date.now()
     const lagTimer = setInterval(() => { const n = Date.now(); if (n - lastTick > 25) nodeLag.push([lastTick, n - lastTick]); lastTick = n }, 10)
     const polls: [number, number][] = []
+    // What the runner's CPUs are doing meanwhile: every 2 s, each process's share (names only).
+    const { execFile } = await import('node:child_process')
+    const cpu = new Map<string, number[]>()
+    const sampler = setInterval(() => execFile('ps', ['-A', '-o', 'pcpu=,comm='], (err, out) => {
+      if (err) return
+      const now = new Map<string, number>()
+      for (const line of out.split('\n')) { const m = /^\s*([\d.]+)\s+(.+)$/.exec(line); if (!m) continue; const name = m[2]!.split('/').pop()!.slice(0, 40); now.set(name, (now.get(name) ?? 0) + Number(m[1])) }
+      for (const [k, v] of now) cpu.set(k, [...(cpu.get(k) ?? []), v])
+    }), 2000)
     const pads = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.rhythm__pad')].map((b) => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }))
     const planned = new Set<string>()
     let ear: Ear | null = null
@@ -826,6 +847,7 @@ test.describe('a finger on the pads (phones)', () => {
     }
     await page.waitForTimeout(400)
     clearInterval(lagTimer)
+    clearInterval(sampler)
     if ((await layer(page).getAttribute('data-state')) === 'PLAYING') await page.keyboard.press('Escape')
     const j = await judged(page, 24)
     {
@@ -833,10 +855,10 @@ test.describe('a finger on the pads (phones)', () => {
       // browser stamped touchstart (+stamp) and the page ran it (+got); the game's judgement; and,
       // between the firing and the stamp, the longest hold-up of the page's main thread (heartbeat),
       // the longest frame's work, the runner's longest event-loop lag, and whether a poll was in flight.
-      const d = await page.evaluate(() => (window as unknown as { __diag: { hb: [number, number][]; raf: [number, number][]; touch: { type: string; s: number; g: number }[] } }).__diag)
+      const d = await page.evaluate(() => (window as unknown as { __diag: { hb: [number, number][]; raf: [number, number][]; render: [number, number][]; frames: number; touch: { type: string; s: number; g: number }[] } }).__diag)
       const os = await import('node:os')
       const fps = await page.evaluate(() => window.__sync?.frames.length ?? 0)
-      const cause = { onTime: 0, pageBusy: 0, beforePage: 0, never: 0 }
+      const cause: Record<string, number> = { onTime: 0, pageRendering: 0, pageBusy: 0, beforePage: 0, never: 0 }
       const lines = [...sends].sort((a, b) => a.stamp - b.stamp).map((x) => {
         const firedP = x.fired - x.origin // the firing, on the page's clock
         const ts = d.touch.find((e) => e.type === 'touchstart' && e.s >= firedP - 5 && e.s < firedP + 1000)
@@ -845,13 +867,14 @@ test.describe('a finger on the pads (phones)', () => {
         const over = (a: number, len: number): boolean => a < upto && a + len > firedP
         const hb = Math.max(0, ...d.hb.filter(([a, len]) => over(a, len)).map(([, len]) => len))
         const raf = Math.max(0, ...d.raf.filter(([a, len]) => over(a, len)).map(([, len]) => len))
+        const render = Math.max(0, ...d.render.filter(([a, len]) => over(a, len)).map(([, len]) => len))
         const lag = Math.max(0, ...nodeLag.filter(([a, len]) => a < x.fired + 300 && a + len > x.fired - 50).map(([, len]) => len))
         const inPoll = polls.some(([a, b]) => a <= x.fired && b >= x.fired)
         const by = ts ? ts.s - firedP : Number.POSITIVE_INFINITY
-        const kind = !ts ? 'never' : by <= 30 ? 'onTime' : hb >= by - 15 ? 'pageBusy' : 'beforePage'
-        cause[kind as keyof typeof cause]++
+        const kind = !ts ? 'never' : by <= 30 ? 'onTime' : hb >= by - 15 ? (render >= by - 15 ? 'pageRendering' : 'pageBusy') : 'beforePage'
+        cause[kind as keyof typeof cause] = (cause[kind as keyof typeof cause] ?? 0) + 1
         const off = j.byNote.get(x.id)
-        return `n${x.id} fired +${(x.fired - x.at).toFixed(0)} ack +${Number.isFinite(x.acked) ? (x.acked - x.at).toFixed(0) : '-'} stamp +${ts ? (ts.s - x.stamp).toFixed(0) : '-'} (pointer +${pd ? (pd.s - x.stamp).toFixed(0) : '-'}) got +${ts ? (ts.g - x.stamp).toFixed(0) : '-'} judged ${off?.toFixed(1) ?? 'never'} | page held ${hb.toFixed(0)} frame ${raf.toFixed(0)} runner lag ${lag.toFixed(0)} poll ${inPoll ? 'yes' : 'no'} → ${kind}`
+        return `n${x.id} fired +${(x.fired - x.at).toFixed(0)} ack +${Number.isFinite(x.acked) ? (x.acked - x.at).toFixed(0) : '-'} stamp +${ts ? (ts.s - x.stamp).toFixed(0) : '-'} (pointer +${pd ? (pd.s - x.stamp).toFixed(0) : '-'}) got +${ts ? (ts.g - x.stamp).toFixed(0) : '-'} judged ${off?.toFixed(1) ?? 'never'} | page held ${hb.toFixed(0)} frame ${raf.toFixed(0)} frame+render ${render.toFixed(0)} runner lag ${lag.toFixed(0)} poll ${inPoll ? 'yes' : 'no'} → ${kind}`
       })
       // Where the song began, page ms: by the song's own position (each frame), by the round's clock,
       // and by the player's ear (stamp − note, per tap).
@@ -861,7 +884,10 @@ test.describe('a finger on the pads (phones)', () => {
       const med = q(song, 0.5)
       const levels = new Map<number, number>(); for (const v of song) { const k = Math.round(v - med); levels.set(k, (levels.get(k) ?? 0) + 1) }
       console.log(`ZEROS ${test.info().project.name}: song min ${Math.min(...song).toFixed(1)} p5 ${q(song, 0.05).toFixed(1)} median ${med.toFixed(1)} p95 ${q(song, 0.95).toFixed(1)} (${song.length} frames; ms from median → frames ${[...levels].sort((a, b) => a[0] - b[0]).map(([k, n]) => `${k}:${n}`).join(' ')}) | round median ${q(round, 0.5).toFixed(1)} first ${round[0]?.toFixed(1)} last ${round.at(-1)?.toFixed(1)} | ear ${ears.join(', ')}`)
-      console.log(`TAP TIMES ${test.info().project.name} (cpus ${os.cpus().length}, load ${os.loadavg().map((v) => v.toFixed(1)).join('/')}, frames ${fps}; page held >25 ms ${d.hb.length}×, frames >8 ms ${d.raf.length}×, runner lag >25 ms ${nodeLag.length}×): ${JSON.stringify(cause)}\n  ${lines.join('\n  ')}`)
+      const held = d.hb.reduce((a, [, len]) => a + len, 0)
+      const rendered = d.render.reduce((a, [, len]) => a + len, 0)
+      const top = [...cpu].map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length] as const).sort((a, b) => b[1] - a[1]).slice(0, 8)
+      console.log(`TAP TIMES ${test.info().project.name} (cpus ${os.cpus().length}, load ${os.loadavg().map((v) => v.toFixed(1)).join('/')}, frames ${d.frames} (${fps}); page held >25 ms ${d.hb.length}× (${(held / 1000).toFixed(1)} s), frame turns >16 ms ${d.render.length}× (${(rendered / 1000).toFixed(1)} s), callbacks >8 ms ${d.raf.length}×, runner lag >25 ms ${nodeLag.length}×): ${JSON.stringify(cause)}\n  CPU % by process (mean of ${cpu.size ? [...cpu.values()][0]!.length : 0} samples): ${top.map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')}\n  ${lines.join('\n  ')}`)
     }
     const signed = j.offsets
     const abs = signed.map(Math.abs).sort((a, b) => a - b)
