@@ -62,11 +62,14 @@ for (const vp of [
       })
       expect(onTop.inAlley, `topmost element was ${onTop.tag}`).toBe(true)
 
-      // And the entrance art is really there, at a real size.
-      const plate = await page
-        .locator('[data-alley-plate]')
-        .evaluate((el) => el.getBoundingClientRect().width)
-      expect(plate).toBeGreaterThan(vp.width * 0.9)
+      // And the entrance art is really there, at a real size. Read once the scene has sized it:
+      // the alley's script (`import('@/app/world')`) is loaded on its own and does not hold the
+      // page's load event, so on a busy machine it can size the plate a moment after `load`
+      // (12-06: delayed 150 ms, the width at `load` was 0 four times in four; the plate is
+      // transparent until it is dressed, so a visitor never sees it unsized). Same bar as before.
+      await expect
+        .poll(() => page.locator('[data-alley-plate]').evaluate((el) => el.getBoundingClientRect().width))
+        .toBeGreaterThan(vp.width * 0.9)
       await expect(page.locator('[data-alley-base]')).toBeVisible()
       await expect(page.locator('[data-alley-enter]')).toBeVisible()
 
