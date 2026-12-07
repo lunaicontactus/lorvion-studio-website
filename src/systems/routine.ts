@@ -188,3 +188,38 @@ export function detour(
   if (dir > 0 ? to.x <= ahead.x0 : to.x >= ahead.x1) return to
   return { x: edge, y: lane }
 }
+
+/**
+ * How little of the walking pace still counts as getting somewhere. A third:
+ * slowed to a shuffle beside somebody (0.45 of the pace, src/systems/crowd.ts)
+ * is still plainly going, and the crawl behind a standing figure is not.
+ */
+export const CRAWL = 0.3
+
+/**
+ * Patience on a walk: how long it has been going without getting anywhere,
+ * and the nearest it has been to where it is going.
+ *
+ * Ground gained buys back the time it would take at a crawl, so a walk that
+ * keeps moving never runs the clock down, and one that creeps does. A fixed
+ * "nearer by six units" was not enough (12-06): a walker caught behind
+ * somebody standing on its line is pushed back as hard as it walks forward,
+ * and gains a few units each time the one in front shuffles off — about 3
+ * units a second, legs going all the while. Each of those gains reset the
+ * clock, and MOMO walked on the spot behind POKO for 56 s in a local watch;
+ * CI caught the same thing as 9.3 s and 11 s without moving (living.spec).
+ */
+export function walkPatience(
+  was: { readonly stuck: number; readonly nearest: number },
+  distance: number,
+  dt: number,
+  pace: number,
+): { stuck: number; nearest: number } {
+  let stuck = was.stuck
+  let nearest = was.nearest
+  if (distance < nearest) {
+    if (Number.isFinite(nearest)) stuck = Math.max(0, stuck - ((nearest - distance) / (pace * CRAWL)) * 1000)
+    nearest = distance
+  }
+  return { stuck: stuck + dt, nearest }
+}

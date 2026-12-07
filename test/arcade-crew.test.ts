@@ -5,13 +5,12 @@ import { BETWEEN, MAX_PAIRS, MemoryRound, PAIR_POINTS, PEEK, STARS as MEMORY_STA
 import { ANGLE, BETWEEN as TREAT_BETWEEN, COLD_RUN, FAST, HEARTS, QUICK, TreatRound, clueFor, dirTo, distance, levelFor, pointsFor as treatPoints, reach, speedFor, starsFor as treatStars, streakMult, warmthOf } from '@/games/treat/round'
 import { BETWEEN as STORY_BETWEEN, FEVER_STREAK, HEARTS as STORY_HEARTS, PANEL_POINTS, PERFECT_BONUS, SECOND_POINTS, StoryRound, TAP_POINTS, TWIST, TWIST_FROM, TWIST_MS, WRONG_MS as STORY_WRONG_MS, limitFor, multiplier as storyMult, panelsFor, scramble, starsFor as storyStars } from '@/games/story/round'
 import { STORIES, TWISTS, type Panel, type Story } from '@/games/story/stories'
-import { DROP, LANES, LEAD, LEAD_DROP, LIFE, POINTS as POINTS_R, RhythmRound, SONG, WINDOW, beats, chart, inDrop, maxScore, multiplier as rhythmMult, starsFor as rhythmStars, type Note } from '@/games/rhythm/round'
 import { shuffled } from '@/games/v2/rand'
 import { IDEAS_SECONDS } from '@/games/ideas/round'
 import { MEMORY_SECONDS } from '@/games/memory/round'
 import { TREAT_SECONDS } from '@/games/treat/round'
 import { STORY_SECONDS } from '@/games/story/round'
-import { RHYTHM_SECONDS } from '@/games/rhythm/round'
+import { TIDY_SECONDS } from '@/games/tidy/round'
 import { gameById } from '@/games/registry'
 
 /** EUNGARAGE 2.0: the crew's five arcade games, rules only. */
@@ -645,191 +644,13 @@ describe('포코의 이야기 퍼즐', () => {
   })
 })
 
-describe('요미의 리듬 게임', () => {
-  const note = (id: number, time: number, lane: number, extra: Partial<Note> = {}): Note => ({ id, time, lane, lead: LEAD, drop: false, chord: false, hit: null, ...extra })
-
-  it('the beat grid is the song’s: 82 a minute from 0.445 s', () => {
-    const b = beats(0, 10)
-    expect(b[0]).toBeCloseTo(SONG.offset, 6)
-    expect(b[1]! - b[0]!).toBeCloseTo(60 / SONG.bpm, 6)
-    expect(b.every((t) => t >= 0 && t <= 10)).toBe(true)
-  })
-
-  it('the chart sits on beats and half-beats, after a lead-in, ends before the clock, and builds up', () => {
-    const notes = chart(seededRandom(1), RHYTHM_SECONDS)
-    const half = 30 / SONG.bpm
-    expect(notes.length).toBeGreaterThan(80)
-    for (const n of notes) {
-      const k = (n.time - SONG.offset) / half
-      expect(Math.abs(k - Math.round(k))).toBeLessThan(1e-6)
-      expect(n.time).toBeGreaterThanOrEqual(2.4 - 1e-9)
-      expect(n.time).toBeLessThanOrEqual(RHYTHM_SECONDS - 1.2 + 1e-9)
-      expect(n.lane).toBeGreaterThanOrEqual(0)
-      expect(n.lane).toBeLessThan(LANES)
-      expect(n.drop).toBe(inDrop(n.time))
-    }
-    expect(notes[0]!.time).toBeGreaterThan(LEAD)
-    // In time order; two notes share a moment only as a chord, in two lanes.
-    for (let i = 1; i < notes.length; i++) {
-      const [a, b] = [notes[i - 1]!, notes[i]!]
-      expect(b.time).toBeGreaterThanOrEqual(a.time)
-      if (b.time === a.time) {
-        expect(a.chord && b.chord).toBe(true)
-        expect(a.lane).not.toBe(b.lane)
-      }
-    }
-    // No chords early; some later.
-    expect(notes.filter((n) => n.chord && n.time < 24)).toEqual([])
-    expect(notes.filter((n) => n.chord && n.time > DROP.to).length).toBeGreaterThan(2)
-    // Denser and faster as it goes: notes a second, and the fall.
-    const rate = (from: number, to: number): number => notes.filter((n) => n.time >= from && n.time < to).length / (to - from)
-    expect(rate(DROP.to, 58)).toBeGreaterThan(rate(2.4, 12) * 2)
-    expect(rate(DROP.from, DROP.to)).toBeGreaterThan(rate(12, 24) * 1.8)
-    expect(notes.at(-1)!.lead).toBeLessThan(notes[0]!.lead)
-    expect(notes.filter((n) => n.drop).every((n) => n.lead <= LEAD_DROP + 1e-9)).toBe(true)
-    // A note never appears before one ahead of it, so none can overtake another.
-    for (let i = 1; i < notes.length; i++) expect(notes[i]!.time - notes[i]!.lead).toBeGreaterThanOrEqual(notes[i - 1]!.time - notes[i - 1]!.lead - 1e-9)
-    expect(chart(seededRandom(1), RHYTHM_SECONDS)).toEqual(notes)
-  })
-
-  it('judges PERFECT / GOOD / MISS by how far from the beat, only in the note’s own lane', () => {
-    const r = new RhythmRound([note(1, 3, 0), note(2, 4, 1), note(3, 5, 2), note(4, 6, 0)])
-    expect(r.press(1, 3)).toEqual({ kind: 'empty', lane: 1 })
-    expect(r.life).toBe(LIFE.max - LIFE.empty)
-    expect(r.press(0, 3 + WINDOW.perfect / 2)).toMatchObject({ kind: 'hit', judgement: 'perfect', combo: 1, mult: 1 })
-    expect(r.life).toBe(LIFE.max - LIFE.empty + LIFE.perfect)
-    expect(r.press(1, 4 - (WINDOW.perfect + WINDOW.good) / 2)).toMatchObject({ kind: 'hit', judgement: 'good', combo: 2, points: POINTS_R.good })
-    expect(r.advance(5 + WINDOW.gone - 0.01)).toEqual([])
-    expect(r.advance(5 + WINDOW.gone + 0.01)).toEqual([{ kind: 'miss', note: 3, lane: 2 }])
-    expect(r.combo).toBe(0)
-    // Too early is a MISS too, and it uses the note up.
-    expect(r.press(0, 6 - (WINDOW.good + WINDOW.late) / 2)).toEqual({ kind: 'miss', note: 4, lane: 0, early: true })
-    expect([r.perfect, r.good, r.missed]).toEqual([1, 1, 2])
-  })
-
-  it('a press made on the beat that the page is handed late — after its note was called missed — takes the miss back and is judged by when it was made', () => {
-    const r = new RhythmRound([note(1, 3, 0), note(2, 3.2, 1), note(3, 4, 1), note(4, 5, 2)])
-    r.press(0, 3)
-    expect(r.combo).toBe(1)
-    // The song goes past note 2 (lane 1, at 3.2): MISS, the combo broken, the life down.
-    expect(r.advance(3.2 + WINDOW.gone + 0.05)).toEqual([{ kind: 'miss', note: 2, lane: 1 }])
-    const lifeAfterMiss = r.life
-    expect([r.combo, r.missed]).toEqual([0, 1])
-    // Its press arrives now, made 4 ms after the beat: PERFECT, and nothing of the miss remains.
-    expect(r.press(1, 3.204)).toMatchObject({ kind: 'hit', note: 2, judgement: 'perfect', combo: 2 })
-    expect([r.missed, r.perfect]).toEqual([0, 2])
-    expect(r.life).toBe(Math.min(LIFE.max, lifeAfterMiss + LIFE.miss + LIFE.perfect))
-    // Taken back once: the same press again is a stray one.
-    expect(r.press(1, 3.204)).toEqual({ kind: 'empty', lane: 1 })
-  })
-
-  it('a note gone past is not taken back by a press that would not have hit it, nor is a miss a press made', () => {
-    const r = new RhythmRound([note(1, 3, 0), note(2, 5, 1)])
-    r.advance(3 + WINDOW.gone + 0.05)
-    // Made outside the GOOD window: the note stays missed, and that press is a stray.
-    expect(r.press(0, 3 - WINDOW.good - 0.01)).toEqual({ kind: 'empty', lane: 0 })
-    expect(r.missed).toBe(1)
-    // Too early on note 2 is a MISS that the player made: no later press takes it back.
-    expect(r.press(1, 5 - (WINDOW.good + WINDOW.late) / 2)).toEqual({ kind: 'miss', note: 2, lane: 1, early: true })
-    expect(r.press(1, 5)).toEqual({ kind: 'empty', lane: 1 })
-    expect(r.missed).toBe(2)
-  })
-
-  it('the combo multiplies — ×2 from 8, ×3 from 20, ×4 FEVER from 40 — and a chord is two hits', () => {
-    expect([1, 7, 8, 19, 20, 39, 40, 99].map(rhythmMult)).toEqual([1, 1, 2, 2, 3, 3, 4, 4])
-    const r = new RhythmRound([note(1, 3, 0, { chord: true }), note(2, 3, 2, { chord: true })])
-    expect(r.press(0, 3)).toMatchObject({ kind: 'hit', combo: 1 })
-    expect(r.press(2, 3)).toMatchObject({ kind: 'hit', combo: 2 })
-  })
-
-  it('the gauge drains on misses and ends the round when it is empty', () => {
-    const notes = Array.from({ length: 12 }, (_, i) => note(i + 1, 3 + i * 0.5, i % 3))
-    const r = new RhythmRound(notes)
-    const events = r.advance(20)
-    expect(r.out).toBe(true)
-    expect(r.life).toBe(0)
-    expect(events.at(-1)).toEqual({ kind: 'out' })
-    expect(r.advance(21)).toEqual([])
-    expect(r.press(0, 21)).toEqual({ kind: 'empty', lane: 0 })
-    expect(rhythmStars(r.max, r.max, true)).toBe(1)
-  })
-
-  it('YOMI’s headphone drop: it starts as its notes start to fall, and getting through pays — double with no miss', () => {
-    const notes = chart(seededRandom(3), RHYTHM_SECONDS)
-    const clean = new RhythmRound(notes.map((n) => ({ ...n })))
-    for (const n of clean.notes.filter((x) => x.time < DROP.from - LEAD_DROP)) clean.press(n.lane, n.time)
-    expect(clean.advance(DROP.from - LEAD_DROP - 0.01).some((e) => e.kind === 'dropStart')).toBe(false)
-    expect(clean.advance(DROP.from - LEAD_DROP)).toContainEqual({ kind: 'dropStart' })
-    for (const n of clean.notes.filter((x) => x.time < DROP.to && !x.hit)) clean.press(n.lane, n.time)
-    expect(clean.advance(DROP.to + WINDOW.gone)).toContainEqual({ kind: 'dropEnd', bonus: DROP.bonus * 2, clean: true })
-    const rough = new RhythmRound(notes.map((n) => ({ ...n })))
-    const skip = rough.notes.find((x) => x.drop)!
-    for (const n of rough.notes.filter((x) => x.time < DROP.to && x !== skip)) rough.press(n.lane, n.time)
-    expect(rough.advance(DROP.to + WINDOW.gone)).toContainEqual({ kind: 'dropEnd', bonus: DROP.bonus, clean: false })
-  })
-
-  it('a perfect round is the most there is, and is three stars', () => {
-    const notes = chart(seededRandom(4), RHYTHM_SECONDS)
-    const r = new RhythmRound(notes.map((n) => ({ ...n })))
-    for (const n of r.notes) {
-      r.advance(n.time)
-      r.press(n.lane, n.time)
-    }
-    r.advance(RHYTHM_SECONDS)
-    expect(r.score).toBe(maxScore(notes))
-    expect(rhythmStars(r.score, r.max)).toBe(3)
-    expect(rhythmStars(0, r.max)).toBe(0)
-    expect(r.visible(0).length).toBe(0)
-  })
-
-  /**
-   * The bot behind the star numbers: it presses each note's lane with a
-   * timing error of σ (×1.4 in the drop), and now and then lapses (more in
-   * the drop and on chords; half the lapses press a wrong lane). 11-28,
-   * 200 seeds each: novice (σ 90 ms) runs out of life at ~36 s in the drop,
-   * ★ 41/159/0/0; decent (σ 60 ms) 9% run out, ★ 0/33/167/0; skilled
-   * (σ 35 ms) never, ★ 0/0/84/116.
-   */
-  const bot = (seed: number, p: { sigma: number; lapse: number; dropLapse: number; chordLapse: number }) => {
-    const rnd = seededRandom(seed * 13 + 5)
-    const gauss = (): number => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(2 * Math.PI * rnd())
-    const r = new RhythmRound(chart(seededRandom(seed), RHYTHM_SECONDS))
-    const presses: { t: number; lane: number }[] = []
-    for (const n of r.notes) {
-      if (rnd() < (n.drop ? p.dropLapse : n.chord ? p.chordLapse : p.lapse)) {
-        if (rnd() < 0.5) presses.push({ t: n.time + gauss() * p.sigma, lane: (n.lane + 1) % LANES })
-        continue
-      }
-      presses.push({ t: n.time + gauss() * p.sigma * (n.drop ? 1.4 : 1), lane: n.lane })
-    }
-    presses.sort((a, b) => a.t - b.t)
-    let i = 0
-    for (let t = 0; t < RHYTHM_SECONDS && !r.out; t += 1 / 60) {
-      while (i < presses.length && presses[i]!.t <= t) { r.press(presses[i]!.lane, presses[i]!.t); i++ }
-      r.advance(t)
-    }
-    return { out: r.out, stars: rhythmStars(r.score, r.max, r.out) }
-  }
-
-  it('the stars fit the bot: most novices get a star, a skilled player can get three, and a run can fail', () => {
-    const play = (p: Parameters<typeof bot>[1]) => Array.from({ length: 40 }, (_, s) => bot(s + 1, p))
-    const novice = play({ sigma: 0.09, lapse: 0.12, dropLapse: 0.35, chordLapse: 0.3 })
-    const skilled = play({ sigma: 0.035, lapse: 0.015, dropLapse: 0.05, chordLapse: 0.03 })
-    expect(novice.filter((x) => x.stars >= 1).length).toBeGreaterThanOrEqual(26)
-    expect(novice.some((x) => x.out)).toBe(true)
-    expect(novice.every((x) => x.stars <= 1)).toBe(true)
-    expect(skilled.every((x) => !x.out && x.stars >= 2)).toBe(true)
-    expect(skilled.filter((x) => x.stars === 3).length).toBeGreaterThanOrEqual(12)
-  })
-})
-
 describe('the listing and the rules agree on the length of a round', () => {
   it('for every crew game', () => {
     expect(gameById('ideas')!.seconds).toBe(IDEAS_SECONDS)
     expect(gameById('memory')!.seconds).toBe(MEMORY_SECONDS)
     expect(gameById('treat')!.seconds).toBe(TREAT_SECONDS)
     expect(gameById('story')!.seconds).toBe(STORY_SECONDS)
-    expect(gameById('rhythm')!.seconds).toBe(RHYTHM_SECONDS)
+    expect(gameById('tidy')!.seconds).toBe(TIDY_SECONDS)
   })
 })
 

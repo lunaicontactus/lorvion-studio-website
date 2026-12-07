@@ -36,7 +36,7 @@ MUSIC = [
     ('music/parcel.m4a', '게임 배경음악', '김로드의 버그 잡기 (반응) · (첫 판) 택배 배달', '위와 같음', '택배 정리.wav (09-15 전달) 루프 편집본', '반복', '사용 중 (새 연결)', '', '', '2.0 에서 미사용(첫 판 바깥 세계 닫힘) → 버그 잡기 전용'),
     ('music/moon_lantern_drift.m4a', '게임 배경음악', '별똥별 받기', '위와 같음', 'dokka crew/music/Moon Lantern Drift.mp3 (07-20) 루프 편집본', '반복', '사용 중 (새 연결)', '', '', '미사용 → 별똥별 받기 전용'),
     ('music/snack.m4a', '게임 배경음악', '루키의 짝 맞추기 (기억력) · (첫 판) 야식 심부름', '위와 같음', '도깨비 야식 심부름.wav (09-15 전달) 루프 편집본', '반복', '사용 중 (새 연결)', '', '', '2.0 에서 미사용 → 짝 맞추기 전용 (루키의 곡)'),
-    ('music/desk_morning.m4a', '게임 배경음악', '요미의 리듬 게임 (음표 박자 = 이 곡)', '준비 화면부터 · 시작하면 박자에 맞춰 처음부터', 'dokka crew/music/Dokkaebi Desk Morning.mp3 (07-20) 원본 그대로 (91.49 BPM, 첫 박 0.295 s)', '판 동안 1회(60 s) · 준비 화면에서는 반복', '사용 중 (새 연결)', '', '', '리듬 게임 = 차고 노래 → 요미 전용 곡'),
+    ('music/desk_morning.m4a', '게임 배경음악', '모모의 차고 정리 대작전 (12-07, 그전엔 요미의 리듬 게임)', '게임 고르면 준비 화면부터', 'dokka crew/music/Dokkaebi Desk Morning.mp3 (07-20) 원본 그대로 (91.49 BPM, 첫 박 0.295 s)', '반복', '사용 중 (새 연결)', '', '', '리듬 게임 곡 → 12-07 차고 정리 대작전 곡 (리듬 게임 은퇴)'),
     ('music/poko.m4a', '게임 배경음악', '포코의 이야기 퍼즐 · (첫 판) 무궁화', '게임 고르면 준비 화면부터', 'POKO 부장님 몰래 딴짓.wav (09-15 전달) 루프 편집본', '반복', '사용 중 (새 연결)', '', '', '2.0 에서 미사용 → 이야기 퍼즐 전용 (포코의 곡)'),
     ('music/little_drawer_clue.m4a', '게임 배경음악', '임레븐의 간식 찾기 (추리)', '위와 같음', 'dokka crew/music/Little Drawer Clue.mp3 (07-20) 루프 편집본', '반복', '사용 중 (새 연결)', '', '', '미사용 → 간식 찾기 전용'),
     ('music/playground.m4a', '배경음악', '(첫 판) 차고 밖 놀이터 · 라디오 페이지 목록', '2.0 에서는 라디오 페이지에서 직접 누를 때만', 'Dokkaebi Playground.wav (09-15 전달) 루프 편집본', '반복', '라디오 페이지 목록에만', '', '2.0 에는 바깥 세계가 없음 (첫 판 전용)', '변경 없음'),
@@ -59,7 +59,7 @@ SFX_KO = {
     'tools_clink': '크루가 작업대에 갈 때', 'cat_meow': '레븐을 누를 때', 'cat_purr': '레븐을 쓰다듬을 때', 'cat_cushion': '레븐이 쿠션에 앉을 때', 'pet_happy': '다른 크루를 쓰다듬을 때',
     'guestbook_post': '방명록 남기기', 'album_open': '사진첩 보기', 'sticker_stick': '스티커 획득', 'star_select': '별 고르기', 'star_twinkle': '후원 별 미리보기 바뀜',
     'message_open': '별 메시지 열기', 'ideas_catch': '아이디어 모으기: 전구 잡기', 'memory_flip': '짝 맞추기: 카드 뒤집기', 'memory_match': '짝 맞추기: 짝 맞음', 'treat_sniff': '간식 찾기: 냄새 맡기',
-    'story_place': '이야기 퍼즐: 조각 놓기', 'rhythm_hit': '리듬 게임: 맞힘', 'starfall_catch': '별똥별 받기: 별 받음', 'bugs_squash': '버그 잡기: 버그 잡음', 'game_clear': '아케이드 게임 승리',
+    'story_place': '이야기 퍼즐: 조각 놓기', 'rhythm_hit': '차고 정리: 카세트 넣음 (12-07 전 리듬 게임 맞힘)', 'starfall_catch': '별똥별 받기: 별 받음', 'bugs_squash': '버그 잡기: 버그 잡음', 'game_clear': '아케이드 게임 승리',
     'round_tick': '게임 3·2·1', 'shutter_close': '(미사용) 셔터 내림 — 2.0 에 차고에서 골목으로 나가는 문이 아직 없음', 'radio_static': '(미사용) radio_static_bed 의 원본, radio_tune 과 같은 녹음(상관 0.995)',
     'radio_static_bed': '라디오 DOKKA NEWS·STATIC 채널(잡음 바탕)',
 }
@@ -77,7 +77,7 @@ ORIGINALS = [
     (f'{NEW}/Secret Archive.wav', '원본 음악', 'music/archive.m4a 의 원본 (첫 판 비밀 창고)', '09-15 전달'),
     (f'{DOKKA}/Tiny Office Tumbles.mp3', '원본 음악', '→ 아이디어 모으기 (11-30 처음 사용)', '07-20, dokka crew'),
     (f'{DOKKA}/Moon Lantern Drift.mp3', '원본 음악', '→ 별똥별 받기 (11-30 처음 사용)', '07-20, dokka crew'),
-    (f'{DOKKA}/Dokkaebi Desk Morning.mp3', '원본 음악', '→ 리듬 게임 (11-30 처음 사용)', '07-20, dokka crew'),
+    (f'{DOKKA}/Dokkaebi Desk Morning.mp3', '원본 음악', '→ 차고 정리 대작전 (11-30 리듬 게임으로 처음 사용, 12-07 교체)', '07-20, dokka crew'),
     (f'{DOKKA}/Little Drawer Clue.mp3', '원본 음악', '→ 간식 찾기 (11-30 처음 사용)', '07-20, dokka crew'),
     (f'{DOKKA}/Felt Lantern.mp3', '원본 음악', 'ambient.m4a (라디오 NIGHT) 와 같은 곡', '07-20, dokka crew'),
     (f'{DOKKA}/Tiny Worm Climb.mp3', '원본 음악 (미사용)', '미사용 예비곡 — 29.6 s 로 짧고, 이름이 지렁이 등반이라 다른 작품용일 수 있어 보류', '07-20, dokka crew'),
@@ -156,7 +156,7 @@ table{{border-collapse:collapse;width:100%;font-size:14px}}td,th{{border-bottom:
 <h2>미니게임 7종 배경음악</h2><table><tr><th>게임</th><th>곡</th><th>이전</th></tr>
 <tr><td>모모의 아이디어 모으기</td><td>Tiny Office Tumbles</td><td>차고 노래</td></tr><tr><td>김로드의 버그 잡기</td><td>택배 정리</td><td>차고 노래</td></tr>
 <tr><td>별똥별 받기</td><td>Moon Lantern Drift</td><td>차고 노래</td></tr><tr><td>루키의 짝 맞추기</td><td>도깨비 야식 심부름</td><td>차고 노래</td></tr>
-<tr><td>요미의 리듬 게임</td><td>Dokkaebi Desk Morning</td><td>차고 노래</td></tr><tr><td>포코의 이야기 퍼즐</td><td>POKO 부장님 몰래 딴짓</td><td>차고 노래</td></tr>
+<tr><td>모모의 차고 정리 대작전</td><td>Dokkaebi Desk Morning</td><td>차고 노래</td></tr><tr><td>포코의 이야기 퍼즐</td><td>POKO 부장님 몰래 딴짓</td><td>차고 노래</td></tr>
 <tr><td>임레븐의 간식 찾기</td><td>Little Drawer Clue</td><td>차고 노래</td></tr></table>
 {''.join(parts)}</main></body></html>'''
     with open(os.path.join(OUT, '사운드_갤러리.html'), 'w', encoding='utf-8') as fh:

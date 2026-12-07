@@ -11,7 +11,7 @@ mkdirSync(SHOTS, { recursive: true })
 const only = process.argv[2] ? process.argv[2].split(',') : null
 const views = process.argv[3] ? process.argv[3].split(',') : ['desktop', 'phone']
 
-const GAMES = ['starfall', 'bugs', 'ideas', 'memory', 'treat', 'story', 'rhythm'].filter((g) => !only || only.includes(g))
+const GAMES = ['starfall', 'bugs', 'ideas', 'memory', 'treat', 'story', 'tidy'].filter((g) => !only || only.includes(g))
 const VIEW = {
   desktop: { viewport: { width: 1440, height: 900 } },
   phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
@@ -97,14 +97,14 @@ const BOTS = {
       if (cells.some((c) => c.dataset.state === 'treat')) return
       const clues = cells.map((c, i) => [c, i]).filter(([c]) => c.dataset.state === 'clue').map(([c, i]) => {
         const p = c.querySelector('.treat__paws')
-        const turn = parseFloat(p.style.getPropertyValue('--turn'))
-        return { i, dir: DIRS[Math.round(turn / 45) % 8], warm: Number(p.dataset.warmth) }
+        // Only three prints point the way (11-28 rules); two and one say only how far.
+        return { i, dir: p.dataset.dir || null, warm: Number(p.dataset.warmth) }
       })
       const fits = cells.map((c, i) => [c, i]).filter(([c, i]) => c.dataset.state === 'hidden' && clues.every((k) => {
         const fx = k.i % n, fy = Math.floor(k.i / n), tx = i % n, ty = Math.floor(i / n)
         const d = Math.max(Math.abs(tx - fx), Math.abs(ty - fy))
         const w = d <= 1 ? 3 : d === 2 ? 2 : 1
-        return dirTo(fx, fy, tx, ty) === k.dir && w === k.warm
+        return (k.dir === null || dirTo(fx, fy, tx, ty) === k.dir) && w === k.warm
       }))
       const pick = fits[0] ?? cells.map((c, i) => [c, i]).find(([c]) => c.dataset.state === 'hidden')
       pick?.[0].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 5 }))
@@ -132,26 +132,20 @@ const BOTS = {
       lastPlaced = k + 1
     }, 220)
   },
-  rhythm: () => {
-    const keys = ['ArrowLeft', 'ArrowDown', 'ArrowRight']
-    const done = new Set()
-    const tick = () => {
-      const root = document.querySelector('.v2g--rhythm')
-      if (root) {
-        const t = Number(root.dataset.t ?? 0)
-        for (const n of document.querySelectorAll('.rhythm__note:not(.is-missed)')) {
-          const id = n.dataset.note
-          const due = Number(n.dataset.time)
-          if (done.has(id) || Math.abs(due - t) > 0.03) continue
-          done.add(id)
-          const lane = Number(n.closest('.rhythm__lane').dataset.lane)
-          document.dispatchEvent(new KeyboardEvent('keydown', { key: keys[lane], bubbles: true }))
-          document.dispatchEvent(new KeyboardEvent('keyup', { key: keys[lane], bubbles: true }))
-        }
-      }
-      window.__bot = requestAnimationFrame(tick)
-    }
-    tick()
+  tidy: () => {
+    // Click a thing, then its own box; shoo REVEN when she comes. Real pointer events, as a hand.
+    const down = (el) => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, clientX: el.getBoundingClientRect().x + el.getBoundingClientRect().width / 2, clientY: el.getBoundingClientRect().y + el.getBoundingClientRect().height / 2 }))
+    const up = (el) => el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7, clientX: el.getBoundingClientRect().x + el.getBoundingClientRect().width / 2, clientY: el.getBoundingClientRect().y + el.getBoundingClientRect().height / 2 }))
+    window.__bot = setInterval(() => {
+      const root = document.querySelector('.v2g--tidy')
+      if (!root) return
+      const reven = root.querySelector('.tidy__reven:not([hidden])')
+      if (reven && root.dataset.reven === 'here') { down(reven); return }
+      const picked = root.querySelector('.tidy__thing.is-picked')
+      if (picked) { const box = root.querySelector(`.tidy__box[data-kind="${picked.dataset.kind}"]`); if (box) down(box); return }
+      const thing = root.querySelector('.tidy__thing')
+      if (thing) { down(thing); up(thing) }
+    }, 200)
   },
 }
 
@@ -169,7 +163,7 @@ async function walk(browser, id, view) {
   const log = []
   const ok = (cond, msg) => { log.push(`${cond ? 'ok  ' : 'FAIL'} ${msg}`) }
   try {
-    await page.goto(`${BASE}/?play=${id}&${id}seed=5&ideaseed=5&memoryseed=5&treatseed=5&storyseed=5&rhythmseed=5&starseed=5&bugseed=5#garage`, { waitUntil: 'load' })
+    await page.goto(`${BASE}/?play=${id}&${id}seed=5&ideaseed=5&memoryseed=5&treatseed=5&storyseed=5&tidyseed=5&starseed=5&bugseed=5#garage`, { waitUntil: 'load' })
     // The entrance: press OPEN while it is there; it goes by itself after.
     for (let i = 0; i < 60; i++) {
       const s = await page.evaluate(() => { const e = document.querySelector('[data-alley-enter]'); return { ready: !!e && !e.disabled && e.getBoundingClientRect().width > 0, start: !!document.querySelector('[data-game-start]') } })
@@ -220,7 +214,7 @@ async function walk(browser, id, view) {
     ok(score > 0, `scores while playing (${score})`)
     await sleep(1500)
     await stopBot(page)
-    await sleep(id === 'rhythm' ? 0 : 700)
+    await sleep(700)
     await page.screenshot({ path: `${SHOTS}/${id}-${view}-play.png` })
     // ── Pause by button ──
     await press(page, '[data-game-pause]', touch)

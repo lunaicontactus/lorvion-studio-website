@@ -372,6 +372,32 @@ test.describe('phone, upright', () => {
     const fgy = await page.locator('[data-garage-room]').evaluate((el) => el.style.getPropertyValue('--fgy'))
     expect(Math.abs(Number(fgy.replace('px', '')) || 0)).toBeLessThan(8)
   })
+
+  test('everybody in the room sets off somewhere within 30 s', async ({ page }) => {
+    // 12-07: on a phone (a cast of two in the room) a visit could stand still for 28–40 s. The
+    // first errand was a job that began where it stood (the bench it was already at), and every
+    // glance between the two restarted the other's spell of standing about. By construction the
+    // first walk is due after a short opening (≤ 5 s) and one spell of standing about (≤ 14 s,
+    // ×1.25 by the hour); 30 s is that with room for a slow machine. Measured after the fix:
+    // the first walk at 4.8–17.3 s, 12 loads.
+    await enter(page)
+    test.setTimeout(90_000)
+    const walked = await page.evaluate(() => new Promise<{ here: string[]; walked: string[] }>((done) => {
+      const els = [...document.querySelectorAll<HTMLElement>('[data-npc]')]
+      const here = els.filter((e) => e.dataset['state'] !== 'AWAY')
+      const seen = new Set<string>()
+      const t0 = performance.now()
+      const iv = setInterval(() => {
+        for (const e of here) if (e.dataset['state'] === 'WALK') seen.add(e.dataset['npc']!)
+        if (seen.size === here.length || performance.now() - t0 > 30_000) {
+          clearInterval(iv)
+          done({ here: here.map((e) => e.dataset['npc']!), walked: [...seen] })
+        }
+      }, 100)
+    }))
+    expect(walked.here.length).toBeGreaterThanOrEqual(2)
+    expect(walked.walked.sort(), 'each one in the room walked within 30 s').toEqual(walked.here.sort())
+  })
 })
 
 test.describe('phone, sideways', () => {

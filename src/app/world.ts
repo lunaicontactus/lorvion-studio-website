@@ -21,7 +21,6 @@ import { SECRET_GAMES, acknowledge, secretState, starsAmong } from '@/systems/se
 import { allProgress } from '@/games/scores'
 import { GameRunner } from '@/games/runner'
 import { ARCADE_GAMES, gameById, isArcadeGame } from '@/games/registry'
-import { SONG as RHYTHM_SONG } from '@/games/rhythm/round'
 import { L } from '@/systems/i18n'
 import type { Panels, PanelHost } from '@/ui/panels'
 import { PixelWipe } from '@/ui/pixelWipe'
@@ -117,8 +116,8 @@ export function mountWorld(): () => void {
    * all from the studio's own music (no new music made): the four never used before are the crew's
    * July tracks (~/Desktop/dokka crew/music), the three others the songs of the first edition's
    * playground games, closed in 2.0 — POKO's theme for POKO's puzzle, RUKI's snack errand for
-   * RUKI's cards. The rhythm game's song is its chart's (src/games/rhythm/round.ts SONG): it plays
-   * here on the ready card and restarts on the beat when the round starts.
+   * RUKI's cards. 12-07: MOMO's tidy-up takes 'Dokkaebi Desk Morning', the song of the rhythm game it
+   * replaced (the rhythm game is kept in the history: tag archive/rhythm-game-1206).
    */
   const GAME_MUSIC: Readonly<Record<string, string>> = {
     mugunghwa: '/assets/audio/music/poko.m4a',
@@ -128,7 +127,7 @@ export function mountWorld(): () => void {
     bugs: '/assets/audio/music/parcel.m4a',
     starfall: '/assets/audio/music/moon_lantern_drift.m4a',
     memory: '/assets/audio/music/snack.m4a',
-    rhythm: RHYTHM_SONG.src,
+    tidy: '/assets/audio/music/desk_morning.m4a',
     story: '/assets/audio/music/poko.m4a',
     treat: '/assets/audio/music/little_drawer_clue.m4a',
   }
@@ -209,6 +208,9 @@ export function mountWorld(): () => void {
       const track = GAME_MUSIC[gameId]
       playground?.setPaused(open || !outside)
       garage?.setPaused(open || outside || inArchive)
+      // The game covers the screen: the crew behind it are not drawn while it is up (they go on
+      // living, and are drawn where they have got to when it closes).
+      garage?.setCovered(open)
       document.body.classList.toggle('is-playing', open)
       if (open) {
         starredBefore = new Set(SECRET_GAMES.filter((id) => (allProgress(SECRET_GAMES)[id]?.stars ?? 0) >= 1))

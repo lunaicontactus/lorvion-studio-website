@@ -121,8 +121,24 @@ test('the crew: each one answers with the 2.0 menu, and a minute in the room fet
 test('every arcade game, from its card to play: no first-edition picture', async ({ page }) => {
   test.setTimeout(300_000)
   const seen = watch(page)
-  for (const id of ['ideas', 'memory', 'treat', 'story', 'rhythm', 'starfall', 'bugs']) {
-    await page.goto(`/?play=${id}#garage`, { waitUntil: 'load' })
+  // Evidence (12-06: once on CI's macOS WebKit the move from the story game to the next game never
+  // began — the story game still on screen — until the 300 s test limit; 28 of 28 such moves locally
+  // took 30–170 ms with nothing left loading). A move gets 60 s, and if it hangs, what was still
+  // loading, where the page is and what it says is printed before the test fails.
+  const loading = new Map<object, string>()
+  page.on('request', (r) => loading.set(r, `${r.method()} ${r.resourceType()} ${r.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 60)}`))
+  page.on('requestfinished', (r) => loading.delete(r))
+  page.on('requestfailed', (r) => loading.delete(r))
+  for (const id of ['ideas', 'memory', 'treat', 'story', 'tidy', 'starfall', 'bugs']) {
+    const t = Date.now()
+    const before = [...loading.values()]
+    try {
+      await page.goto(`/?play=${id}#garage`, { waitUntil: 'load', timeout: 60_000 })
+    } catch (e) {
+      const state = await Promise.race([page.evaluate(() => `${location.href} readyState=${document.readyState} state=${document.querySelector('.game-layer')?.getAttribute('data-state')}`).catch((x: Error) => `evaluate failed: ${x.message.split('\n')[0]}`), new Promise<string>((r) => setTimeout(() => r('evaluate did not answer in 5 s'), 5000))])
+      console.log(`MOVE HUNG to ${id} after ${Date.now() - t} ms: url ${page.url()}; page: ${state}; loading before the move: [${before.join(' | ')}]; loading now: [${[...loading.values()].join(' | ')}]`)
+      throw e
+    }
     await page.locator('[data-game-start]').click({ timeout: 30_000 })
     await page.waitForTimeout(3800)
     const targets = page.locator('[data-game-box] button:not([disabled])')

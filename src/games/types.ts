@@ -68,8 +68,8 @@ export interface GameHost {
    */
   penalty(ms: number): void
   /**
-   * The game's own time stood still for `ms` while the round's clock ran (the rhythm game waiting
-   * for its song to start or to buffer): the clock gives them back, so the round does not end ahead
+   * The game's own time stood still for `ms` while the round's clock ran (a game waiting for
+   * something it cannot run without, such as a song to start or to buffer): the clock gives them back, so the round does not end ahead
    * of the game. Never more than the round's length.
    */
   wait?(ms: number): void

@@ -5,8 +5,7 @@ import type { Page } from '@playwright/test'
  * Each arcade game its own song (11-30).
  *
  * Played on the site, every one of the seven games sounded the same: none had
- * a track, so the garage's song simply went on under all of them (and the
- * rhythm game's chart was the garage's song too). This listens the way a
+ * a track, so the garage's song simply went on under all of them. This listens the way a
  * visitor does — the room, the arcade, a game, its round, a restart, out
  * again — and reads what is actually playing off the media elements
  * themselves, not off the table of paths.
@@ -17,7 +16,7 @@ const TRACK: Record<string, string> = {
   bugs: 'parcel.m4a',
   starfall: 'moon_lantern_drift.m4a',
   memory: 'snack.m4a',
-  rhythm: 'desk_morning.m4a',
+  tidy: 'desk_morning.m4a',
   story: 'poko.m4a',
   treat: 'little_drawer_clue.m4a',
 }
@@ -150,7 +149,7 @@ test('a restart is the same song once, not twice; the sound switch in the game s
   test.setTimeout(240_000)
   await listen(page)
   await inside(page)
-  for (const id of ['ideas', 'rhythm']) {
+  for (const id of ['ideas', 'tidy']) {
     await pick(page, id)
     await start(page)
     for (let i = 0; i < 2; i++) {
@@ -159,15 +158,14 @@ test('a restart is the same song once, not twice; the sound switch in the game s
       await page.waitForTimeout(1500)
       await hear(page, [TRACK[id]!], `${id}: after restart ${i + 1}, one song`)
     }
-    // rhythm: the round's song restarts on the beat — one element sounding, never the ready card's beside it
+    // One element sounding, never the ready card's beside it.
     const playing = await page.evaluate(() => [...window.__m.els].filter((e) => !e.paused && /\/music\//.test(e.src)).length)
     expect(playing, `${id}: one music player sounding`).toBe(1)
     const sw = page.locator('[data-game-sound]')
     await sw.click()
     await hear(page, [], `${id}: sound off in the game, nothing plays`)
     await sw.click()
-    if (id !== 'rhythm') await hear(page, [TRACK[id]!], `${id}: sound on again, the game's own song (not the garage's)`)
-    else expect(await music(page), 'rhythm: sound on again, never the garage\'s').not.toContain('garage.m4a')
+    await hear(page, [TRACK[id]!], `${id}: sound on again, the game's own song (not the garage's)`)
     await quit(page)
     await hear(page, ['garage.m4a'], `${id}: out, the garage's back`)
   }
