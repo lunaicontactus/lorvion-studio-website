@@ -210,3 +210,12 @@ CI 실행 47485347283 · 47488351555 · 47490806248 · 47497760963 · 4750269476
 - 소유자는 두 WebKit 작업을 유료 큰 러너(`macos-latest-xlarge`, M2 Pro 5코어)로 옮기기로 했다. 기준은 그대로.
 - 시험 실행(47642194501): 시작되지 않음 — 「recent account payments have failed or your spending limit needs to be increased」. 개인 계정에서 큰 러너를 쓰려면 GitHub Billing 에 결제 수단과 0보다 큰 Actions 지출 한도가 필요하다. 계정 결제 설정은 소유자가 직접 한다.
 - 설정되면: 두 WebKit 작업의 `os` 를 바꾸고 실제 탭 시험을 여러 번 돌려 통과율과 비용을 다시 보고한다.
+
+## 9. 리듬 게임 은퇴 (소유자 결정 12-07)
+
+- 소유자는 유료 러너를 쓰지 않기로 했고, 리듬 게임을 아케이드에서 빼고 새 게임 **「모모의 차고 정리 대작전」**으로 바꾸라고 지시했다(8.5 의 큰 러너 일은 하지 않는다).
+- 리듬 게임 코드(`src/games/rhythm/*`)·전용 시험(`test/rhythm-clock.test.ts`, `e2e/v2/rhythm-sync.spec.ts`)·전용 스타일은 지웠다. 깃 기록에 남아 있다: 태그 `archive/rhythm-game-1206`(9aa5406)에서 꺼낼 수 있다.
+- 공용 코드는 그대로: 입력(`src/games/input.ts`), 소리(`src/systems/audio.ts` — `rhythm_hit` 효과음도 차고 정리에서 카세트를 넣을 때 쓴다), 실행기의 같은 글자 다시 쓰지 않기(`setText`, 8.2).
+- 리듬 게임의 노래 「Dokkaebi Desk Morning」(`music/desk_morning.m4a`)은 새 게임의 노래가 됐다. 지운 음악 파일은 없다.
+- 새 게임은 음악 재생 위치나 초당 프레임 수로 입력을 판정하지 않는다: 물건을 알맞은 상자에 넣었는지만 본다(`src/games/tidy/round.ts`, `test/tidy.test.ts`, `e2e/v2/tidy.spec.ts`).
+- 두 WebKit 작업은 무료 `macos-latest` 에 그대로 둔다(크루·게임 시험도 리눅스 WebKit 의 4~5 fps 로는 의미가 없다). 공개 저장소라 무료.

@@ -42,7 +42,7 @@ export const AUDIO_ROLES: Readonly<Record<string, AudioFile>> = {
   [`${A}/music/tiny_office_tumbles.m4a`]: { role: 'MUSIC', use: "game: ideas (MOMO's idea catch) — 'Tiny Office Tumbles', crew music 07-20, first used 11-30" },
   [`${A}/music/moon_lantern_drift.m4a`]: { role: 'MUSIC', use: "game: starfall — 'Moon Lantern Drift', crew music 07-20, first used 11-30" },
   [`${A}/music/little_drawer_clue.m4a`]: { role: 'MUSIC', use: "game: treat (REVEN's treat hunt) — 'Little Drawer Clue', crew music 07-20, first used 11-30" },
-  [`${A}/music/desk_morning.m4a`]: { role: 'MUSIC', use: "game: rhythm (YOMI) — the chart's song, 91.49 BPM; 'Dokkaebi Desk Morning', crew music 07-20, first used 11-30" },
+  [`${A}/music/desk_morning.m4a`]: { role: 'MUSIC', use: "game: tidy (MOMO, 12-07; the rhythm game's song before it) — 'Dokkaebi Desk Morning', crew music 07-20, first used 11-30" },
   // ── UI: the machines answering a touch. Small. ──
   [`${A}/sfx/pc_on.m4a`]: { role: 'UI', use: 'the PC opens' },
   [`${A}/sfx/pc_click.m4a`]: { role: 'UI', use: 'PC desktop icons, back/open; the monitor beep' },
@@ -94,7 +94,7 @@ export const AUDIO_ROLES: Readonly<Record<string, AudioFile>> = {
   [`${A}/sfx/memory_match.m4a`]: { role: 'SFX', use: 'game: memory, a pair matches' },
   [`${A}/sfx/treat_sniff.m4a`]: { role: 'SFX', use: 'game: treat, a sniff' },
   [`${A}/sfx/story_place.m4a`]: { role: 'SFX', use: 'game: story, a piece placed' },
-  [`${A}/sfx/rhythm_hit.m4a`]: { role: 'SFX', use: 'game: rhythm, a hit' },
+  [`${A}/sfx/rhythm_hit.m4a`]: { role: 'SFX', use: "game: tidy, a cassette put away (the rhythm game's hit before 12-07)" },
   [`${A}/sfx/starfall_catch.m4a`]: { role: 'SFX', use: 'game: starfall, a star caught' },
   [`${A}/sfx/bugs_squash.m4a`]: { role: 'SFX', use: 'game: bugs, a bug squashed' },
   [`${A}/sfx/game_clear.m4a`]: { role: 'SFX', use: 'an arcade game won' },

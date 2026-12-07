@@ -121,7 +121,7 @@ test('the crew: each one answers with the 2.0 menu, and a minute in the room fet
 test('every arcade game, from its card to play: no first-edition picture', async ({ page }) => {
   test.setTimeout(300_000)
   const seen = watch(page)
-  // Evidence (12-06: once on CI's macOS WebKit the move from the story game to the rhythm game never
+  // Evidence (12-06: once on CI's macOS WebKit the move from the story game to the next game never
   // began — the story game still on screen — until the 300 s test limit; 28 of 28 such moves locally
   // took 30–170 ms with nothing left loading). A move gets 60 s, and if it hangs, what was still
   // loading, where the page is and what it says is printed before the test fails.
@@ -129,7 +129,7 @@ test('every arcade game, from its card to play: no first-edition picture', async
   page.on('request', (r) => loading.set(r, `${r.method()} ${r.resourceType()} ${r.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 60)}`))
   page.on('requestfinished', (r) => loading.delete(r))
   page.on('requestfailed', (r) => loading.delete(r))
-  for (const id of ['ideas', 'memory', 'treat', 'story', 'rhythm', 'starfall', 'bugs']) {
+  for (const id of ['ideas', 'memory', 'treat', 'story', 'tidy', 'starfall', 'bugs']) {
     const t = Date.now()
     const before = [...loading.values()]
     try {

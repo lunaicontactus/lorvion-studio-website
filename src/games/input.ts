@@ -61,7 +61,7 @@ export interface GameInputEvent {
   readonly forced?: boolean
   /**
    * When it happened: the event's own timestamp, on `performance.now()`'s clock. A busy page
-   * hands a key over late; a game that judges timing (the rhythm game) places it by this.
+   * hands a key over late; a game that judges timing can place it by this.
    */
   readonly at?: number
 }

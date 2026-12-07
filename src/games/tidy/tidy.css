@@ -1,0 +1,84 @@
+/* 모모의 차고 정리 대작전 — 12-07 (the base look is in src/games/v2/arcade2.css). */
+.v2g--tidy .tidy__momo{width:72px;height:72px;object-fit:contain;flex:none}
+.v2g--tidy .tidy__status{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.v2g--tidy .tidy__status p{margin:0;padding:3px 10px;border-radius:999px;font-weight:900;font-size:.82rem;white-space:nowrap}
+.v2g--tidy .tidy__wave{background:var(--v-lav,#e7ddff);color:#4b3a7a}
+.v2g--tidy .tidy__left{background:var(--v-mint,#cdf2e3);color:#24604a}
+.v2g--tidy .tidy__combo{background:var(--v-yellow,#fff1b8);color:#6a4c00}
+.v2g--tidy .tidy__combo[data-fever="true"]{background:linear-gradient(90deg,#ff8fbd,#ffb86b);color:#fff;animation:tidyFever .8s ease-in-out infinite alternate}
+
+/* The floor: warm boards, the mess on top. Things are placed by --x/--y (a share of the floor). */
+.v2g--tidy .tidy__floor{position:relative;flex:1;min-height:150px;border-radius:22px;touch-action:none;
+  background:repeating-linear-gradient(90deg,#f6e3cf 0 46px,#f1d9c2 46px 48px),#f6e3cf;box-shadow:inset 0 0 0 2px #ead0b8,inset 0 10px 0 rgba(255,255,255,.35)}
+.v2g--tidy .tidy__floor.is-hint{animation:tidyHint .5s ease-out}
+.v2g--tidy .tidy__thing{position:absolute;left:var(--x);top:var(--y);width:clamp(48px,12vmin,76px);aspect-ratio:1;padding:4px;border:0;border-radius:16px;
+  translate:-50% -50%;rotate:var(--r,0deg);background:transparent;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  transition:scale .12s ease-out,rotate .12s ease-out;filter:drop-shadow(0 3px 0 rgba(150,90,80,.22))}
+.v2g--tidy .tidy__thing svg{display:block;width:100%;height:100%;pointer-events:none}
+.v2g--tidy .tidy__thing:hover{scale:1.06}
+.v2g--tidy .tidy__thing.is-picked{scale:1.14;rotate:0deg;background:rgba(255,255,255,.75);box-shadow:0 0 0 3px #ff8fbd,0 0 0 7px rgba(255,143,189,.25);z-index:2}
+.v2g--tidy .tidy__thing.is-dragging{z-index:5;cursor:grabbing;pointer-events:none;transition:none;scale:1.2;rotate:0deg}
+.v2g--tidy .tidy__thing.is-wrong{animation:tidyWrong .4s ease-out}
+.v2g--tidy .tidy__thing.is-back{animation:tidyBack .5s ease-out}
+
+/* REVEN: slinks in from the right of the floor and sits looking at the boxes. */
+.v2g--tidy .tidy__reven{position:absolute;right:2%;bottom:4%;z-index:4;width:clamp(78px,20vmin,112px);padding:0;border:0;background:none;cursor:pointer}
+.v2g--tidy .tidy__reven img{display:block;width:100%;height:auto}
+.v2g--tidy .tidy__reven.is-in{animation:tidyReven .8s ease-out}
+.v2g--tidy .tidy__bubble{position:absolute;left:-6px;top:-6px;padding:3px 9px;border-radius:999px;background:#fffdf8;box-shadow:0 0 0 2px #e7ddff;font-weight:900;font-size:.8rem;color:#4b3a7a}
+.v2g--tidy .tidy__reven:focus-visible{outline:3px solid #a3305f;outline-offset:2px;border-radius:16px}
+
+/* MOMO's happy dance over a clear floor. */
+.v2g--tidy .tidy__party{position:absolute;inset:0;z-index:6;display:grid;place-items:center;align-content:center;gap:4px;border-radius:22px;background:rgba(255,248,238,.82)}
+.v2g--tidy .tidy__party[hidden]{display:none}
+.v2g--tidy .tidy__party img{width:min(42%,170px);height:auto;animation:tidyHop .6s ease-in-out infinite}
+.v2g--tidy .tidy__party p{margin:0;font-weight:900;font-size:1.1rem;color:#9b2a55}
+.v2g--tidy .tidy__party b{color:#c58a00}
+
+/* The boxes: one button each, in a row. */
+.v2g--tidy .tidy__boxes{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px;flex:none}
+.v2g--tidy .tidy__box{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-height:78px;padding:8px 4px 6px;border:0;border-radius:18px;cursor:pointer;
+  background:#fffdf8;color:var(--v-ink,#4b3a3f);box-shadow:0 0 0 2px #efd9cc,0 5px 0 2px #e6c7b6;touch-action:none}
+.v2g--tidy .tidy__box[data-kind="tool"]{background:#fff1f6}
+.v2g--tidy .tidy__box[data-kind="sticker"]{background:#fffbe6}
+.v2g--tidy .tidy__box[data-kind="cassette"]{background:#eef6ff}
+.v2g--tidy .tidy__box[data-kind="ribbon"]{background:#fdf0ff}
+.v2g--tidy .tidy__box[data-kind="pack"]{background:#ecfaf3}
+.v2g--tidy .tidy__boxpic{width:34px;height:34px}
+.v2g--tidy .tidy__boxpic svg{display:block;width:100%;height:100%}
+.v2g--tidy .tidy__box b{font-size:.76rem;font-weight:900;line-height:1.15;word-break:keep-all;text-align:center}
+.v2g--tidy .tidy__num{position:absolute;left:8px;top:6px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ffd6e4;color:#9b2a55;font-size:.72rem;font-weight:900}
+.v2g--tidy .tidy__count{position:absolute;right:8px;top:6px;font-size:.72rem;font-weight:900;color:#6f5b63}
+.v2g--tidy .tidy__boxes.is-ready .tidy__box{box-shadow:0 0 0 2px #ffb3d1,0 5px 0 2px #e98fb5}
+.v2g--tidy .tidy__box.is-over{scale:1.06;box-shadow:0 0 0 3px #ff8fbd,0 5px 0 2px #d77ea3}
+.v2g--tidy .tidy__box.is-yes{animation:tidyYes .4s ease-out}
+.v2g--tidy .tidy__box.is-no{animation:tidyWrong .4s ease-out}
+.v2g--tidy .tidy__box:active{translate:0 3px;box-shadow:0 0 0 2px #efd9cc,0 2px 0 2px #e6c7b6}
+.v2g--tidy .tidy__box .v2g__float{top:-6px}
+.v2g--tidy .tidy__floor>.v2g__float{top:40%;font-size:1.3rem}
+
+@keyframes tidyFever{to{box-shadow:0 0 0 3px #ffb86b}}
+@keyframes tidyHint{30%{box-shadow:inset 0 0 0 4px #ff8fbd}}
+@keyframes tidyWrong{20%{transform:translateX(-6px)}50%{transform:translateX(6px)}80%{transform:translateX(-3px)}to{transform:none}}
+@keyframes tidyBack{from{scale:.3;opacity:0}60%{scale:1.15;opacity:1}to{scale:1}}
+@keyframes tidyYes{35%{scale:1.1;background:#fff4c9}to{scale:1}}
+@keyframes tidyReven{from{transform:translateX(80%);opacity:0}to{transform:none;opacity:1}}
+@keyframes tidyHop{50%{transform:translateY(-12px) rotate(-3deg)}}
+
+.v2g--tidy.is-reduced .tidy__thing.is-picked{box-shadow:0 0 0 4px #d6669a}
+
+@media (max-width:560px){
+  .v2g--tidy .tidy__momo{width:52px;height:52px}
+  .v2g--tidy .tidy__status p{font-size:.74rem;padding:2px 8px}
+  .v2g--tidy .tidy__box{min-height:66px;padding:6px 2px 4px}
+  .v2g--tidy .tidy__boxpic{width:28px;height:28px}
+  .v2g--tidy .tidy__box b{font-size:.66rem}
+  .v2g--tidy .tidy__num{width:17px;height:17px;font-size:.64rem;left:5px;top:4px}
+  .v2g--tidy .tidy__count{right:5px;top:4px}
+  .v2g--tidy .tidy__boxes{gap:5px}
+}
+@media (max-height:560px){
+  .v2g--tidy .tidy__momo{display:none}
+  .v2g--tidy .tidy__box{min-height:56px}
+  .v2g--tidy .tidy__boxpic{width:24px;height:24px}
+}

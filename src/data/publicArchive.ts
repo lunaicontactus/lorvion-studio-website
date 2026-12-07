@@ -205,7 +205,7 @@ const SOUND: readonly ArchiveTrack[] = [
   { id: 'track-parcel', title: '택배 정리', titleEn: 'Parcel Sorting', note: '김로드의 버그 잡기.', noteEn: 'Kim Rod’s Bug Hunt.', src: `${M}/parcel.m4a`, length: 114 },
   { id: 'track-moon', title: 'Moon Lantern Drift', titleEn: 'Moon Lantern Drift', note: '별똥별 받기.', noteEn: 'Starfall Catch.', src: `${M}/moon_lantern_drift.m4a`, length: 83 },
   { id: 'track-snack', title: '도깨비 야식 심부름', titleEn: 'Midnight Snack Run', note: '루키의 짝 맞추기.', noteEn: 'Ruki’s Memory Match.', src: `${M}/snack.m4a`, length: 30 },
-  { id: 'track-desk', title: 'Dokkaebi Desk Morning', titleEn: 'Dokkaebi Desk Morning', note: '요미의 리듬 게임.', noteEn: 'Yomi’s Rhythm.', src: `${M}/desk_morning.m4a`, length: 59 },
+  { id: 'track-desk', title: 'Dokkaebi Desk Morning', titleEn: 'Dokkaebi Desk Morning', note: '모모의 차고 정리 대작전.', noteEn: 'Momo’s Big Garage Tidy-Up.', src: `${M}/desk_morning.m4a`, length: 59 },
   { id: 'track-poko', title: 'POKO 부장님 몰래 딴짓', titleEn: 'POKO, Slacking Off', note: '포코의 이야기 퍼즐.', noteEn: 'Poko’s Story Puzzle.', src: `${M}/poko.m4a`, length: 115 },
   { id: 'track-drawer', title: 'Little Drawer Clue', titleEn: 'Little Drawer Clue', note: '임레븐의 간식 찾기.', noteEn: 'Reven’s Snack Hunt.', src: `${M}/little_drawer_clue.m4a`, length: 71 },
   { id: 'track-playground', title: '바깥', titleEn: 'Outside', note: '차고 문 밖 놀이터 (첫 판).', noteEn: 'The playground outside the garage door (first edition).', src: `${M}/playground.m4a`, length: 113 },

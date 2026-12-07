@@ -28,7 +28,7 @@ const EXPECT = {
   garage: ['shutter_open', 'welcome_chime', 'notify', 'cat_meow', 'ui_menu', 'cat_purr', 'pet_happy', 'sticker_stick', 'ui_open'],
   settle: ['keyboard_typing', 'tools_clink', 'chair_scoot', 'cup_set', 'cat_cushion'],
   pages: ['guestbook_post', 'album_open', 'star_twinkle'],
-  games: ['round_tick', 'ideas_catch', 'memory_flip', 'memory_match', 'treat_sniff', 'story_place', 'rhythm_hit', 'starfall_catch', 'bugs_squash', 'game_clear'],
+  games: ['round_tick', 'ideas_catch', 'memory_flip', 'memory_match', 'treat_sniff', 'story_place', 'rhythm_hit', 'tools_clink', 'sticker_stick', 'starfall_catch', 'bugs_squash', 'game_clear'],
   loops: ['night_ambience'],
 }
 
@@ -157,7 +157,7 @@ async function collect(p, label) {
 }
 
 // ── every arcade game, played to the end with eager (random) input ─────────
-const GAMES = ['ideas', 'memory', 'treat', 'story', 'rhythm', 'starfall', 'bugs']
+const GAMES = ['ideas', 'memory', 'treat', 'story', 'tidy', 'starfall', 'bugs']
 for (const id of (process.env.GAMES ? process.env.GAMES.split(',') : GAMES)) {
   const { p, ctx } = await page(`/?play=${id}#garage`)
   await p.waitForSelector('[data-game-start]', { timeout: 30000 }).catch(() => {})
@@ -172,7 +172,7 @@ for (const id of (process.env.GAMES ? process.env.GAMES.split(',') : GAMES)) {
   while (Date.now() - t0 < Number(process.env.GAME_MS ?? 95000)) {
     const done = await p.locator('[data-game-result], .game__result').count().catch(() => 0)
     if (done) break
-    if (id === 'rhythm' || id === 'starfall') {
+    if (id === 'starfall') {
       await p.keyboard.press(['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp'][Math.floor(Math.random() * 4)]).catch(() => {})
       await p.waitForTimeout(90)
       continue

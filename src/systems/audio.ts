@@ -164,12 +164,12 @@ export const TRIM: Readonly<Record<string, number>> = {
   [`${SFX}/ambience/playground_night.m4a`]: 0.39,
   // 11-30, the arcade's own songs, gated loudness against the game tracks already on the site
   // (poko, snack, parcel ≈ −16.2): Tiny Office Tumbles came out 2 dB over them, Desk Morning
-  // (the rhythm game's song) 0.7 dB over the garage's song it replaces.
+  // (the rhythm game's song then, MOMO's tidy-up's since 12-07) 0.7 dB over the garage's song.
   [`${SFX}/music/tiny_office_tumbles.m4a`]: 0.8,
   [`${SFX}/music/desk_morning.m4a`]: 0.92,
 }
 const trim = (src: string): number => TRIM[src] ?? 1
-/** The loudness correction for a file, for a player that sets its own level (the rhythm game's song). */
+/** The loudness correction for a file, for a player that sets its own level. */
 export const trimFor = trim
 
 /** The same clip again this soon is a double trigger, not a second sound. */

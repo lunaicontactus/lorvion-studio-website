@@ -183,9 +183,10 @@ jobs:
     if: needs.changes.outputs.e2e_v2 == 'true'
     # 12-05: both WebKit jobs run on macOS — the Linux runner draws WebKit at 4–5 frames a second
     # (the iPhone 13's 3× screen in software at 4) and its media engine reports the song's position
-    # tens of ms off now and then, too coarse for the rhythm game's timing tests; macOS's WebKit is
-    # Safari's own. Same tests, same bars. Free for a public repository. Every other browser stays
-    # on Linux.
+    # tens of ms off now and then; macOS's WebKit is Safari's own. (12-07: the rhythm game that
+    # needed it is retired, but the crew and game specs still want real frames.) Same tests, same
+    # bars. The standard macos-latest runner, free for a public repository — no paid larger runner.
+    # Every other browser stays on Linux.
     runs-on: ${{ matrix.os || 'ubuntu-latest' }}
     timeout-minutes: 35
     concurrency:

@@ -13,7 +13,7 @@ import { IDEAS_GAME } from '@/games/ideas/def'
 import { MEMORY_GAME } from '@/games/memory/def'
 import { TREAT_GAME } from '@/games/treat/def'
 import { STORY_GAME } from '@/games/story/def'
-import { RHYTHM_GAME } from '@/games/rhythm/def'
+import { TIDY_GAME } from '@/games/tidy/def'
 import { MOCK_GAME } from '@/games/mock'
 import type { GameDef } from '@/games/types'
 
@@ -28,7 +28,7 @@ export const GAMES: readonly GameDef[] = [SNEAK_GAME, SNACK_GAME, DELIVERY_GAME]
  * description and fetched when opened (src/games/v2/lazy.ts). Only finished
  * games are listed: a game that is not done is not here.
  */
-export const ARCADE_GAMES: readonly GameDef[] = [STARFALL_GAME, BUGS_GAME, IDEAS_GAME, MEMORY_GAME, TREAT_GAME, STORY_GAME, RHYTHM_GAME]
+export const ARCADE_GAMES: readonly GameDef[] = [STARFALL_GAME, BUGS_GAME, IDEAS_GAME, MEMORY_GAME, TREAT_GAME, STORY_GAME, TIDY_GAME]
 
 /** Is this one of the arcade's games (played in the garage, not outside)? */
 export function isArcadeGame(id: string): boolean {

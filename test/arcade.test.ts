@@ -210,7 +210,7 @@ describe('김로드의 버그 잡기', () => {
 
 describe('the arcade', () => {
   it('has every arcade game by id, outside the playground and outside the secret door', () => {
-    expect(ARCADE_GAMES.map((g) => g.id)).toEqual(['starfall', 'bugs', 'ideas', 'memory', 'treat', 'story', 'rhythm'])
+    expect(ARCADE_GAMES.map((g) => g.id)).toEqual(['starfall', 'bugs', 'ideas', 'memory', 'treat', 'story', 'tidy'])
     for (const g of ARCADE_GAMES) {
       expect(gameById(g.id)).toBe(g)
       expect(isArcadeGame(g.id)).toBe(true)
