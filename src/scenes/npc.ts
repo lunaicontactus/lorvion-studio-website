@@ -1141,8 +1141,17 @@ export function mountNpc(
         if (plan.length && nextStep()) return
         if (!owesErrand && rng() < ROUTINE_SHARE && startRoutine()) return
         if (owesErrand && startRoutine()) {
-          owesErrand = false
-          return
+          // (`state` as it is now: startRoutine has just moved it on.)
+          if ((state as NpcState) === 'WALK' || waiting) {
+            owesErrand = false
+            return
+          }
+          // 12-07: a job can begin where it already stands — looking round the shelf, a pause, the
+          // bench it is at — and then the first errand was no trip at all. On a phone (a cast of
+          // two) the room stood still for 28–40 s of a visit (measured, 12 loads): NUNU went from
+          // the bench to the same bench. The first one is a walk; this job can come later.
+          endRoutine()
+          lookAt = null
         }
         // Somebody else is at the thing this one likes. Stand and look at it
         // rather than quietly going somewhere else: two dokkaebi both wanting
@@ -1173,7 +1182,9 @@ export function mountNpc(
           ['work', benches.length ? profile.work * t.work : 0],
           ['sit', seats.length ? profile.sit * t.sit : 0],
         ])
-        owesErrand = false
+        // Settled here for a seat or a bench (both already far enough, above); a wander settles it
+        // in CHOOSE_TARGET, once a place far enough away has been found.
+        if (next !== 'wander') owesErrand = false
         if (next === 'sit') {
           // Nearest decent seat, not best seat anywhere. Choosing by comfort
           // alone had NUNU — the one whose whole character is being unhurried
@@ -1309,6 +1320,7 @@ export function mountNpc(
           go('IDLE', idleSpell())
           return
         }
+        owesErrand = false
         target = next
         // Every waypoint, not only the ones in front of something. A patch of
         // floor is as bookable as a fridge door and for the same reason: two
@@ -1880,7 +1892,9 @@ export function mountNpc(
           ? { state, wait, action: 'work', dir: 'back' }
           : state === 'INTERACT'
             ? { state, wait, action: 'idle', dir: direction }
-            : null
+            : state === 'IDLE'
+              ? { state, wait: Math.max(0, wait), action: 'idle', dir: direction }
+              : null
         pose('idle', faceFor(from.x - x, from.y - y))
         go('REACT', 1300 + rng() * 600)
       }
@@ -1924,7 +1938,11 @@ export function mountNpc(
           ? { state, wait, action: 'sit', dir: sitAt?.facing ?? 'front' }
           : state === 'INTERACT'
             ? { state, wait, action: 'idle', dir: direction }
-            : null
+            // 12-07: standing about, too, goes back to what was left of it. A fresh spell after
+            // every moment meant a room of two glancing at each other never got round to walking.
+            : state === 'IDLE'
+              ? { state, wait: Math.max(0, wait), action: 'idle', dir: direction }
+              : null
       pose('wave', 'front')
       nudge('hop', 560)
       go('REACT', waveMs + 500)
@@ -2004,7 +2022,11 @@ export function mountNpc(
           ? { state, wait, action: 'sit', dir: sitAt?.facing ?? 'front' }
           : state === 'INTERACT'
             ? { state, wait, action: 'idle', dir: direction }
-            : null
+            // 12-07: standing about, too, goes back to what was left of it. A fresh spell after
+            // every moment meant a room of two glancing at each other never got round to walking.
+            : state === 'IDLE'
+              ? { state, wait: Math.max(0, wait), action: 'idle', dir: direction }
+              : null
       lookAt = null
       pose('idle', facing)
       go('REACT', ms)
