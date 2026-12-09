@@ -386,6 +386,20 @@ export function mountNpc(
   /** What to go back to after a brief reaction that interrupted a job. */
   let back: { state: NpcState; wait: number; action: SpriteAction; dir: SpriteDirection } | null = null
   /**
+   * 12-09: what was left of a spell of standing about when a moment cut into it (a hello from the
+   * crew, a look up, a glance). Standing about resumes with what was left, not a fresh spell. On
+   * eungarage.com on an iPhone (six in the room, measured, 6 loads) every hello in the room handed out
+   * a new 5–15 s spell, and somebody stood 30–40 s without a step in five loads of six.
+   */
+  let idleLeft: number | null = null
+  /**
+   * 12-09: no walk yet this visit. The first spell of standing about is the character's shortest,
+   * and the first trip goes at the first gap (Crowd.maySetOff). Measured on the six-strong room on an
+   * iPhone: after the opening pose a full 8–15 s spell, then 10–15 s in line, put POKO's first step
+   * past 30 s in four loads of six.
+   */
+  let firstTrip = true
+  /**
    * Which way the current job is done. The bench has a front cycle as well as
    * a back one, so a dokkaebi can be busy without showing us the back of its
    * head for the whole shift.
@@ -682,7 +696,9 @@ export function mountNpc(
    */
   const idleSpell = (): number => plan.length
     ? 700 + rng() * 1300
-    : (profile.idleFor[0] + rng() * (profile.idleFor[1] - profile.idleFor[0])) * lean().idle
+    : firstTrip
+      ? profile.idleFor[0] * (0.3 + rng() * 0.5) * lean().idle
+      : (profile.idleFor[0] + rng() * (profile.idleFor[1] - profile.idleFor[0])) * lean().idle
   const setRoutine = (r: string | null): void => {
     if (r) el.dataset['routine'] = r
     else delete el.dataset['routine']
@@ -703,6 +719,13 @@ export function mountNpc(
   })
 
   const go = (next: NpcState, ms = 0): void => {
+    const moment = next === 'REACT' || next === 'GREET' || next === 'LOOK' || next === 'GLANCE'
+    if (state === 'IDLE' && moment && wait > 0 && Number.isFinite(wait)) idleLeft = wait
+    else if (next === 'IDLE' && idleLeft !== null && Number.isFinite(ms)) {
+      // Back from a moment: the rest of the spell it cut into, never longer than a fresh one.
+      if (state === 'REACT' || state === 'GREET' || state === 'LOOK' || state === 'GLANCE') ms = Math.min(ms, idleLeft)
+      idleLeft = null
+    } else if (!moment) idleLeft = null
     if (next === 'SIT' && state !== 'SIT') sitSince = performance.now()
     if (onscreen && !away && next !== state && (next === 'WORK' || next === 'SIT')) {
       opts.onSettle?.(next === 'WORK' ? 'work' : 'sit', next === 'WORK' ? target?.objectId : target?.id)
@@ -751,7 +774,7 @@ export function mountNpc(
   }
 
   const beginWalk = (force = false, fresh = true): void => {
-    if (!force && crowd && !crowd.maySetOff(id)) {
+    if (!force && crowd && !crowd.maySetOff(id, firstTrip)) {
       // Wait for a gap and go anyway. Throwing the errand away and rolling
       // again biased the whole room: a dokkaebi whose personality is mostly
       // "wants to be at the bench" wants to walk more often than one whose
@@ -764,6 +787,7 @@ export function mountNpc(
     }
     waiting = false
     resuming = false
+    firstTrip = false
     crowd?.startWalk(id)
     // Only a new errand starts the patience clock again. Carrying on after
     // standing aside for somebody is the same walk, and resetting it there is

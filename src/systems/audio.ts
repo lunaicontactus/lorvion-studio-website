@@ -266,6 +266,19 @@ class AudioManager {
     return pref.enabled
   }
 
+  /** One element per clip, made the first time it is wanted and kept. */
+  private effectEl(name: ClipName, src: string): HTMLAudioElement {
+    const el = new Audio(src)
+    el.preload = 'auto'
+    // Which clip this element is, by name: two names may share a file
+    // (the crew's footstep and MOMO's run), and the tests listen by name.
+    el.dataset['clip'] = name
+    el.dataset['bus'] = UI_CLIPS.has(name) ? 'ui' : 'sfx'
+    this.mix.assign(el, UI_CLIPS.has(name) ? 'ui' : 'sfx')
+    this.cache.set(name, el)
+    return el
+  }
+
   play(name: string, volume = 0.5): void {
     if (!this.unlocked || !pref.enabled) return
     const src = CLIPS[name as ClipName]
@@ -289,16 +302,7 @@ class AudioManager {
         }
         if (ringing >= VOICES) return
       }
-      if (!el) {
-        el = new Audio(src)
-        el.preload = 'auto'
-        // Which clip this element is, by name: two names may share a file
-        // (the crew's footstep and MOMO's run), and the tests listen by name.
-        el.dataset['clip'] = name
-        el.dataset['bus'] = UI_CLIPS.has(name) ? 'ui' : 'sfx'
-        this.mix.assign(el, UI_CLIPS.has(name) ? 'ui' : 'sfx')
-        this.cache.set(name, el)
-      }
+      el ??= this.effectEl(name as ClipName, src)
       this.lastPlayed.set(name, now)
       el.currentTime = 0
       this.mix.level(el, volume * trim(src))
@@ -438,6 +442,10 @@ class AudioManager {
   /** The garage's own song, from where it left off. */
   private playGarage(hand: Hand): void {
     if (!this.unlocked || !pref.enabled || !this.inRoom) return
+    // 12-09: the crew's footstep is ready with the room's song. The crew now set off within seconds
+    // of a visit (src/systems/crowd.ts), so its element was being made a moment into the room — on
+    // a tab coming back, in the middle of whatever else — instead of with the room's sound.
+    if (!this.cache.has('crew_step')) this.effectEl('crew_step', CLIPS.crew_step)
     if (!this.bgm) {
       this.bgm = this.musicEl()
       this.bgm.loop = true

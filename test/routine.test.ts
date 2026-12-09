@@ -209,6 +209,54 @@ describe('4 · no more than two on the move', () => {
     expect(crowd.maySetOff('a'), 'already walking is always allowed').toBe(true)
   })
 
+  it('12-09: whoever has waited longest goes next, and nobody waits more than a few seconds for a gap', () => {
+    // Six in the room, one walking: the lottery alone left the same one waiting 15–25 s.
+    const crowd = new Crowd({ random: () => 0.99 }) // every lottery lost
+    crowd.startWalk('a')
+    expect(crowd.maySetOff('b')).toBe(false)
+    crowd.step(1000)
+    expect(crowd.maySetOff('c')).toBe(false)
+    // b and c keep asking, as a waiting crew member does every 1–2 s.
+    let went: string | null = null
+    for (let t = 0; t < 8000 && !went; t += 1000) {
+      crowd.step(1000)
+      if (crowd.maySetOff('c')) went = 'c'
+      else if (crowd.maySetOff('b')) went = 'b'
+    }
+    expect(went, 'b waited first').toBe('b')
+    crowd.startWalk('b')
+    // Two on the move: still never a third, however long c has waited.
+    for (let t = 0; t < 20; t++) {
+      crowd.step(1000)
+      expect(crowd.maySetOff('c')).toBe(false)
+    }
+    crowd.endWalk('a')
+    expect(crowd.maySetOff('c'), 'the long waiter takes the gap').toBe(true)
+  })
+
+  it('a wait nobody asks about any more does not hold up the room', () => {
+    const crowd = new Crowd({ random: () => 0.99 })
+    crowd.startWalk('a')
+    expect(crowd.maySetOff('gone')).toBe(false) // then carried off, never asks again
+    crowd.step(500)
+    expect(crowd.maySetOff('b')).toBe(false)
+    crowd.step(9000)
+    crowd.endWalk('a')
+    expect(crowd.maySetOff('b')).toBe(true)
+  })
+
+  it('a first trip of the visit takes the second place at once; a third still never goes', () => {
+    const crowd = new Crowd({ random: () => 0.99 }) // every lottery lost
+    crowd.startWalk('a')
+    expect(crowd.maySetOff('b')).toBe(false)
+    crowd.step(500)
+    expect(crowd.maySetOff('c', true), 'c waits behind b, who asked first').toBe(false)
+    crowd.step(1000)
+    expect(crowd.maySetOff('b', true)).toBe(true)
+    crowd.startWalk('b')
+    expect(crowd.maySetOff('c', true)).toBe(false)
+  })
+
   it('one small movement at a time while anybody walks', () => {
     const crowd = new Crowd()
     expect(crowd.mayFidget('a')).toBe(true)
