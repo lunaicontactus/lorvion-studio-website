@@ -84,6 +84,17 @@ const CROSSING = 150
 const WALKERS = 2
 /** How often a would-be second walker goes rather than waiting a beat. */
 const SECOND_WALKER = 0.3
+/**
+ * 12-09: waited this long for a gap, it goes as soon as there is one. The beat above is a lottery
+ * every 1–2 s, and with six in the room (eungarage.com on an iPhone, measured) the same one lost it
+ * for 15–25 s while others won theirs, and stood 30–40 s without a step. Still never a third walker.
+ */
+const PATIENT_MS = 5000
+/**
+ * A wait not asked about again in this long is over (carried off, gone): forget it. Longer than a
+ * hello, a look up and the next ask put together (2.6 + 2.3 s), or a hello cost the place in line.
+ */
+const WAIT_STALE_MS = 8000
 /** Near enough to say hello: a couple of body widths, close enough to pass. */
 const GREET_RADIUS = 320
 /** How often the crowd looks for a meeting worth having. */
@@ -131,6 +142,8 @@ export class Crowd {
   private lastBubble = 0
   private sinceSocial = 0
   private clock = 0
+  /** Who is waiting for a gap to set off, since when, and when it last asked (maySetOff). */
+  private readonly waits = new Map<string, { since: number; asked: number }>()
   private readonly random: () => number
   private readonly bubbleBudget: number
 
@@ -239,14 +252,27 @@ export class Crowd {
    * mostly look like, with the others at a job or resting. Forced walks —
    * stepping aside for the visitor, coming on stage — do not ask.
    */
-  maySetOff(id: string): boolean {
+  maySetOff(id: string, firstTrip = false): boolean {
+    if (this.walking.has(id)) return true
+    for (const [other, w] of this.waits) if (this.clock - w.asked > WAIT_STALE_MS) this.waits.delete(other)
+    const w = this.waits.get(id) ?? { since: this.clock, asked: this.clock }
+    w.asked = this.clock
+    this.waits.set(id, w)
     if (!this.mayWalk(id)) return false
-    if (this.walking.has(id) || this.walking.size === 0) return true
-    return this.random() < SECOND_WALKER
+    // Whoever has waited longest goes first; nobody waits for ever behind luckier ones.
+    for (const [other, o] of this.waits) if (other !== id && o.since < w.since) return false
+    // A first trip of the visit does not wait a beat: everybody in the room has one to take, and
+    // two at a time is room enough for all of them early on.
+    if (this.walking.size === 0 || firstTrip || this.clock - w.since >= PATIENT_MS || this.random() < SECOND_WALKER) {
+      this.waits.delete(id)
+      return true
+    }
+    return false
   }
 
   startWalk(id: string): void {
     this.walking.add(id)
+    this.waits.delete(id)
   }
 
   endWalk(id: string): void {
