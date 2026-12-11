@@ -26,7 +26,8 @@ describe('the LUNAI documents keep their legal text (PHASE H)', () => {
   // to a document's words is a legal change, not a design one: it needs the
   // user's decision, and then a new value here.
   const PROD: Readonly<Record<string, string>> = {
-    'privacy.html': 'faaf50923ef8b59b',
+    // 12-11: revised policy (v2 base · Google sign-in section · English version), by the user's instruction for Google brand verification.
+    'privacy.html': 'd0fbf6c6030a0417',
     'terms.html': 'f3cd0d9ed22a2196',
     'account-deletion.html': '155a7d84421d4ece',
     'community-guidelines.html': '039ea29fba53bd16',

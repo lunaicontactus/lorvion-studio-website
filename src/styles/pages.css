@@ -184,3 +184,10 @@
 /* 11-27: the user's crew pictures at the top of the crew / studio / works pages. */
 .crew-art{margin:0 0 30px;border-radius:26px;overflow:hidden;background:#efe3f7;box-shadow:0 0 0 4px #fff,0 0 0 6px rgba(240,160,190,.45),0 14px 34px rgba(110,70,140,.16)}
 .crew-art img{display:block;width:100%;height:auto}
+
+/* 12-11: LUNAI's own page (lunai.html) — the app's icon beside its name. */
+.lunai-head{display:flex;align-items:center;gap:22px}
+.lunai-head__icon{flex:none;width:112px;height:112px;border-radius:26px;box-shadow:0 10px 26px rgba(0,0,0,.28)}
+.lunai-head__ko{font-size:.6em;font-weight:600;opacity:.8}
+.lunai-page .doc-nav{margin:0 0 26px}
+@media (max-width:520px){ .lunai-head{flex-direction:column;align-items:flex-start;gap:14px} .lunai-head__icon{width:84px;height:84px;border-radius:20px} }
