@@ -451,3 +451,72 @@ describe('11-22: a patch of floor somebody is standing on is not free', () => {
   })
 })
 
+
+describe('12-11: getting by somebody standing in the way', () => {
+  // The 2.0 room's crew stand 170 tall: a body width (personal space) of 136.
+  const room = () => new Crowd({ crewHeight: 170 })
+
+  it('finds the one standing ahead on the line, at about the walker’s depth — not behind, not at another depth', () => {
+    const crowd = room()
+    const walker = member('a', 1000, 930)
+    const ahead = member('b', 1200, 940)
+    const behind = member('c', 850, 930)
+    const deeper = member('d', 1100, 1100)
+    for (const m of [walker, ahead, behind, deeper]) crowd.join(m)
+    crowd.startWalk('a')
+    const way = crowd.inTheWay('a', 1000, 930, { x: 1700, y: 930 })
+    expect(way?.member.id).toBe('b')
+    expect(way?.atTarget).toBe(false)
+    expect(crowd.inTheWay('a', 1000, 930, { x: 400, y: 930 })?.member.id, 'going the other way: c').toBe('c')
+  })
+
+  it('says so when the place it is going to is right beside them', () => {
+    const crowd = room()
+    crowd.join(member('a', 1000, 930))
+    crowd.join(member('b', 1250, 935))
+    crowd.startWalk('a')
+    expect(crowd.inTheWay('a', 1000, 930, { x: 1290, y: 930 })?.atTarget).toBe(true)
+    expect(crowd.inTheWay('a', 1000, 930, { x: 1700, y: 930 })?.atTarget).toBe(false)
+  })
+
+  it('leaves somebody walking straight at it to the passing lanes (oncoming)', () => {
+    const crowd = room()
+    const b = Object.assign(member('b', 1200, 930), { heading: -1 })
+    crowd.join(member('a', 1000, 930))
+    crowd.join(b)
+    crowd.startWalk('a')
+    crowd.startWalk('b')
+    expect(crowd.inTheWay('a', 1000, 930, { x: 1700, y: 930 })).toBeNull()
+  })
+
+  it('no push apart while one goes by at plainly another depth; the same depth still pushes', () => {
+    const crowd = room()
+    crowd.join(member('a', 1000, 930))
+    crowd.join(member('b', 1010, 1040)) // 110 deeper: more than 0.6 of a body width
+    crowd.startWalk('a')
+    expect(crowd.separation('a', 1000, 930)).toEqual({ x: 0, y: 0, slow: 1 })
+    expect(crowd.separation('b', 1010, 1040)).toEqual({ x: 0, y: 0, slow: 1 })
+    const same = room()
+    same.join(member('a', 1000, 930))
+    same.join(member('b', 1010, 960))
+    same.startWalk('a')
+    expect(same.separation('a', 1000, 930).x).not.toBe(0)
+    // Two standing at those depths still keep apart: passing is for somebody on the move.
+    const standing = room()
+    standing.join(member('a', 1000, 930))
+    standing.join(member('b', 1010, 1040))
+    expect(standing.separation('a', 1000, 930).y).not.toBe(0)
+  })
+
+  it('two may step aside at once, not three', () => {
+    const crowd = room()
+    expect(crowd.mayStepAside('a')).toBe(true)
+    crowd.startAside('a')
+    expect(crowd.mayStepAside('b')).toBe(true)
+    crowd.startAside('b')
+    expect(crowd.mayStepAside('c')).toBe(false)
+    expect(crowd.mayStepAside('a')).toBe(true)
+    crowd.endAside('a')
+    expect(crowd.mayStepAside('c')).toBe(true)
+  })
+})

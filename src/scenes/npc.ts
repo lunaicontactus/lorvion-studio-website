@@ -358,6 +358,29 @@ export function mountNpc(
   let y = 0
   /** While passing somebody coming the other way: the depth to walk at. */
   let laneY: number | null = null
+  /**
+   * 12-11: who this walker is going round (standing, sitting, or slower the same way), and whether it
+   * has already asked them to step aside this pass.
+   */
+  let passing: string | null = null
+  let askedAside = false
+  /** Already gone round this one on this walk: meeting them again, it asks them to step aside. */
+  let wentRound: string | null = null
+  /**
+   * 12-11: stepping aside for a walker who cannot go round (Crowd.inTheWay → makeWay). A short step in
+   * depth, a wait until they are by, a step back — and whatever it was doing (the bench, the line for
+   * a gap on the floor, what was left of a spell of standing about) carries on where it left off.
+   */
+  let aside: {
+    readonly for: string
+    readonly home: { readonly x: number; readonly y: number }
+    readonly to: { readonly x: number; readonly y: number }
+    readonly from: number
+    phase: 'out' | 'wait' | 'back'
+    t: number
+    readonly action: SpriteAction
+    readonly dir: SpriteDirection
+  } | null = null
   /** How long a shuffle aside has been pushing without getting anywhere. */
   let shuffleStuck = 0
   /** How long the feet have been going the opposite way to the walk (pushed). */
@@ -750,7 +773,12 @@ export function mountNpc(
     if (next !== 'WALK') {
       crowd?.endWalk(id)
       laneY = null
+      passing = null
+      askedAside = false
+      wentRound = null
     }
+    // Anything that moves it on — the visitor's hand, a summons — ends a step aside where it stands.
+    if (aside) endAside()
     if (debugEl) debugEl.textContent = `${state} ${target?.id ?? ''}`
   }
 
@@ -1083,8 +1111,91 @@ export function mountNpc(
     return nextStep()
   }
 
+  /** Done stepping aside: back to the picture of what it was doing. */
+  const endAside = (): void => {
+    if (!aside) return
+    const a = aside
+    aside = null
+    delete el.dataset['aside']
+    crowd?.endAside(id)
+    pose(a.action, a.dir)
+    place()
+  }
+  /** No one else standing (or stepping) on this patch. */
+  const clearAt = (p: { x: number; y: number }, r = 0.8): boolean => {
+    if (!crowd) return true
+    const space = crowd.personalSpace
+    for (const other of crowd.around(p.x, p.y, space * 1.2)) {
+      if (other.id === id || crowd.isWalking(other.id)) continue
+      if (Math.abs(other.at.x - p.x) < space * r && Math.abs(other.at.y - p.y) < space * 0.6) return false
+    }
+    return true
+  }
+  const stepAside = (dt: number): void => {
+    const a = aside!
+    const walker = crowd?.member(a.for) ?? null
+    const goneBy = !walker || !crowd?.isWalking(a.for)
+      || (walker.at.x - a.home.x) * a.from > (crowd?.personalSpace ?? 136) * 0.75
+    const toward = (p: { x: number; y: number }): boolean => {
+      const dx = p.x - x
+      const dy = p.y - y
+      const d = Math.hypot(dx, dy)
+      const m = (graph.speed * 0.8 * dt) / 1000
+      if (d <= m) {
+        x = p.x
+        y = p.y
+        place()
+        return true
+      }
+      x += (dx / d) * m
+      y += (dy / d) * m
+      pose('walk', faceFor(dx, dy * 3))
+      place()
+      return false
+    }
+    a.t += dt
+    if (a.phase === 'out') {
+      // Out of the way; if the walker is past before it got there, straight back.
+      if (toward(a.to) || goneBy) {
+        a.phase = goneBy ? 'back' : 'wait'
+        a.t = 0
+        // Turned to watch them by.
+        if (!goneBy && walker) pose('idle', walker.at.x >= x ? 'right' : 'left')
+      }
+      return
+    }
+    if (a.phase === 'wait') {
+      if (goneBy || a.t > 3500) {
+        a.phase = 'back'
+        a.t = 0
+      }
+      return
+    }
+    // Back to its place, if the place is still its own. Somebody else standing there now: stay
+    // where it is. A job there (the desk, the fridge) waits a little for them to move off; still
+    // there, it gives the job up — walking back into them is the one thing it never does.
+    if (!clearAt(a.home)) {
+      if (booked && a.t < 2500) return
+      endAside()
+      if (booked && (state === 'WORK' || state === 'INTERACT')) {
+        unbook()
+        target = null
+        sitAt = null
+        pose('idle', 'front')
+        go('IDLE', 500 + rng() * 900)
+      }
+      return
+    }
+    if (toward(a.home)) endAside()
+  }
+
   const step = (dt: number): void => {
     if (state === 'PAUSED' || state === 'AWAY') return
+    // Stepping aside: the rest of what it is doing waits, clock and all (it is a moment, not a change).
+    if (aside) {
+      stepAside(dt)
+      return
+    }
     wait -= dt
     // Standing about is never standing still. Not while calm, though: a
     // figure fidgeting behind an open panel is a distraction.
@@ -1196,11 +1307,13 @@ export function mountNpc(
         if (owesErrand && startRoutine()) {
           // (`state` as it is now: startRoutine has just moved it on.)
           const setOff = (state as NpcState) === 'WALK' || waiting
-          if (setOff && (!target || inReach(target))) {
+          if (setOff && target && inReach(target) && farEnough(target)) {
             owesErrand = false
             return
           }
           // A job that starts across the room is not a first trip (FIRST_REACH): it can come later.
+          // Nor one at the very place it stands (12-11: MOMO, at its desk from the start, "walked" to
+          // that desk in one frame and then worked there till 48 s).
           if (setOff) {
             unbook()
             target = null
@@ -1467,7 +1580,11 @@ export function mountNpc(
         const patience = walkPatience({ stuck, nearest }, distance, dt, pace)
         stuck = patience.stuck
         nearest = patience.nearest
-        if (stuck > STUCK_MS) {
+        // 12-11: or nearly there, and somebody is standing right where it was going. Asking them
+        // to step aside would only have them come back into it; it changes its mind, at once.
+        const taken = crowd && !exiting && !entering && distance < crowd.personalSpace * 1.6
+          && crowd.inTheWay(id, x, y, target)?.atTarget
+        if (stuck > STUCK_MS || taken) {
           unbook()
           target = null
           sitAt = null
@@ -1494,8 +1611,51 @@ export function mountNpc(
             const roomBack = y - graph.floor.top - 6
             const toFront = front ? roomFront >= want * 0.6 || roomBack < want * 0.6 : roomBack < want * 0.6 && roomFront >= want * 0.6
             laneY = toFront ? Math.min(graph.floor.bottom - 6, y + want) : Math.max(graph.floor.top + 6, y - want)
-          } else if (!on && laneY !== null) {
+          } else if (!on && laneY !== null && !passing) {
             laneY = null
+          }
+          // 12-11: somebody standing (or sitting, or slower the same way) on the line ahead. Go
+          // round them, in front or behind, plainly at another depth; where there is no room for
+          // that, or the place it is going to is right beside them, or going round is getting
+          // nowhere, ask them to step aside. Walking into their back and shuffling there until
+          // the errand was given up (3.8 s, ~9 times a visit-minute and a half) is what this was.
+          if (passing) {
+            const m = crowd.member(passing)
+            // By them, or on the last stretch to its place (a lane there would hold it off the place
+            // for good): back to its own way.
+            if (!m || (m.at.x - x) * Math.sign(dx) < -crowd.personalSpace * 0.7 || Math.abs(m.at.y - y) > crowd.personalSpace * 1.6
+              || Math.abs(target.x - x) < crowd.personalSpace * 0.5) {
+              if (laneY !== null) wentRound = passing
+              passing = null
+              askedAside = false
+              if (!on) laneY = null
+            } else if (!askedAside && stuck > 700) {
+              askedAside = true
+              m.makeWay?.(member)
+            }
+          }
+          if (!on && !passing) {
+            const way = crowd.inTheWay(id, x, y, target)
+            if (way && !way.atTarget) {
+              const m = way.member
+              const want = crowd.passDepth
+              const front = m.at.y + want
+              const back = m.at.y - want
+              const okFront = front <= graph.floor.bottom - 6
+              const okBack = back >= graph.floor.top + 6
+              // The side nearer where it is going, else whichever there is room on.
+              const preferFront = target.y >= m.at.y
+              const lane = wentRound === m.id ? null
+                : preferFront ? (okFront ? front : okBack ? back : null)
+                  : (okBack ? back : okFront ? front : null)
+              passing = m.id
+              askedAside = false
+              if (lane !== null) laneY = lane
+              else {
+                askedAside = true
+                m.makeWay?.(member)
+              }
+            }
           }
           // Passing somebody sitting down: a glance, once per walk. People
           // look at people eating.
@@ -1520,7 +1680,10 @@ export function mountNpc(
         const route = detour(graph.obstacles, { x, y }, target)
         // Passing somebody: the same way on, in a lane a little in front of
         // or behind them, until they are by.
-        const aim = laneY !== null ? { x: route.x, y: laneY } : route
+        // Going round somebody: into the lane within about a body width, not over the whole stretch.
+        const aim = laneY === null ? route
+          : passing ? { x: x + Math.sign(route.x - x) * Math.min(Math.abs(route.x - x), crowd?.personalSpace ?? 136), y: laneY }
+            : { x: route.x, y: laneY }
         const ax = aim.x - x
         const ay = aim.y - y
         const ratio = Math.min(1, move / Math.max(Math.hypot(ax, ay), 0.001))
@@ -1650,6 +1813,18 @@ export function mountNpc(
       pose('idle', homePoint.facing ?? 'front')
       go('INTERACT', opening(homePoint.kind === 'watch' ? WATCH_MS : INTERACT_MS))
     } else {
+      // 12-11: its home is taken — REVEN's cushion is half a body from the shelf, where RUKI starts —
+      // so not on top of whoever is there (they stood in each other for the first 2–3 s of a visit):
+      // the nearest place on the floor that is free.
+      if (crowd && !clearAt({ x, y })) {
+        const spot = graph.points
+          .filter((p) => crowd.free(p.id, id) && clearAt(p))
+          .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]
+        if (spot) {
+          x = spot.x
+          y = spot.y
+        }
+      }
       pose('idle', rng() < 0.5 ? 'front' : 'left')
       // Staggered, so they do not all come to life on the same frame.
       go('SPAWN', 600 + rng() * 3400)
@@ -1863,7 +2038,37 @@ export function mountNpc(
     get busy(): boolean {
       // Free to be spoken to only when it is standing about. Interrupting a
       // job for small talk is what makes an office look like a party.
-      return !(state === 'IDLE' || state === 'LOOK')
+      return aside !== null || !(state === 'IDLE' || state === 'LOOK')
+    },
+    get stepping(): boolean {
+      return aside !== null
+    },
+    makeWay(walker: CrowdMember): boolean {
+      if (aside || still || away || exiting || entering || calm || !crowd) return false
+      // On its feet and not in anybody's hands: standing about, looking, saying hello, at a job or
+      // a thing. Sitting down is gone round, not got up from.
+      if (!(state === 'IDLE' || state === 'LOOK' || state === 'GREET' || state === 'WORK' || state === 'INTERACT' || state === 'CHOOSE_TARGET')) return false
+      if (!crowd.mayStepAside(id)) return false
+      // Away from the walker's depth, a lane's depth; the other way if the floor ends first, and not
+      // into anybody else.
+      const want = crowd.passDepth
+      const away1 = walker.at.y <= y ? 1 : -1
+      const pick = [away1, -away1].map((s) => ({ x, y: Math.min(graph.floor.bottom - 6, Math.max(graph.floor.top + 6, y + s * want)) }))
+        .find((p) => Math.abs(p.y - walker.at.y) >= want * 0.8 && clearAt(p, 0.7))
+      if (!pick) return false
+      aside = {
+        for: walker.id,
+        home: { x, y },
+        to: pick,
+        from: Math.sign(x - walker.at.x) || 1,
+        phase: 'out',
+        t: 0,
+        action: showing,
+        dir: direction,
+      }
+      el.dataset['aside'] = walker.id
+      crowd.startAside(id)
+      return true
     },
     greet(other: CrowdMember): void {
       if (!mayInterrupt('GREET')) return

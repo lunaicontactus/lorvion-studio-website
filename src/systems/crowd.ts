@@ -56,6 +56,14 @@ export interface CrowdMember {
   greet(other: CrowdMember): void
   /** Which way it is walking along the boards: -1, 1, or 0 when not walking. */
   readonly heading?: number
+  /**
+   * Somebody walking needs to get by and cannot go round: step aside, briefly, and come back
+   * (12-11). False when it cannot just now — sitting, in the visitor's hands, already stepping.
+   * Stepping aside keeps whatever it was doing, booked, or waiting for.
+   */
+  makeWay?(walker: CrowdMember): boolean
+  /** Stepping aside for somebody right now. */
+  readonly stepping?: boolean
 }
 
 /**
@@ -82,6 +90,16 @@ const CROSSING = 150
  * are just doing them where they stand.
  */
 const WALKERS = 2
+/**
+ * 12-11: how far apart in depth two of them must be for one to pass the other, as a share of
+ * personal space. At this the one in front is plainly in front (its feet are half a body lower on
+ * screen) and the push apart no longer applies: they pass, they do not walk through each other.
+ */
+const PASS_CLEAR = 0.6
+/** How deep a lane to go round somebody standing in the way: a little more than PASS_CLEAR. */
+const PASS_LANE = 0.75
+/** How many may be stepping aside at once. */
+const ASIDE = 2
 /** How often a would-be second walker goes rather than waiting a beat. */
 const SECOND_WALKER = 0.3
 /**
@@ -133,6 +151,8 @@ export class Crowd {
   private readonly saidAt = new Map<string, number>()
   private speaking = new Set<string>()
   private readonly fidgeting = new Set<string>()
+  /** Who is stepping aside for a walker right now (makeWay). */
+  private readonly aside = new Set<string>()
   /** The one standing figure stepping aside right now, if any. */
   private shuffler: string | null = null
   // Never, rather than zero. Zero means "one just happened at start-up", so
@@ -182,6 +202,7 @@ export class Crowd {
   leave(id: string): void {
     this.members.delete(id)
     this.walking.delete(id)
+    this.aside.delete(id)
     this.speaking.delete(id)
     this.fidgeting.delete(id)
     if (this.shuffler === id) this.shuffler = null
@@ -311,6 +332,65 @@ export class Crowd {
     return this.walking.size
   }
 
+  isWalking(id: string): boolean {
+    return this.walking.has(id)
+  }
+
+  member(id: string): CrowdMember | null {
+    return this.members.get(id) ?? null
+  }
+
+  // ── Getting by ───────────────────────────────────────────────────────────
+  /** One body width at this room's scale (see PERSONAL). */
+  get personalSpace(): number {
+    return this.personal
+  }
+
+  /** How deep a lane goes round somebody in the way (PASS_LANE). */
+  get passDepth(): number {
+    return Math.round(this.personal * PASS_LANE)
+  }
+
+  /**
+   * Who is in this walker's way (12-11): somebody standing, sitting, or going the same way more
+   * slowly, ahead on its line to `to` and at about its depth — the one it would otherwise walk into
+   * the back of. Head-on walkers are `oncoming`'s. `atTarget` when the place it is going to is right
+   * beside them: going round would never get it there.
+   */
+  inTheWay(id: string, x: number, y: number, to: { x: number; y: number }): { member: CrowdMember; atTarget: boolean } | null {
+    const way = Math.sign(to.x - x)
+    if (!way) return null
+    const reach = Math.min(Math.abs(to.x - x) + this.personal * 0.6, this.personal * 2.2)
+    let best: CrowdMember | null = null
+    let bestD = Infinity
+    for (const [other, m] of this.members) {
+      if (other === id) continue
+      if (this.walking.has(other) && m.heading !== way) continue
+      const along = (m.at.x - x) * way
+      if (along <= 0 || along > reach) continue
+      if (Math.abs(m.at.y - y) >= this.personal * PASS_CLEAR) continue
+      if (along < bestD) {
+        bestD = along
+        best = m
+      }
+    }
+    if (!best) return null
+    const atTarget = Math.abs(to.x - best.at.x) < this.personal * 0.9 && Math.abs(to.y - best.at.y) < this.personal * PASS_CLEAR
+    return { member: best, atTarget }
+  }
+
+  mayStepAside(id: string): boolean {
+    return this.aside.has(id) || this.aside.size < ASIDE
+  }
+
+  startAside(id: string): void {
+    this.aside.add(id)
+  }
+
+  endAside(id: string): void {
+    this.aside.delete(id)
+  }
+
   /**
    * Small movements while standing about — a tilt of the head, a sway, a
    * hop. Two at once is a room that is alive; five at once is a room that
@@ -412,6 +492,10 @@ export class Crowd {
     let closest = Infinity
     for (const [other, m] of this.members) {
       if (other === id) continue
+      // Passing (12-11): with one of the two on the move or stepping aside and the two plainly at
+      // different depths, one goes by in front of the other. Pushing them apart along the boards
+      // here is what had a walker shuffle backwards into the back of somebody standing still.
+      if ((this.walking.has(id) || this.walking.has(other) || m.stepping) && Math.abs(y - m.at.y) >= this.personal * PASS_CLEAR) continue
       // Directly in front of or behind somebody, the only way apart that the
       // eye can see is sideways; which side is decided by name, so the two of
       // them do not both pick the same one.
