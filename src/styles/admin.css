@@ -122,3 +122,5 @@
   .adm-posts td{display:block;padding:0}
   .adm-actions button,.adm-actions a{min-height:44px}
 }
+.adm-pics label.adm-btn{display:inline-flex;width:auto;margin:4px 6px 4px 0;vertical-align:middle}
+.adm-pics label.adm-check{display:inline-flex;margin-left:4px}
