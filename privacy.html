@@ -184,14 +184,14 @@
 </ul></section>
 
 <section id="processors"><h2>6. 처리 위탁 및 국외 이전</h2>
-<table>
+<table class="doc-table--stack">
 <thead><tr><th>받는 곳</th><th>목적</th><th>항목</th><th>국가(서버)</th><th>보관</th></tr></thead>
 <tbody>
-<tr><td>Supabase</td><td>계정·로그인·데이터베이스·파일 저장, 서버 기능 실행</td><td>2절의 계정(서버) 정보 전부, 3절의 Google 로그인 정보</td><td>대한민국(서울, AWS). 서버 기능은 요청한 곳과 가까운 지역에서 실행될 수 있습니다</td><td>계정 삭제 시까지</td></tr>
-<tr><td>OpenAI</td><td>가사·대화·번역·표지</td><td>4절의 해당 항목</td><td>미국</td><td>오남용 감시 기록 최대 30일(4절)</td></tr>
-<tr><td>Modal</td><td>노래 만들기 GPU 처리</td><td>가사·곡 설정·계정 번호</td><td>미국 및 Modal이 쓰는 클라우드(AWS·Google Cloud·Microsoft Azure·Oracle 등)의 데이터센터가 있는 국가. 실행 지역을 고정하지 않아 요청마다 달라질 수 있습니다</td><td>함수 입력 최대 7일 · 실행 기록 최대 30일</td></tr>
-<tr><td>RevenueCat</td><td>인앱 결제 확인·구매 복원</td><td>루나아이 무작위 계정 번호 · 구매·구독·환불 기록 · 스토어 영수증 · 기기 종류·운영체제·국가</td><td>미국(AWS)</td><td>계약 기간 동안. 루나아이 계정을 삭제해도 자동으로 지워지지 않으며, eungarage@gmail.com으로 요청하면 RevenueCat의 고객 기록을 영구 삭제합니다(삭제 뒤에는 구매 복원이 되지 않습니다)</td></tr>
-<tr><td>Expo</td><td>푸시 알림 전송</td><td>푸시 토큰·알림 문구</td><td>미국</td><td>전송에 필요한 동안</td></tr>
+<tr><td data-label="받는 곳">Supabase</td><td data-label="목적">계정·로그인·데이터베이스·파일 저장, 서버 기능 실행</td><td data-label="항목">2절의 계정(서버) 정보 전부, 3절의 Google 로그인 정보</td><td data-label="국가(서버)">대한민국(서울, AWS). 서버 기능은 요청한 곳과 가까운 지역에서 실행될 수 있습니다</td><td data-label="보관">계정 삭제 시까지</td></tr>
+<tr><td data-label="받는 곳">OpenAI</td><td data-label="목적">가사·대화·번역·표지</td><td data-label="항목">4절의 해당 항목</td><td data-label="국가(서버)">미국</td><td data-label="보관">오남용 감시 기록 최대 30일(4절)</td></tr>
+<tr><td data-label="받는 곳">Modal</td><td data-label="목적">노래 만들기 GPU 처리</td><td data-label="항목">가사·곡 설정·계정 번호</td><td data-label="국가(서버)">미국 및 Modal이 쓰는 클라우드(AWS·Google Cloud·Microsoft Azure·Oracle 등)의 데이터센터가 있는 국가. 실행 지역을 고정하지 않아 요청마다 달라질 수 있습니다</td><td data-label="보관">함수 입력 최대 7일 · 실행 기록 최대 30일</td></tr>
+<tr><td data-label="받는 곳">RevenueCat</td><td data-label="목적">인앱 결제 확인·구매 복원</td><td data-label="항목">루나아이 무작위 계정 번호 · 구매·구독·환불 기록 · 스토어 영수증 · 기기 종류·운영체제·국가</td><td data-label="국가(서버)">미국(AWS)</td><td data-label="보관">계약 기간 동안. 루나아이 계정을 삭제해도 자동으로 지워지지 않으며, eungarage@gmail.com으로 요청하면 RevenueCat의 고객 기록을 영구 삭제합니다(삭제 뒤에는 구매 복원이 되지 않습니다)</td></tr>
+<tr><td data-label="받는 곳">Expo</td><td data-label="목적">푸시 알림 전송</td><td data-label="항목">푸시 토큰·알림 문구</td><td data-label="국가(서버)">미국</td><td data-label="보관">전송에 필요한 동안</td></tr>
 </tbody>
 </table>
 <ul>
