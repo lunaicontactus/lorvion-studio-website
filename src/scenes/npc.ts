@@ -242,6 +242,20 @@ const MIN_TOUCH = 44
  */
 const STUCK_MS = 3800
 /**
+ * Far enough that going there is visibly going somewhere: an opening errand (farEnough) and the
+ * first trip of the visit are at least this long. 12-11: a "first trip" to the PC NUNU was already
+ * standing at lasted 9 ms — no step on screen, none a test could see — and used the first trip up.
+ */
+const A_TRIP = 60
+/**
+ * And the first trip of the visit is at most this far, when anywhere that near will do. Six in the
+ * room take their first trips two at a time, so the last one sets off only when four have arrived:
+ * REVEN's 2,000-unit first trip to the fridge (10 s) and RUKI's to the telescope held a place on
+ * the floor while four others stood in line (12-11, measured: last first step 30–36 s in 3 loads of
+ * 40). Across the room can come second; the room the visitor walks into is everybody on the move.
+ */
+const FIRST_REACH = 640
+/**
  * A beat after a reaction before the same dokkaebi can be poked again. Long
  * enough that a double tap is one reaction, short enough that somebody
  * playing with it never feels ignored.
@@ -782,12 +796,16 @@ export function mountNpc(
       // the budget and ended up looking the less busy of the two. The place
       // stays booked while it waits, which is what a reservation is for.
       waiting = true
-      go('IDLE', 900 + rng() * 1400)
+      // A first trip asks again sooner: a gap on the floor that stands empty for a second or two
+      // while the next in line gets round to asking is most of what kept the last one of six
+      // waiting (12-11, room logs at a slow machine's frame rate).
+      go('IDLE', firstTrip ? 250 + rng() * 350 : 900 + rng() * 1400)
       return
     }
     waiting = false
     resuming = false
-    firstTrip = false
+    // A walk of a few units to the spot it is standing on is not its first trip.
+    if (!target || Math.hypot(target.x - x, target.y - y) >= A_TRIP) firstTrip = false
     crowd?.startWalk(id)
     // Only a new errand starts the patience clock again. Carrying on after
     // standing aside for somebody is the same walk, and resetting it there is
@@ -827,7 +845,15 @@ export function mountNpc(
    * room does not move, and the visitor's first ten seconds are a still life.
    */
   const farEnough = (p: { x: number; y: number }): boolean =>
-    !owesErrand || Math.hypot(p.x - x, p.y - y) >= 60
+    !owesErrand || Math.hypot(p.x - x, p.y - y) >= A_TRIP
+  /** Near enough for a first trip (FIRST_REACH); any later trip may go anywhere. */
+  const inReach = (p: { x: number; y: number }): boolean =>
+    !firstTrip || Math.hypot(p.x - x, p.y - y) <= FIRST_REACH
+  /** The places in reach, or all of them when none is. */
+  const reachable = <T extends { x: number; y: number }>(ps: T[]): T[] => {
+    const near = ps.filter(inReach)
+    return near.length > 0 ? near : ps
+  }
 
   const chooseTarget = (): Waypoint | null => {
     const bookable = (p: Waypoint): boolean => (!crowd || crowd.free(p.id, id)) && farEnough(p)
@@ -836,9 +862,9 @@ export function mountNpc(
     // them, `work` and `wander` were the same decision by another name, and
     // the one dokkaebi who is supposed to be at the bench all day looked no
     // busier than the one who is supposed to be at the fridge.
-    const objects = objectPoints(graph).filter(
-      (p) => p.objectId !== avoid && p.kind !== 'work' && bookable(p))
-    const floors = graph.points.filter((p) => p.objectId === undefined && bookable(p))
+    const objects = reachable(objectPoints(graph).filter(
+      (p) => p.objectId !== avoid && p.kind !== 'work' && bookable(p)))
+    const floors = reachable(graph.points.filter((p) => p.objectId === undefined && bookable(p)))
     // Mostly a thing to do, sometimes just standing somewhere else: a room
     // where every trip has a purpose reads as a machine, not a person.
     const wantObject = rng() < 0.72 && objects.length > 0
@@ -1155,6 +1181,9 @@ export function mountNpc(
         }
         waiting = false
         resuming = false
+        // No trip yet this visit — the first errand was let go before it set off (a hello, the
+        // visitor, a place that went), or ended where it stood: what it decides now is a walk.
+        if (firstTrip) owesErrand = true
         // Per idle spell, not per tick — this line is past the `wait` guard.
         // The crowd's budget and cooldowns do the real limiting; this only
         // decides which of them is the chatty one.
@@ -1166,9 +1195,17 @@ export function mountNpc(
         if (!owesErrand && rng() < ROUTINE_SHARE && startRoutine()) return
         if (owesErrand && startRoutine()) {
           // (`state` as it is now: startRoutine has just moved it on.)
-          if ((state as NpcState) === 'WALK' || waiting) {
+          const setOff = (state as NpcState) === 'WALK' || waiting
+          if (setOff && (!target || inReach(target))) {
             owesErrand = false
             return
+          }
+          // A job that starts across the room is not a first trip (FIRST_REACH): it can come later.
+          if (setOff) {
+            unbook()
+            target = null
+            sitAt = null
+            waiting = false
           }
           // 12-07: a job can begin where it already stands — looking round the shelf, a pause, the
           // bench it is at — and then the first errand was no trip at all. On a phone (a cast of
@@ -1193,10 +1230,11 @@ export function mountNpc(
         }
         // What to do next is the whole personality: the same machine, pulled
         // by different numbers per character (src/data/behaviour.ts).
+        // A bench or a seat for a first trip is one in reach, or none: wandering is always in reach.
         const benches = objectPoints(graph).filter(
           (p) => p.kind === 'work' && p.objectId !== avoid
-            && (!crowd || crowd.free(p.id, id)) && farEnough(p))
-        const seats = graph.sits.filter((p) => (!crowd || crowd.free(p.id, id)) && farEnough(p))
+            && (!crowd || crowd.free(p.id, id)) && farEnough(p) && inReach(p))
+        const seats = graph.sits.filter((p) => (!crowd || crowd.free(p.id, id)) && farEnough(p) && inReach(p))
         // No standing-and-looking-about here any more (PHASE E): looking
         // round is a step of a job now, not a thing to do instead of one.
         // Wandering is always available, so the weights never add to nothing.
@@ -1297,8 +1335,11 @@ export function mountNpc(
         }
         if (wait <= 0) {
           partner = null
-          // Back to wherever it was going, if it was going anywhere.
-          if (target) {
+          // Back to wherever it was going, if it was going anywhere. Still in line for a gap (it
+          // never set off): back in line, where it was — not straight onto the floor past the queue.
+          if (target && waiting && !resuming) {
+            go('IDLE', 0)
+          } else if (target) {
             resumeWalk()
           } else {
             pose('idle', 'front')
@@ -1828,8 +1869,12 @@ export function mountNpc(
       if (!mayInterrupt('GREET')) return
       // Somebody stopping on their way past keeps the errand and the place
       // they had booked: they are saying hello, not changing their mind. The
-      // GREET below hands the walk back when it ends.
-      if (state !== 'WALK') {
+      // GREET below hands the walk back when it ends. So does somebody standing
+      // in line for a gap to set off (`waiting`). 12-11 (room logs, WebKit on an
+      // iPhone): a hello threw NUNU's first errand away after 14 s in line, and
+      // its place in line with it; the next job began at the PC it stood at, and
+      // NUNU did not take a step for 49 s — the CI failure of crew-walk.spec.
+      if (state !== 'WALK' && !waiting) {
         unbook()
         target = null
         sitAt = null

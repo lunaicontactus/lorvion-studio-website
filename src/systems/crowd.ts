@@ -142,8 +142,11 @@ export class Crowd {
   private lastBubble = 0
   private sinceSocial = 0
   private clock = 0
-  /** Who is waiting for a gap to set off, since when, and when it last asked (maySetOff). */
-  private readonly waits = new Map<string, { since: number; asked: number }>()
+  /**
+   * Who is waiting for a gap to set off, since when, when it last asked (maySetOff), and whether
+   * what it waits for is its first trip of the visit.
+   */
+  private readonly waits = new Map<string, { since: number; asked: number; first: boolean }>()
   private readonly random: () => number
   private readonly bubbleBudget: number
 
@@ -240,9 +243,31 @@ export class Crowd {
   }
 
   // ── Activity budget ──────────────────────────────────────────────────────
-  /** May this one set off? Already walking counts as yes. */
+  /**
+   * May this one set off? Already walking counts as yes.
+   *
+   * This is the question for carrying on a walk that stopped for a moment and for the room's own
+   * summons, which do not queue. A first trip that is waiting for a gap still comes before them: in a
+   * 12-11 room log a walk resumed after a glance took the gap a first trip had waited eight seconds for.
+   */
   mayWalk(id: string): boolean {
-    return this.walking.has(id) || this.walking.size < WALKERS
+    if (this.walking.has(id)) return true
+    return this.walking.size < WALKERS && !this.firstTripWaiting(id)
+  }
+
+  /** Somebody other than `id` is in line for its first trip of the visit (and still asking). */
+  private firstTripWaiting(id: string): boolean {
+    if (this.waits.get(id)?.first) return false
+    for (const [other, w] of this.waits) {
+      if (other !== id && w.first && this.clock - w.asked <= WAIT_STALE_MS) return true
+    }
+    return false
+  }
+
+  /** In line ahead of `w`: a first trip before any later one, then whoever has waited longest. */
+  private static ahead(o: { since: number; first: boolean }, w: { since: number; first: boolean }): boolean {
+    if (o.first !== w.first) return o.first
+    return o.since < w.since
   }
 
   /**
@@ -255,12 +280,15 @@ export class Crowd {
   maySetOff(id: string, firstTrip = false): boolean {
     if (this.walking.has(id)) return true
     for (const [other, w] of this.waits) if (this.clock - w.asked > WAIT_STALE_MS) this.waits.delete(other)
-    const w = this.waits.get(id) ?? { since: this.clock, asked: this.clock }
+    const w = this.waits.get(id) ?? { since: this.clock, asked: this.clock, first: firstTrip }
     w.asked = this.clock
+    w.first = firstTrip
     this.waits.set(id, w)
-    if (!this.mayWalk(id)) return false
-    // Whoever has waited longest goes first; nobody waits for ever behind luckier ones.
-    for (const [other, o] of this.waits) if (other !== id && o.since < w.since) return false
+    if (this.walking.size >= WALKERS) return false
+    // First trips of the visit before anybody's next one; within each, whoever has waited longest.
+    // Nobody waits for ever behind luckier ones. 12-11 (CI, iPhone WebKit): with six in the room and
+    // two at a time, a first trip queued behind the others' second trips and NUNU stood 40 s.
+    for (const [other, o] of this.waits) if (other !== id && Crowd.ahead(o, w)) return false
     // A first trip of the visit does not wait a beat: everybody in the room has one to take, and
     // two at a time is room enough for all of them early on.
     if (this.walking.size === 0 || firstTrip || this.clock - w.since >= PATIENT_MS || this.random() < SECOND_WALKER) {
