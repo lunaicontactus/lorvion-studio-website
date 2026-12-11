@@ -17,6 +17,9 @@
   .nav-links .nav-util--first{margin-left:0;padding-left:0;border-left:0;margin-top:6px;border-top:1px solid color-mix(in srgb,currentColor 30%,transparent)}
   .nav-links a:last-child{margin-bottom:12px}
   .menu-toggle{display:block;z-index:2}
+  /* At the bar's right end at every width it folds at (it sat just after the logo from 481 px up,
+     so on a tablet or a phone on its side the open menu's X floated in the middle of the top). */
+  .nav-inner .menu-toggle{order:3}
   .menu-toggle.open span:first-child{transform:translateY(3.5px) rotate(45deg)}
   .menu-toggle.open span:last-child{transform:translateY(-3.5px) rotate(-45deg)}
 }
