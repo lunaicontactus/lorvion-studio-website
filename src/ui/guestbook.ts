@@ -18,11 +18,11 @@ import { L } from '@/systems/i18n'
 import { motion } from '@/systems/motion'
 import { backend, clientId, friendly, rpc, STICKERS, type GuestbookEntry, type Sticker } from '@/systems/backend'
 import { audio } from '@/systems/audio'
+import { makeGuestbookMomo } from '@/ui/guestbookMomo'
 
 const PAGE = 10
 const MAX = 200
 const MOMO = '/assets/images/crew-mochi/momo/momo_portrait.webp'
-const MOMO_WAVE = '/assets/images/crew-mochi/momo/wave/front/momo_wave_front_01.webp'
 
 interface MineEntry {
   readonly id: number
@@ -104,6 +104,63 @@ function mailboxSvg(): string {
     </svg>`
 }
 
+/** From the fold to the slot. */
+const FLIGHT_MS = 1300
+const ENV_W = 92
+const ENV_H = 60
+
+const inView = (el: Element): boolean => {
+  const r = el.getBoundingClientRect()
+  return r.top >= 0 && r.bottom <= window.innerHeight
+}
+
+/**
+ * The folded letter as an envelope: it appears where the paper folded, its flap
+ * closes, it goes up in an arc to the mailbox, turns level above the slot,
+ * shrinks to the slot's width and slides in — the part below the slot hidden,
+ * so it goes into the box rather than over it. Placed in the desk (not the
+ * window), so the arc holds while the page scrolls to the mailbox.
+ */
+function postLetter(desk: HTMLElement, paper: HTMLElement, box: HTMLElement, sticker: Sticker): HTMLElement {
+  const d = desk.getBoundingClientRect()
+  const p = paper.getBoundingClientRect()
+  const slot = (box.querySelector('.gb-mailbox__slot') ?? box).getBoundingClientRect()
+  const env = document.createElement('div')
+  env.className = 'gb-envelope'
+  env.setAttribute('aria-hidden', 'true')
+  env.innerHTML = `<svg viewBox="0 0 ${ENV_W} ${ENV_H}" width="${ENV_W}" height="${ENV_H}">
+      <rect x="2" y="2" width="${ENV_W - 4}" height="${ENV_H - 4}" rx="6" fill="#fffdf7" stroke="#e7a9c5" stroke-width="3"/>
+      <path d="M4 ${ENV_H - 6}L${ENV_W / 2} 30L${ENV_W - 4} ${ENV_H - 6}" fill="none" stroke="#f3c6da" stroke-width="2.5" stroke-linejoin="round"/>
+      <path class="gb-envelope__flap" d="M3 4L${ENV_W / 2} 34L${ENV_W - 3} 4Z" fill="#ffd3e7" stroke="#e7a9c5" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="${ENV_W / 2}" cy="33" r="6" fill="#ff7fb0"/>
+    </svg><span class="gb-envelope__stamp">${glyph(sticker)}</span>`
+  // Where it starts: the middle of the folded paper, in the desk's own coordinates.
+  const x0 = p.left + p.width / 2 - d.left - ENV_W / 2
+  const y0 = Math.min(p.top + p.height / 2, p.top + 180) - d.top - ENV_H / 2
+  Object.assign(env.style, { left: `${x0}px`, top: `${y0}px` })
+  desk.append(env)
+  // Where it goes: level above the slot, as wide as the slot.
+  const s = Math.max(0.28, Math.min(0.6, (slot.width * 0.92) / ENV_W))
+  const cx = slot.left + slot.width / 2 - d.left
+  const line = slot.top + slot.height / 2 - d.top
+  const dx = cx - (x0 + ENV_W / 2)
+  const above = line - (ENV_H * s) / 2 - (y0 + ENV_H / 2)
+  const sink = ENV_H * s
+  const lift = Math.min(-40, above - 26)
+  env.animate([
+    { transform: 'translate(0,0) scale(.55) rotate(0deg)', opacity: 0, clipPath: 'inset(0 0 0 0)' },
+    { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1, offset: 0.14, clipPath: 'inset(0 0 0 0)' },
+    { transform: 'translate(0,-6px) scale(1) rotate(-3deg)', opacity: 1, offset: 0.3, clipPath: 'inset(0 0 0 0)', easing: 'cubic-bezier(.3,0,.4,1)' },
+    { transform: `translate(${dx * 0.6}px,${lift}px) scale(.8) rotate(-12deg)`, offset: 0.56, clipPath: 'inset(0 0 0 0)', easing: 'cubic-bezier(.4,0,.6,1)' },
+    { transform: `translate(${dx}px,${above}px) scale(${s}) rotate(0deg)`, offset: 0.8, clipPath: 'inset(0 0 0 0)', easing: 'ease-in' },
+    { transform: `translate(${dx}px,${above + sink}px) scale(${s}) rotate(0deg)`, offset: 1, clipPath: 'inset(0 0 100% 0)' },
+  ], { duration: FLIGHT_MS, fill: 'forwards' })
+  env.querySelector('.gb-envelope__flap')?.animate([
+    { transform: 'scaleY(-1)' }, { transform: 'scaleY(-1)', offset: 0.08 }, { transform: 'scaleY(1)', offset: 0.24 }, { transform: 'scaleY(1)' },
+  ], { duration: FLIGHT_MS, fill: 'forwards', easing: 'ease-in-out' })
+  return env
+}
+
 export function mountGuestbook(): (() => void) | undefined {
   const host = document.querySelector<HTMLElement>('[data-guestbook]')
   if (!host) return undefined
@@ -118,7 +175,7 @@ export function mountGuestbook(): (() => void) | undefined {
           ${mailboxSvg()}
           <span class="gb-mailbox__label">${L('우편함을 눌러 편지 쓰기', 'Press the mailbox to write')}</span>
         </button>
-        <img class="gb-post__momo" src="${MOMO_WAVE}" alt="" width="117" height="105" decoding="async">
+        <span class="gb-post__momo" data-gb-momo></span>
       </div>
       <form id="gb-letter" class="gb-letter" data-gb-form novalidate hidden>
         <div class="gb-letter__paper">
@@ -135,7 +192,7 @@ export function mountGuestbook(): (() => void) | undefined {
             </div>
             <p class="gb-letter__note">${L('링크 · 메일 주소 · 전화번호는 남길 수 없어요. 남긴 편지는 관리자가 확인한 뒤에 보여요.', 'No links, e-mail addresses or phone numbers. Letters are shown after the studio checks them.')}</p>
             <div class="gb-letter__actions">
-              <button type="submit" class="gb-submit">${L('우표 찍어 보내기', 'Stamp and send')} <span aria-hidden="true">✉</span></button>
+              <button type="submit" class="gb-submit">${L('우편함에 넣기', 'Post it in the mailbox')} <span aria-hidden="true">✉</span></button>
               <button type="button" class="gb-chip" data-gb-close>${L('접어 두기', 'Fold it away')}</button>
             </div>
           </fieldset>
@@ -163,6 +220,10 @@ export function mountGuestbook(): (() => void) | undefined {
   const postage = host.querySelector<HTMLElement>('[data-gb-postage]')!
   const mineSec = host.querySelector<HTMLElement>('[data-gb-mine]')!
   const mineList = host.querySelector<HTMLElement>('[data-gb-mine-list]')!
+  const desk = host.querySelector<HTMLElement>('.gb-desk')!
+  const momo = makeGuestbookMomo()
+  host.querySelector('[data-gb-momo]')!.append(momo.el)
+  let flying: HTMLElement | null = null
   let oldest: number | null = null
   let busy = false
   let mineIds = new Set<number>()
@@ -179,6 +240,7 @@ export function mountGuestbook(): (() => void) | undefined {
     box.setAttribute('aria-expanded', 'true')
     form.classList.remove('is-sent', 'is-stamped')
     form.classList.add('is-open')
+    momo.perk()
     host.querySelector<HTMLInputElement>('input[name="nickname"]')?.focus({ preventScroll: false })
   }
   const close = (): void => {
@@ -246,26 +308,45 @@ export function mountGuestbook(): (() => void) | undefined {
     try {
       const rows = await rpc<{ id: number; status: string }[]>('guestbook_submit', { p_nickname: nickname, p_message: message, p_sticker: sticker, p_client: me })
       const st = rows[0]?.status
-      // The server has it: stamp, fold, post — and a little jingle (if sound is on).
+      // Only now — the server has it — the letter is stamped, folded into an envelope and posted.
+      const done = st === 'approved'
+        ? L('편지가 도착했어요! 게시판에 붙었어요 ♡', 'Your letter has arrived! It is on the board ♡')
+        : L('편지가 도착했어요! 관리자 확인 후 공개됩니다.', 'Your letter has arrived! It will be shown after the studio checks it.')
+      const kind = st === 'approved' ? 'ok' : 'wait'
       form.classList.add('is-stamped')
       audio.unlock()
       audio.play('guestbook_post', 0.4)
-      later(() => {
-        form.classList.add('is-sent')
+      const arrive = (): void => {
+        flying?.remove()
+        flying = null
         box.classList.add('has-mail')
-      }, 750)
-      later(() => {
+        momo.cheer()
+        say(done, kind)
         form.reset()
         postage.textContent = glyph('heart')
         count.textContent = '0'
-        form.classList.remove('is-open', 'is-stamped', 'is-sent')
+        form.classList.remove('is-open', 'is-stamped', 'is-sent', 'is-folding')
         form.hidden = true
         box.setAttribute('aria-expanded', 'false')
-      }, 1600)
-      later(() => box.classList.remove('has-mail'), 3200)
-      say(st === 'approved'
-        ? L('편지가 붙었어요! 고마워요 ♡', 'Your letter is on the board! Thank you ♡')
-        : L('편지를 받았어요! 관리자 확인 뒤에 보여요.', 'Got your letter! It is shown after the studio checks it.'), st === 'approved' ? 'ok' : 'wait')
+      }
+      if (motion.reduced) {
+        arrive()
+      } else {
+        say(L('우편함에 넣는 중…', 'Posting it…'))
+        later(() => {
+          form.classList.add('is-folding')
+          try {
+            flying = postLetter(desk, form.querySelector<HTMLElement>('.gb-letter__paper')!, box, sticker as Sticker)
+          } catch {
+            flying = null
+          }
+          if (!inView(box)) box.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        }, 520)
+        later(arrive, 520 + FLIGHT_MS)
+      }
+      later(() => box.classList.remove('has-mail'), (motion.reduced ? 0 : 520 + FLIGHT_MS) + 2200)
+      // The lists change once the letter is in the box, not while it is still in the air.
+      await new Promise<void>((r) => { later(r, 520 + FLIGHT_MS + 40) })
       await reload()
     } catch (e) {
       form.classList.add('is-shake')
@@ -366,6 +447,8 @@ export function mountGuestbook(): (() => void) | undefined {
   void loadMine().then(load)
   return () => {
     for (const id of timers) clearTimeout(id)
+    flying?.remove()
+    momo.destroy()
     form.removeEventListener('input', onInput)
     host.removeEventListener('submit', submit)
     host.removeEventListener('click', onClick)
