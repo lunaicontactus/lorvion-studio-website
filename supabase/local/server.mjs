@@ -15,8 +15,17 @@
 //                            emails in the local admin list
 //   POST /auth/v1/verify     the code → an opaque access token
 //   POST /auth/v1/logout
+//   /storage/v1/object/…     12-11: the part of Supabase Storage the admin's
+//                            picture uploads use — upload (POST, x-upsert),
+//                            copy between buckets, delete (DELETE {prefixes}),
+//                            read (public/ and authenticated/). The bytes are
+//                            files under supabase/.local/storage; every write,
+//                            private read and delete goes through the same
+//                            storage.objects policies as on Supabase (as the
+//                            caller's role), and the bucket's size and type
+//                            limits are applied.
 //
-// It is not Supabase: no JWTs, no tables over REST, no storage, no e-mail.
+// It is not Supabase: no JWTs, no tables over REST, no e-mail.
 // It never talks to the network beyond this machine. The vite dev server in
 // v2 mode reaches it through /__supabase (vite.config.ts), so a phone on the
 // same Wi-Fi that opens the dev server reaches it too.
@@ -25,7 +34,8 @@ import pg from 'pg'
 import { createServer } from 'node:http'
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { join, dirname, normalize } from 'node:path'
+import { readFile, writeFile, unlink, mkdir, copyFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { asRole, migrate } from './pg.mjs'
 
@@ -177,14 +187,107 @@ async function rpc(fn, body, who, ip) {
   }
 }
 
+// ── storage ──
+const FILES = join(STATE, 'storage')
+const objectPath = (bucket, name) => {
+  const p = normalize(join(FILES, bucket, name))
+  if (!p.startsWith(join(FILES, bucket) + '/')) throw Object.assign(new Error('bad object name'), { status: 400 })
+  return p
+}
+async function readBytes(req, limit) {
+  let size = 0
+  const chunks = []
+  for await (const ch of req) {
+    size += ch.length
+    if (size > limit) throw Object.assign(new Error('The object exceeded the maximum allowed size'), { status: 413 })
+    chunks.push(ch)
+  }
+  return Buffer.concat(chunks)
+}
+const TYPES = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }
+async function storage(req, res, path, who) {
+  const c = await pool.connect()
+  const as = (sql, params) => asRole(c, who.role, sql, params, { uid: who.uid })
+  const bucketOf = async (id) => (await c.query('select * from storage.buckets where id = $1', [id])).rows[0]
+  // A policy refusal is answered here (403, as Supabase Storage does); anything else is thrown on.
+  const deny = (e) => {
+    if (e.code !== '42501') throw e
+    send(res, 403, { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' })
+  }
+  try {
+    let m
+    if (req.method === 'POST' && path === '/storage/v1/object/copy') {
+      const b = await readJson(req)
+      const src = await bucketOf(b.bucketId)
+      const dst = await bucketOf(b.destinationBucket ?? b.bucketId)
+      if (!src || !dst) return send(res, 404, { statusCode: '404', error: 'Bucket not found', message: 'Bucket not found' })
+      const seen = (await as('select name from storage.objects where bucket_id = $1 and name = $2', [src.id, b.sourceKey])).rows
+      if (!seen.length) return send(res, 404, { statusCode: '404', error: 'not_found', message: 'Object not found' })
+      try {
+        await as('insert into storage.objects (bucket_id, name, owner) values ($1, $2, $3)', [dst.id, b.destinationKey, who.uid])
+      } catch (e) {
+        if (e.code === '23505') return send(res, 400, { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' })
+        return deny(e)
+      }
+      const to = objectPath(dst.id, b.destinationKey)
+      await mkdir(dirname(to), { recursive: true })
+      await copyFile(objectPath(src.id, b.sourceKey), to)
+      return send(res, 200, { Key: `${dst.id}/${b.destinationKey}` })
+    }
+    if (req.method === 'DELETE' && (m = /^\/storage\/v1\/object\/([^/]+)$/.exec(path))) {
+      const b = await readJson(req)
+      const names = Array.isArray(b.prefixes) ? b.prefixes.map(String) : []
+      const gone = (await as('delete from storage.objects where bucket_id = $1 and name = any($2) returning name', [m[1], names])).rows
+      for (const r of gone) await unlink(objectPath(m[1], r.name)).catch(() => {})
+      return send(res, 200, gone.map((r) => ({ name: r.name, bucket_id: m[1] })))
+    }
+    if (req.method === 'POST' && (m = /^\/storage\/v1\/object\/([^/]+)\/(.+)$/.exec(path))) {
+      const bucket = await bucketOf(m[1])
+      const name = m[2].split('/').map(decodeURIComponent).join('/')
+      if (!bucket) return send(res, 404, { statusCode: '404', error: 'Bucket not found', message: 'Bucket not found' })
+      const type = String(req.headers['content-type'] ?? '').split(';')[0].trim()
+      if (bucket.allowed_mime_types?.length && !bucket.allowed_mime_types.includes(type)) return send(res, 415, { statusCode: '415', error: 'invalid_mime_type', message: `mime type ${type} is not supported` })
+      const bytes = await readBytes(req, Number(bucket.file_size_limit ?? 50 * 1024 * 1024))
+      const upsert = String(req.headers['x-upsert'] ?? '') === 'true'
+      try {
+        await as(upsert
+          ? 'insert into storage.objects (bucket_id, name, owner, metadata) values ($1, $2, $3, $4) on conflict (bucket_id, name) do update set metadata = excluded.metadata, updated_at = now()'
+          : 'insert into storage.objects (bucket_id, name, owner, metadata) values ($1, $2, $3, $4)', [bucket.id, name, who.uid, { mimetype: type, size: bytes.length }])
+      } catch (e) {
+        if (e.code === '23505') return send(res, 400, { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' })
+        return deny(e)
+      }
+      const to = objectPath(bucket.id, name)
+      await mkdir(dirname(to), { recursive: true })
+      await writeFile(to, bytes)
+      return send(res, 200, { Key: `${bucket.id}/${name}` })
+    }
+    if (req.method === 'GET' && (m = /^\/storage\/v1\/object\/(public|authenticated)\/([^/]+)\/(.+)$/.exec(path))) {
+      const bucket = await bucketOf(m[2])
+      const name = m[3].split('/').map(decodeURIComponent).join('/')
+      if (!bucket || (m[1] === 'public' && !bucket.public)) return send(res, 400, { statusCode: '404', error: 'not_found', message: 'Object not found' })
+      const rows = m[1] === 'public'
+        ? (await c.query('select name from storage.objects where bucket_id = $1 and name = $2', [bucket.id, name])).rows
+        : (await as('select name from storage.objects where bucket_id = $1 and name = $2', [bucket.id, name])).rows
+      if (!rows.length) return send(res, 400, { statusCode: '404', error: 'not_found', message: 'Object not found' })
+      const bytes = await readFile(objectPath(bucket.id, name))
+      res.writeHead(200, { 'content-type': TYPES[name.split('.').pop()] ?? 'application/octet-stream', 'access-control-allow-origin': '*', 'cache-control': m[1] === 'public' ? 'max-age=3600' : 'no-store' })
+      return res.end(bytes)
+    }
+    return send(res, 404, { statusCode: '404', error: 'not_found', message: `${req.method} ${path} is not part of the local stand-in` })
+  } finally {
+    c.release()
+  }
+}
+
 // ── http ──
 function send(res, status, body) {
   const text = body === undefined ? '' : JSON.stringify(body)
   res.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
     'access-control-allow-origin': '*',
-    'access-control-allow-headers': 'apikey, authorization, content-type, x-client-info',
-    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-headers': 'apikey, authorization, content-type, x-client-info, x-upsert, cache-control',
+    'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
     'cache-control': 'no-store',
   })
   res.end(text)
@@ -214,6 +317,8 @@ const server = createServer(async (req, res) => {
   try {
     if (req.method === 'OPTIONS') return send(res, 204)
     if (path === '/health') return send(res, 200, { ok: true, local: true })
+    // A public picture is an <img src>: no key, as on Supabase.
+    if (req.method === 'GET' && path.startsWith('/storage/v1/object/public/')) return await storage(req, res, path, { role: 'anon', uid: null })
     if (!sameText(req.headers.apikey ?? '', ANON_KEY)) return send(res, 401, { code: 'PGRST301', message: 'No API key found in request (or it is not the local anon key)' })
 
     const m = /^\/rest\/v1\/rpc\/([^/]+)$/.exec(path)
@@ -222,6 +327,12 @@ const server = createServer(async (req, res) => {
       if (!who) return send(res, 401, { code: 'PGRST301', message: 'JWT expired or invalid' })
       const [status, body] = await rpc(decodeURIComponent(m[1]), await readJson(req), who, clientIp(req))
       return send(res, status, body)
+    }
+
+    if (path.startsWith('/storage/v1/')) {
+      const who = whoIs(req)
+      if (!who) return send(res, 401, { statusCode: '401', error: 'Unauthorized', message: 'jwt expired' })
+      return await storage(req, res, path, who)
     }
 
     if (path === '/auth/v1/otp' && req.method === 'POST') {
@@ -280,6 +391,7 @@ const server = createServer(async (req, res) => {
 
     return send(res, 404, { code: 'PGRST000', message: `${req.method} ${path} is not part of the local stand-in` })
   } catch (e) {
+    if (res.headersSent) return log('after the answer:', e.message)
     return send(res, e.status ?? 500, { code: String(e.status ?? 'XX000'), message: e.message })
   }
 })

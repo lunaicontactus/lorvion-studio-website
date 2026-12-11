@@ -124,6 +124,8 @@ try {
   const ad = await admin.newPage()
   ad.on('pageerror', (e) => errors.push(e.message))
   await adminLogin(ad)
+  // 12-11: the admin page opens on the dashboard; the guestbook is one press away
+  await ad.click('.adm-nav [data-section="guestbook"]')
   await ad.waitForSelector('[data-gb] >> text=별별이')
   await ad.screenshot({ path: join(OUT, '08-admin-pending.png'), fullPage: true })
   const row = ad.locator('[data-gb]', { hasText: '별별이' })
@@ -206,10 +208,12 @@ try {
   const s1 = (await rest('/rest/v1/rpc/stars_list', {})).body
   const s2 = (await rest('/rest/v1/rpc/stars_list', {})).body
   assert(s1.length === 1 && s1[0].shape === 'heart' && s1[0].x === s2[0].x && s1[0].y === s2[0].y, 'star not public / not fixed')
-  await ad.click('[data-section="posts"]')
+  // 12-11: notices have their own section; a new one opens the editor; the first save keeps it a draft
+  await ad.click('[data-section="notice"]')
+  await ad.click('[data-desk="new"]')
   await ad.fill('[data-form="post"] input[name="title"]', '방명록이 열렸어요')
   await ad.fill('[data-form="post"] textarea[name="body"]', '우편함을 눌러 편지를 남겨 주세요.\n확인한 뒤에 보여요.')
-  await ad.click('[data-form="post"] button[type="submit"]')
+  await ad.click('[data-form="post"] [data-save="draft"]')
   await ad.waitForSelector('[data-post] >> text=방명록이 열렸어요')
   assert((await rest('/rest/v1/rpc/posts_list', { p_kind: 'notice' })).body.length === 0, 'draft notice is public')
   await ad.locator('[data-post]').first().locator('[data-status="published"]').click()

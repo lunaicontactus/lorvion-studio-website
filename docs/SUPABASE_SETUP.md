@@ -32,7 +32,10 @@
 |---|---|
 | `supabase/migrations/20261119000001_eungarage_2_0.sql` | 방명록 · 방문 · 별 · 관리자 · 감사 기록 (이미 적용된 첫 마이그레이션, 고치지 않음) |
 | `supabase/migrations/20261120000001_eungarage_2_0_admin_content.sql` | 글(공지 · 소식 · 일기 · 사진), 오늘 상태, 게임 정보, 캐릭터 대사, 신고 검토, 작성자 삭제 요청, 스팸 검사, 별 모양 · 출처 · 위치 · 발급 기록 |
-| `supabase/test/run.mjs` | 내장 Postgres 17에서 두 마이그레이션 전체 시험 (`npm run db:test`, 35개 — 보안 감사 SQL 포함) |
+| `supabase/migrations/20261211000001_eungarage_admin_cms.sql` | **12-11 관리자 CMS**: 사진 저장소(`eg-uploads` 비공개 · `eg-photos` 공개 버킷과 정책), `media` · `post_media`(사진 참조 추적, 쓰는 사진은 못 지움), 글의 중요 공지 · 분류 · 휴지통 · 수정 번호(충돌 방지), 대시보드 한 번 호출. 기존 행은 그대로 (추가만) |
+| `supabase/test/run.mjs` | 내장 Postgres 17에서 마이그레이션 전체 시험 (`npm run db:test`, 42개 — 보안 감사 SQL · 12-11 사진/휴지통/대시보드 포함) |
+| `supabase/local/qa-cms.mjs` | 12-11 관리자 CMS 종단 시험 (사진 여러 장 · 대표 · 순서 · 위치정보 제거 · 공개 전 비공개 · 사진첩/일기장 표시 · 중요 공지 · 휴지통 · 사진 보관함 · 임시 글 보존 · 비관리자 거절 · 휴대폰 카메라 버튼). 버리는 대역에서만 |
+| `src/systems/media.ts` · `src/ui/adminPosts.ts` · `src/render/richText.ts` | 사진 올리기(이 기기에서 크기 맞춤 · 메타데이터 제거 · 중복 확인 · 진행 표시 · 공개 버킷 맞추기) · 글쓰기 책상 · 글 표시(굵게/링크/사진만, HTML 없음) |
 | `supabase/checks/security_audit.sql` | 운영 프로젝트에서 돌리는 읽기 전용 보안 감사 12개 (아래 「연결 전후 검증」) |
 | `supabase/checks/admin_setup.sql` | 관리자 지정 (이메일 한 곳만 바꿔 실행) |
 | `supabase/checks/verify-remote.mjs` | URL + anon 키만으로 바깥에서 점검 (로컬/운영 표시, service_role 거부) |

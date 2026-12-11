@@ -31,6 +31,13 @@ export interface DiaryEntry {
   /** Where it stands now. */
   readonly status: '완료' | '진행 중'
   readonly link?: { readonly label: string; readonly labelEn?: string; readonly href: string }
+  /**
+   * 12-11: a post from the admin page, already rendered by richHtml
+   * (src/render/richText.ts — every character escaped but its bold, links and
+   * pictures). Shown instead of `body` when present.
+   */
+  readonly rich?: string
+  readonly richEn?: string
 }
 
 export const DIARY: readonly DiaryEntry[] = [

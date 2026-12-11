@@ -201,6 +201,7 @@ ${groups}
     <div class="footer-copy">
       <span>© <span data-year></span> EUNGARAGE. All rights reserved.</span>
       <span>Seoul, Republic of Korea · Independent studio</span>
+      <a class="footer-admin" href="/admin.html" rel="nofollow" aria-label="관리자 로그인 (ADMIN)" data-en-aria-label="Admin sign-in (ADMIN)"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><rect x="3" y="7" width="10" height="7.5" rx="2" fill="currentColor"/><path d="M5.2 7V5.3a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>ADMIN</a>
     </div>
   </div>
 </footer>`

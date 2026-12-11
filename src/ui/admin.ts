@@ -20,29 +20,31 @@ import { CHARACTERS } from '@/data/characters'
 import { PUBLIC_ARCHIVE, type ArchiveTrack } from '@/data/publicArchive'
 import { STATIONS } from '@/data/garage/radio'
 import { MOODS } from '@/data/status'
+import { createDesk } from '@/ui/adminPosts'
 
 const TOKEN = 'eungarage:admin-token'
+const REFRESH = 'eungarage:admin-refresh'
 
 export interface GbRow { id: number; nickname: string; message: string; sticker: string; status: string; reply: string | null; reports: number; open_reports?: number; auto_hidden?: boolean; delete_requested?: boolean; created_at: string }
 export interface StarRow { code: string; kind: string; name: string; message: string | null; color: string; shape?: string; grade: number; status: string; is_public: boolean; source?: string; x?: number; y?: number; reports: number; open_reports?: number; created_at: string }
 interface AuditRow { actor: string | null; action: string; target: string | null; detail: unknown; at: string }
 interface ReportRow { kind: 'guestbook' | 'star'; report_id: number; target: string; target_text: string; target_status: string; reason: string; status: string; created_at: string }
-interface PostRow { id: number; kind: PostKind; title: string; title_en: string | null; body: string; body_en: string | null; image: string | null; image_alt: string | null; tag: string | null; link: string | null; pinned: boolean; status: string; post_date: string; updated_at: string }
 interface StatusRow { id: number; mood: string; message: string; message_en: string | null; status: string; created_at: string }
 interface GameRow { project_id: string; tagline_ko: string | null; tagline_en: string | null; status_note_ko: string | null; status_note_en: string | null; release_state: string | null; link_label: string | null; link_href: string | null; published: boolean; updated_at: string }
 interface LineRow { id: number; character_id: string; line_ko: string; line_en: string | null; status: string; updated_at: string }
-type PostKind = 'notice' | 'update' | 'diary' | 'photo'
 
 const COLORS = ['gold', 'pink', 'mint', 'sky', 'lavender', 'white'] as const
 const SHAPES = ['star', 'heart', 'moon', 'ribbon', 'sparkle', 'flower'] as const
 const STATES = ['concept', 'inDevelopment', 'comingSoon', 'testing', 'available', 'released'] as const
+// 12-11: the dashboard first, then the four kinds of writing and their pictures, then the rest.
 const SECTIONS = [
+  ['dashboard', '대시보드', 'Dashboard'],
+  ['notice', '공지', 'Notices'], ['update', '스튜디오 소식', 'Studio news'], ['diary', '개발일지 · 일기', 'Dev diary'], ['photo', '사진첩', 'Photo album'], ['media', '사진 보관함', 'Pictures'],
   ['guestbook', '방명록', 'Guestbook'], ['reports', '신고', 'Reports'], ['stars', '별', 'Stars'],
-  ['posts', '공지 · 소식 · 일기 · 사진', 'Posts'], ['games', '게임 정보', 'Game info'], ['status', '오늘 상태', "Today's status"],
-  ['lines', '캐릭터 대사', 'Character lines'], ['visits', '방문', 'Visits'], ['music', '음악', 'Music'], ['audit', '운영 기록', 'Audit log'],
+  ['games', '게임 정보', 'Game info'], ['lines', '캐릭터 대사', 'Character lines'], ['status', '오늘 상태', "Today's status"],
+  ['visits', '방문 통계', 'Visits'], ['settings', '설정', 'Settings'], ['music', '음악', 'Music'], ['audit', '운영 기록', 'Audit log'],
 ] as const
 type Section = (typeof SECTIONS)[number][0]
-const KINDS: readonly (readonly [PostKind, string, string])[] = [['notice', '공지', 'Notices'], ['update', '소식', 'Updates'], ['diary', '일기', 'Diary'], ['photo', '사진', 'Photos']]
 
 const t = (iso: string): string => String(iso ?? '').replace('T', ' ').slice(0, 16)
 const v = (s: string | null | undefined): string => esc(s ?? '')
@@ -108,39 +110,6 @@ function reportRowHtml(r: ReportRow): string {
   </li>`
 }
 
-function postFormHtml(kind: PostKind, p: PostRow | null): string {
-  const photo = kind === 'photo'
-  return `<form class="adm-card adm-grid-form adm-post-form" data-form="post" data-id="${p?.id ?? ''}">
-    <h3 class="adm-span">${p ? `${L('고치기', 'Edit')} #${p.id}` : L('새 글 (초안으로 저장돼요)', 'New (saved as a draft)')}</h3>
-    <label class="adm-span">${L('제목', 'Title')} <input name="title" maxlength="80" required value="${v(p?.title)}"></label>
-    <label class="adm-span">${L('본문', 'Body')} <textarea name="body" maxlength="4000" rows="${photo ? 2 : 6}">${v(p?.body)}</textarea></label>
-    <label class="adm-span">${L('영어 제목 (선택)', 'English title (optional)')} <input name="title_en" maxlength="120" value="${v(p?.title_en)}"></label>
-    <label class="adm-span">${L('영어 본문 (선택)', 'English body (optional)')} <textarea name="body_en" maxlength="6000" rows="${photo ? 2 : 4}">${v(p?.body_en)}</textarea></label>
-    <label>${photo ? L('그림 주소 (필수)', 'Picture (required)') : L('그림 주소 (선택)', 'Picture (optional)')} <input name="image" maxlength="300" placeholder="/assets/images/... ${L('또는', 'or')} https://..." value="${v(p?.image)}"${photo ? ' required' : ''}></label>
-    <label>${L('그림 설명 (대체 텍스트)', 'Picture description (alt)')} <input name="image_alt" maxlength="120" value="${v(p?.image_alt)}"></label>
-    <label>${kind === 'photo' ? L('앨범', 'Album') : L('태그 (작품 id 등)', 'Tag (work id…)')} <input name="tag" maxlength="24" pattern="[A-Za-z0-9 ._-]{1,24}" value="${v(p?.tag)}"></label>
-    <label>${L('링크 (선택)', 'Link (optional)')} <input name="link" maxlength="300" placeholder="/works.html ${L('또는', 'or')} https://..." value="${v(p?.link)}"></label>
-    <label>${L('날짜', 'Date')} <input type="date" name="post_date" value="${v(p?.post_date)}"></label>
-    <label class="adm-check"><input type="checkbox" name="pinned"${p?.pinned ? ' checked' : ''}> ${L('맨 위에 고정', 'Pin to top')}</label>
-    <div class="adm-actions adm-span"><button type="submit" class="adm-primary">${L('저장', 'Save')}</button>${p ? `<button type="button" data-act="post-new">${L('새 글 쓰기로', 'New post instead')}</button>` : ''}</div>
-  </form>`
-}
-
-function postRowHtml(p: PostRow): string {
-  return `<li class="adm-row" data-post="${p.id}">
-    <p class="adm-row__head"><b>${esc(p.title)}</b> ${st(p.status)}${p.pinned ? ` <span class="adm-pill">${L('고정', 'pinned')}</span>` : ''} <small>#${p.id} · ${esc(p.post_date)}${p.tag ? ` · ${esc(p.tag)}` : ''}</small></p>
-    ${p.image ? `<img class="adm-thumb" src="${esc(p.image)}" alt="${v(p.image_alt)}" loading="lazy">` : ''}
-    ${p.body ? `<p class="adm-msg adm-clip">${esc(p.body)}</p>` : ''}
-    <div class="adm-actions">
-      <button type="button" data-act="post-status" data-status="published">${L('공개', 'Publish')}</button>
-      <button type="button" data-act="post-status" data-status="hidden">${L('숨김', 'Hide')}</button>
-      <button type="button" data-act="post-status" data-status="draft">${L('초안으로', 'To draft')}</button>
-      <button type="button" data-act="post-edit">${L('고치기', 'Edit')}</button>
-      ${danger('post-delete', L('삭제', 'Delete'))}
-    </div>
-  </li>`
-}
-
 function gameHtml(id: string, title: string, rec: { tagline: string; taglineKo: string; releaseState: string; statusNote?: string }, o: GameRow | undefined): string {
   return `<li class="adm-row" data-game="${esc(id)}">
     <p class="adm-row__head"><b>${esc(title)}</b> ${o ? (o.published ? st('published') : st('draft')) : `<span class="adm-pill">${L('기록 그대로', 'record only')}</span>`} <small>${esc(id)}${o ? ` · ${esc(t(o.updated_at))}` : ''}</small></p>
@@ -171,21 +140,23 @@ export function mountAdmin(): (() => void) | undefined {
   let token: string | null = null
   try { token = sessionStorage.getItem(TOKEN) } catch { token = null }
   // Back from the e-mailed sign-in link: the session is in the fragment.
+  const linkRefresh = auth.refreshFromLink()
   const fromLink = auth.sessionFromLink()
   let linkNote = ''
   if (fromLink?.token) {
     token = fromLink.token
-    try { sessionStorage.setItem(TOKEN, token) } catch { /* this tab only */ }
+    try {
+      sessionStorage.setItem(TOKEN, token)
+      if (linkRefresh) sessionStorage.setItem(REFRESH, linkRefresh)
+    } catch { /* this tab only */ }
   } else if (fromLink?.error) {
     linkNote = L('로그인 링크가 맞지 않거나 시간이 지났어요. 다시 받아 주세요.', 'That sign-in link is wrong or expired. Please ask for a new one.')
   }
-  let section: Section = (SECTIONS.find(([id]) => `#${id}` === location.hash)?.[0]) ?? 'guestbook'
+  // #posts (the 11-20 page) opens the notices.
+  let section: Section = location.hash === '#posts' ? 'notice' : (SECTIONS.find(([id]) => `#${id}` === location.hash)?.[0]) ?? 'dashboard'
   let gbStatus = 'pending'
   let reportStatus = 'open'
-  let postKind: PostKind = 'notice'
   let stars: StarRow[] = []
-  let posts: PostRow[] = []
-  let editing: PostRow | null = null
 
   const say = (msg: string, bad = false): void => {
     const s = host.querySelector<HTMLElement>('[data-adm-status]')
@@ -194,7 +165,7 @@ export function mountAdmin(): (() => void) | undefined {
     s.dataset['kind'] = bad ? 'error' : 'ok'
   }
   const forget = (): void => {
-    try { sessionStorage.removeItem(TOKEN) } catch { /* ignore */ }
+    try { sessionStorage.removeItem(TOKEN); sessionStorage.removeItem(REFRESH) } catch { /* ignore */ }
     token = null
   }
 
@@ -255,17 +226,34 @@ export function mountAdmin(): (() => void) | undefined {
     })
   }
 
+  // 12-11: an ended session first tries the sign-in's refresh token (an hour is short when writing);
+  // only then back to the sign-in — and what was being written stays on this device (adminPosts.ts).
+  const renew = async (): Promise<boolean> => {
+    let r: string | null = null
+    try { r = sessionStorage.getItem(REFRESH) } catch { r = null }
+    const next = r ? await auth.refresh(r) : null
+    if (!next) return false
+    token = next.token
+    try { sessionStorage.setItem(TOKEN, next.token); sessionStorage.setItem(REFRESH, next.refresh) } catch { /* this tab only */ }
+    return true
+  }
+  const ended = (e: unknown): boolean => e instanceof BackendError && (e.status === 401 || e.code === 'PGRST301' || e.code === 'PGRST303')
   const call = async <T>(name: string, args: Record<string, unknown> = {}): Promise<T> => {
     try {
       return await rpc<T>(name, args, token ?? undefined)
     } catch (e) {
-      if (e instanceof BackendError && (e.status === 401 || e.code === 'PGRST301')) {
+      if (ended(e)) {
+        if (await renew()) return rpc<T>(name, args, token ?? undefined)
         forget()
-        login(L('로그인이 끝났어요. 다시 로그인해 주세요.', 'Your sign-in has ended. Please sign in again.'))
+        login(L('로그인이 끝났어요. 다시 로그인해 주세요. 쓰던 글은 이 기기에 남아 있어서, 다시 열면 되살아나요.', 'Your sign-in has ended. Please sign in again — your unsaved writing is kept on this device.'))
       }
       throw e
     }
   }
+  const desk = createDesk({
+    call, token: () => token ?? '', say: (m, bad) => say(m, bad), sec: () => sec(),
+    rerender: async () => { await show(section) },
+  })
 
   const panel = async (): Promise<void> => {
     const ok = await rpc<boolean>('is_admin', {}, token ?? undefined).catch(() => false)
@@ -280,34 +268,9 @@ export function mountAdmin(): (() => void) | undefined {
         ${SECTIONS.map(([id, ko, en]) => `<button type="button" data-section="${id}" aria-pressed="${id === section}">${L(ko, en)}</button>`).join('')}
         <button type="button" class="adm-nav__out" data-act="logout">${L('로그아웃', 'Sign out')}</button>
       </nav>
-      <ul class="adm-glance" data-glance aria-label="${L('한눈에 보기', 'At a glance')}"></ul>
       <p class="adm-status" data-adm-status role="status" aria-live="polite"></p>
       <section class="adm-sec adm-card" data-sec aria-live="off"></section>`
-    void glance()
     await show(section)
-  }
-
-  /**
-   * At a glance (11-28): what is waiting for the owner, from the functions the sections already
-   * use — a count each, and a press goes to that section. Nothing new on the server.
-   */
-  const glance = async (): Promise<void> => {
-    const el = host.querySelector<HTMLElement>('[data-glance]')
-    if (!el) return
-    const n = async <T,>(fn: string, args: Record<string, unknown> = {}): Promise<T[] | null> => { try { return await call<T[]>(fn, args) } catch { return null } }
-    const [pending, reports, visits, stars] = await Promise.all([
-      n<GbRow>('admin_guestbook', { p_status: 'pending', p_limit: 200 }), n<unknown>('admin_reports', { p_status: 'open', p_limit: 500 }),
-      n<{ today: number; total: number }>('visit_counts'), n<unknown>('admin_stars'),
-    ])
-    const item = (sectionId: Section, label: string, value: string, hot = false): string =>
-      `<li><button type="button" data-section="${sectionId}" class="adm-glance__i${hot ? ' is-hot' : ''}"><b>${esc(value)}</b><span>${esc(label)}</span></button></li>`
-    const v0 = visits?.[0]
-    el.innerHTML = [
-      item('guestbook', L('승인 기다리는 방명록', 'Notes waiting'), pending ? String(pending.length) : '–', !!pending?.length),
-      item('reports', L('처리 안 한 신고', 'Open reports'), reports ? String(reports.length) : '–', !!reports?.length),
-      item('visits', L('오늘 · 전체 방문', 'Visits today · total'), v0 ? `${v0.today} · ${v0.total}` : '–'),
-      item('stars', L('밤하늘의 별', 'Stars in the sky'), stars ? String(stars.length) : '–'),
-    ].join('')
   }
 
   const sec = (): HTMLElement => host.querySelector<HTMLElement>('[data-sec]')!
@@ -322,6 +285,7 @@ export function mountAdmin(): (() => void) | undefined {
     el.innerHTML = `<p class="adm-hint">${L('불러오는 중…', 'Loading…')}</p>`
     try {
       el.innerHTML = await RENDER[s]()
+      desk.afterRender()
     } catch (e) {
       el.innerHTML = `<p class="adm-hint">${esc(friendly(e))}</p>`
     }
@@ -370,14 +334,55 @@ export function mountAdmin(): (() => void) | undefined {
         <ol class="adm-sublist" data-star-history-all hidden></ol>
         <ol class="adm-list">${stars.map(starRowHtml).join('') || `<li class="adm-empty">${L('아직 별이 없어요.', 'No stars yet.')}</li>`}</ol>`
     },
-    posts: async () => {
-      posts = await call<PostRow[]>('admin_posts', { p_kind: postKind, p_status: null })
-      if (editing && editing.kind !== postKind) editing = null
-      return `<h2>${L('공지 · 소식 · 일기 · 사진', 'Notices · updates · diary · photos')}</h2>
-        ${tabs('post-kind', KINDS, postKind)}
-        <p class="adm-hint">${L('새 글은 초안이에요. 「공개」를 눌러야 사이트에 보여요. 사진은 이미 사이트에 있는 그림 경로(/assets/…)나 https 주소를 적어요.', 'New posts are drafts; Publish shows them. Photos point at a picture already on the site (/assets/…) or an https address.')}</p>
-        ${postFormHtml(postKind, editing)}
-        <ol class="adm-list">${posts.map(postRowHtml).join('') || `<li class="adm-empty">${L('아직 없어요.', 'None yet.')}</li>`}</ol>`
+    dashboard: async () => {
+      interface Dash { visits: { today: number; total: number } | null; guestbook_pending: number; reports_open: number; stars: number; posts: Record<string, number>; trash: number
+        recent: { id: number; kind: string; title: string; status: string; post_date: string; updated_at: string }[]; media: { total: number; public: number; pending: number }; audit: { action: string; target: string | null; at: string }[] }
+      const d = await call<Dash>('admin_dashboard')
+      const n = (k: string, st: string): number => Number(d.posts[`${k}:${st}`] ?? 0)
+      const card = (to: Section, label: string, value: string, hot = false, sub = ''): string =>
+        `<li><button type="button" data-section="${to}" class="adm-glance__i${hot ? ' is-hot' : ''}"><b>${esc(value)}</b><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button></li>`
+      const kinds: [Section, string, string][] = [['notice', '공지', 'Notices'], ['update', '스튜디오 소식', 'Studio news'], ['diary', '개발일지', 'Diary'], ['photo', '사진첩', 'Photos']]
+      return `<h2>${L('대시보드', 'Dashboard')}</h2>
+        <ul class="adm-glance adm-glance--dash" data-glance aria-label="${L('한눈에 보기', 'At a glance')}">
+          ${card('visits', L('오늘 · 전체 방문', 'Visits today · total'), d.visits ? `${d.visits.today} · ${d.visits.total}` : '–')}
+          ${card('guestbook', L('승인 기다리는 방명록', 'Notes waiting'), String(d.guestbook_pending), d.guestbook_pending > 0)}
+          ${card('reports', L('처리 안 한 신고', 'Open reports'), String(d.reports_open), d.reports_open > 0)}
+          ${card('stars', L('밤하늘의 별', 'Stars in the sky'), String(d.stars))}
+          ${kinds.map(([k, ko, en]) => card(k, L(ko, en), `${n(k, 'published')}`, false, L(`공개 · 초안 ${n(k, 'draft')} · 비공개 ${n(k, 'hidden')}`, `public · ${n(k, 'draft')} drafts · ${n(k, 'hidden')} private`))).join('')}
+          ${card('media', L('사진 보관함', 'Pictures'), String(d.media.total), d.media.pending > 0, L(`공개 ${d.media.public}${d.media.pending ? ` · 미완료 ${d.media.pending}` : ''}`, `${d.media.public} public${d.media.pending ? ` · ${d.media.pending} unfinished` : ''}`))}
+        </ul>
+        <div class="adm-dash">
+          <section class="adm-card"><h3>${L('최근 글', 'Recent posts')}</h3>
+            <ol class="adm-list adm-plain">${d.recent.map((r) => `<li><button type="button" class="adm-link" data-section="${esc(r.kind)}">${esc(r.title)}</button> ${st(r.status)} <small>${esc(r.kind)} · ${esc(r.post_date)} · ${esc(t(r.updated_at))}</small></li>`).join('') || `<li class="adm-empty">${L('아직 없어요.', 'None yet.')}</li>`}</ol>
+            ${d.trash ? `<p class="adm-hint">${L(`휴지통에 ${d.trash}개`, `${d.trash} in the trash`)}</p>` : ''}</section>
+          <section class="adm-card"><h3>${L('최근 운영 기록', 'Recent activity')}</h3>
+            <ol class="adm-list adm-plain adm-audit">${d.audit.map((a) => `<li><small>${esc(t(a.at))}</small> <b>${esc(a.action)}</b> ${esc(a.target ?? '')}</li>`).join('') || `<li class="adm-empty">${L('아직 없어요.', 'Nothing yet.')}</li>`}</ol>
+            <p><button type="button" class="adm-link" data-section="audit">${L('전체 기록 보기', 'Full log')}</button></p></section>
+        </div>`
+    },
+    notice: () => desk.render('notice'),
+    update: () => desk.render('update'),
+    diary: () => desk.render('diary'),
+    photo: () => desk.render('photo'),
+    media: () => desk.library(),
+    settings: async () => {
+      const settings = await call<{ key: string; value: string }[]>('admin_settings')
+      const set = Object.fromEntries(settings.map((r) => [r.key, r.value]))
+      return `<h2>${L('설정', 'Settings')}</h2>
+        <div class="adm-settings adm-card">
+          <h3>${L('방명록', 'Guestbook')}</h3>
+          <label class="adm-check"><input type="checkbox" data-moderation${set['guestbook_moderation'] === 'off' ? ' checked' : ''}> ${L('새 글을 승인 없이 바로 공개', 'Publish new notes without review')}</label>
+          <form class="adm-inline-form" data-form="spam-words"><label>${L('막을 낱말 (쉼표로)', 'Blocked words (comma separated)')} <input name="words" maxlength="2000" value="${v(set['spam_words'])}"></label><button type="submit">${L('저장', 'Save')}</button></form>
+        </div>
+        <div class="adm-settings adm-card">
+          <h3>${L('이 기기', 'This device')}</h3>
+          <p class="adm-hint">${L('저장하지 않은 글은 이 기기에 3일까지 남고, 로그아웃하면 지워져요.', 'Unsaved writing stays on this device for up to 3 days and is wiped on sign-out.')}</p>
+          <button type="button" data-act="wipe-drafts">${L('이 기기의 임시 글 지우기', 'Wipe unsaved writing on this device')}</button>
+        </div>
+        <div class="adm-settings adm-card">
+          <h3>${L('권한', 'Access')}</h3>
+          <p class="adm-hint">${L('이 페이지를 연다고 권한이 생기지 않아요. 모든 저장 · 공개 · 삭제는 서버가 관리자인지 확인한 뒤에만 돼요. 관리자 계정은 Supabase 에서만 바꿀 수 있어요.', 'Opening this page grants nothing: every save, publish and delete is checked by the server. Admin accounts are changed in Supabase only.')}</p>
+        </div>`
     },
     games: async () => {
       const rows = await call<GameRow[]>('admin_game_overrides')
@@ -459,11 +464,18 @@ export function mountAdmin(): (() => void) | undefined {
     try {
       const nav = el.closest<HTMLElement>('[data-section]')
       if (nav) return void (await show(nav.dataset['section'] as Section))
-      const filter = el.closest<HTMLElement>('[data-gb-filter],[data-report-filter],[data-post-kind]')
+      // A destructive button (here or on the writing desk): the first press only arms it.
+      const armable = el.closest<HTMLElement>('[data-armable]')
+      if (armable && armable.dataset['armed'] !== '1') {
+        armable.dataset['armed'] = '1'
+        armable.textContent = armable.dataset['armText'] ?? L('정말요? 한 번 더 누르면 되돌릴 수 없어요', 'Sure? Press again — this cannot be undone')
+        return
+      }
+      if (await desk.click(el)) return
+      const filter = el.closest<HTMLElement>('[data-gb-filter],[data-report-filter]')
       if (filter) {
         if (filter.dataset['gbFilter']) gbStatus = filter.dataset['gbFilter']
         if (filter.dataset['reportFilter']) reportStatus = filter.dataset['reportFilter']
-        if (filter.dataset['postKind']) { postKind = filter.dataset['postKind'] as PostKind; editing = null }
         return void (await show(section))
       }
       const btn = el.closest<HTMLButtonElement>('[data-act]')
@@ -477,9 +489,12 @@ export function mountAdmin(): (() => void) | undefined {
       const row = (sel: string): HTMLElement => btn.closest<HTMLElement>(sel)!
       switch (act) {
         case 'logout':
+          if (desk.dirty() && !confirm(L('저장하지 않은 글이 있어요. 로그아웃하면 이 기기에서도 지워져요. 계속할까요?', 'Unsaved writing will be wiped from this device. Sign out anyway?'))) return
           if (token) void auth.signOut(token)
+          desk.wipe()
           forget()
           return login()
+        case 'wipe-drafts': desk.wipe(); return say(L('지웠어요.', 'Wiped.'))
         case 'gb-status': await call('admin_guestbook_set', { p_id: Number(row('[data-gb]').dataset['gb']), p_status: btn.dataset['status'] }); return done()
         case 'gb-delete': await call('admin_guestbook_delete', { p_id: Number(row('[data-gb]').dataset['gb']) }); return done(L('지웠어요.', 'Deleted.'))
         case 'report': {
@@ -511,14 +526,6 @@ export function mountAdmin(): (() => void) | undefined {
           list.hidden = !list.hidden
           return
         }
-        case 'post-status': await call('admin_post_status', { p_id: Number(row('[data-post]').dataset['post']), p_status: btn.dataset['status'] }); return done()
-        case 'post-delete': await call('admin_post_delete', { p_id: Number(row('[data-post]').dataset['post']) }); return done(L('지웠어요.', 'Deleted.'))
-        case 'post-edit':
-          editing = posts.find((p) => p.id === Number(row('[data-post]').dataset['post'])) ?? null
-          await show(section)
-          sec().querySelector<HTMLElement>('[data-form="post"]')?.scrollIntoView({ block: 'start' })
-          return
-        case 'post-new': editing = null; return void (await show(section))
         case 'game-publish': await call('admin_game_override_publish', { p_project_id: row('[data-game]').dataset['game'], p_published: btn.dataset['on'] === '1' }); return done()
         case 'game-delete': await call('admin_game_override_delete', { p_project_id: row('[data-game]').dataset['game'] }); return done(L('지웠어요.', 'Deleted.'))
         case 'status-vis': await call('admin_status_visibility', { p_id: Number(row('[data-status-id]').dataset['statusId']), p_status: btn.dataset['status'] }); return done()
@@ -534,6 +541,11 @@ export function mountAdmin(): (() => void) | undefined {
     const form = (e.target as HTMLElement).closest<HTMLFormElement>('[data-form]')
     if (!form) return
     e.preventDefault()
+    try {
+      if (await desk.submit(form, e.submitter)) return
+    } catch (err) {
+      return say(friendly(err), true)
+    }
     const f = new FormData(form)
     const s = (k: string): string => String(f.get(k) ?? '').trim()
     const orNull = (k: string): string | null => s(k) || null
@@ -558,16 +570,6 @@ export function mountAdmin(): (() => void) | undefined {
           await call('admin_star_update', { p_code: code, p_name: s('name'), p_message: s('message'), p_status: cur.status, p_public: cur.is_public })
           await call('admin_star_style', { p_code: code, p_color: s('color'), p_shape: s('shape'), p_grade: Number(s('grade') || 1) })
           return done()
-        }
-        case 'post': {
-          const id = form.dataset['id'] ? Number(form.dataset['id']) : null
-          await call('admin_post_save', {
-            p_id: id, p_kind: postKind, p_title: s('title'), p_body: String(f.get('body') ?? ''), p_title_en: orNull('title_en'), p_body_en: orNull('body_en'),
-            p_image: orNull('image'), p_image_alt: orNull('image_alt'), p_tag: orNull('tag'), p_link: orNull('link'),
-            p_pinned: f.get('pinned') === 'on', p_post_date: orNull('post_date'),
-          })
-          editing = null
-          return done(id ? L('고쳤어요.', 'Updated.') : L('초안으로 저장했어요. 「공개」를 눌러야 보여요.', 'Saved as a draft. Press Publish to show it.'))
         }
         case 'game':
           await call('admin_game_override_save', {
@@ -600,15 +602,54 @@ export function mountAdmin(): (() => void) | undefined {
     void onSubmit(e)
   }
   const onClickEv = (e: MouseEvent): void => void onClick(e)
-  const onChangeEv = (e: Event): void => void onChange(e)
+  const onChangeEv = (e: Event): void => {
+    const input = e.target as HTMLInputElement
+    if (input.matches?.('input[type=file][data-files]') && input.files?.length) {
+      void desk.files(input.files, input).catch((err) => say(friendly(err), true)).finally(() => { input.value = '' })
+      return
+    }
+    void onChange(e)
+  }
+  const onInputEv = (e: Event): void => desk.input(e)
+  // Pictures dropped on the editor's picture area.
+  const onDragOver = (e: DragEvent): void => {
+    const zone = (e.target as HTMLElement).closest?.('[data-drop]')
+    if (!zone || !e.dataTransfer?.types.includes('Files')) return
+    e.preventDefault()
+    zone.classList.add('is-over')
+  }
+  const onDragLeave = (e: DragEvent): void => { (e.target as HTMLElement).closest?.('[data-drop]')?.classList.remove('is-over') }
+  const onDrop = (e: DragEvent): void => {
+    const zone = (e.target as HTMLElement).closest?.<HTMLElement>('[data-drop]')
+    if (!zone || !e.dataTransfer?.files.length) return
+    e.preventDefault()
+    zone.classList.remove('is-over')
+    void desk.files(e.dataTransfer.files, zone).catch((err) => say(friendly(err), true))
+  }
+  // Closing the tab with unsaved writing asks first (the writing is also kept on this device).
+  const onLeave = (e: BeforeUnloadEvent): void => {
+    if (!desk.dirty()) return
+    e.preventDefault()
+    e.returnValue = ''
+  }
   host.addEventListener('click', onClickEv)
   host.addEventListener('submit', onSubmitEv)
   host.addEventListener('change', onChangeEv)
+  host.addEventListener('input', onInputEv)
+  host.addEventListener('dragover', onDragOver)
+  host.addEventListener('dragleave', onDragLeave)
+  host.addEventListener('drop', onDrop)
+  window.addEventListener('beforeunload', onLeave)
   if (token) void panel()
   else login(linkNote)
   return () => {
     host.removeEventListener('click', onClickEv)
     host.removeEventListener('submit', onSubmitEv)
     host.removeEventListener('change', onChangeEv)
+    host.removeEventListener('input', onInputEv)
+    host.removeEventListener('dragover', onDragOver)
+    host.removeEventListener('dragleave', onDragLeave)
+    host.removeEventListener('drop', onDrop)
+    window.removeEventListener('beforeunload', onLeave)
   }
 }

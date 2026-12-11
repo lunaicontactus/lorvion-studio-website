@@ -49,3 +49,8 @@
 .dy-empty{padding:30px;text-align:center;opacity:.7}
 @media (max-width:820px){.dy{grid-template-columns:1fr}.dy-side{position:static;display:grid;grid-template-columns:1fr 1fr}.dy-side > :first-child{grid-column:1 / -1}}
 @media (max-width:480px){.dy-side{grid-template-columns:1fr}.dy-folders,.dy-side .diary-filters{flex-direction:row;flex-wrap:wrap}.dy-side .diary-filter{min-height:40px;padding:0 12px}}
+/* 12-11: pictures placed inside an entry on the admin page, with their caption. */
+.diary-note__page .rich-fig{margin:10px 0 14px}
+.diary-note__page .rich-fig img{margin:0 0 4px}
+.diary-note__page .rich-fig figcaption{font-size:.82rem;color:#8a7682;text-align:center}
+.diary-note__page p a{text-decoration:underline;text-underline-offset:3px}

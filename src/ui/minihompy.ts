@@ -331,7 +331,7 @@ export function mountMinihompy(o: MinihompyOptions): () => void {
   // mood and line, and the newest notices and updates.
   if (backend.configured) {
     void import('@/systems/content').then(async (c) => {
-      const [status, notices, updates] = await Promise.all([c.fetchStatus(), c.fetchNotices(3), c.fetchUpdates(2)])
+      const [status, notices, updates] = await Promise.all([c.fetchStatus(), c.fetchNotices(6), c.fetchUpdates(2)])
       if (gone) return
       if (status) {
         const m = MOODS[status.mood]
@@ -343,10 +343,11 @@ export function mountMinihompy(o: MinihompyOptions): () => void {
         if (when) { when.dateTime = status.day; when.textContent = dot(status.day) }
       }
       // The studio's own posts go on top of the one news list, newest first; the list stays four long.
-      const li = (p: { title: string; title_en: string | null; post_date: string; link: string | null }, tag: string): string =>
-        `<li><a href="${esc(p.link ?? '/diary.html')}"><time datetime="${p.post_date}">${dot(p.post_date)}</time><span class="mh-tag">${tag}</span><span>${esc(c.pick(p.title, p.title_en))}</span></a></li>`
+      // 12-11: an important notice comes first, marked; each opens its own entry in the diary.
+      const li = (p: { id: number; title: string; title_en: string | null; post_date: string; link: string | null; important?: boolean }, tag: string): string =>
+        `<li${p.important ? ' class="mh-news__important"' : ''}><a href="${esc(p.link ?? `/diary.html#post-${p.id}`)}"><time datetime="${p.post_date}">${dot(p.post_date)}</time><span class="mh-tag">${p.important ? `<span aria-hidden="true">📌</span> ${L('중요', 'Important')}` : tag}</span><span>${esc(c.pick(p.title, p.title_en))}</span></a></li>`
       const posts = [...notices.map((p) => ({ p, tag: L('공지사항', 'Notice') })), ...updates.map((p) => ({ p, tag: L('업데이트', 'Update') }))]
-        .sort((a, b) => b.p.post_date.localeCompare(a.p.post_date)).slice(0, 4)
+        .sort((a, b) => Number(!!b.p.important) - Number(!!a.p.important) || b.p.post_date.localeCompare(a.p.post_date)).slice(0, 4)
       const ul = root.querySelector('.mh-news ul')
       if (ul && posts.length) {
         const keep = [...ul.children].slice(0, Math.max(0, 4 - posts.length)).map((e) => e.outerHTML).join('')

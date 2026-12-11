@@ -131,9 +131,9 @@ export function diaryHtml(source: readonly (typeof DIARY)[number][] = DIARY): st
             <span class="diary-note__tags"><span class="diary-tag">${esc(tagLabel(e.tag))}</span><span class="diary-kind">${esc(kindLabel(e.kind))}</span><span class="diary-status" data-status="${e.status === '완료' ? 'done' : 'doing'}">${e.status === '완료' ? L('완료', 'Done') : L('진행 중', 'In progress')}</span></span>
           </summary>
           <div class="diary-note__page">
-            ${body.map((b) => `<p>${esc(b)}</p>`).join('')}
-            ${e.image ? `<img src="${e.image.src}" alt="${esc(isEn && e.image.altEn ? e.image.altEn : e.image.alt)}" width="${e.image.w}" height="${e.image.h}" loading="lazy" decoding="async">` : ''}
-            ${e.link ? `<p class="link-list"><a href="${e.link.href}">${esc(isEn && e.link.labelEn ? e.link.labelEn : e.link.label)} <span aria-hidden="true">→</span></a></p>` : ''}
+            ${(isEn && e.richEn) || e.rich || body.map((b) => `<p>${esc(b)}</p>`).join('')}
+            ${e.image ? `<img src="${esc(e.image.src)}" alt="${esc(isEn && e.image.altEn ? e.image.altEn : e.image.alt)}" width="${e.image.w}" height="${e.image.h}" loading="lazy" decoding="async">` : ''}
+            ${e.link ? `<p class="link-list"><a href="${esc(e.link.href)}">${esc(isEn && e.link.labelEn ? e.link.labelEn : e.link.label)} <span aria-hidden="true">→</span></a></p>` : ''}
             <p class="diary-note__by">— ${esc(who(e.by))}</p>
             <nav class="dy-pager" aria-label="${L('다른 글', 'Other entries')}">
               ${older ? `<a href="#${older.id}" data-dy-go="${older.id}">← ${L('이전 글', 'Older')}</a>` : '<span></span>'}
