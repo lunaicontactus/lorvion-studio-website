@@ -47,6 +47,7 @@ export const ROUTES: readonly Route[] = [
   { path: '/settings.html', group: 'settings', role: 'SETTINGS — 소리 · 움직임 · 진입 연출 (2.0)', live: true, indexed: true },
   { path: '/archive.html', group: 'archive', role: 'PUBLIC ARCHIVE — 공식 기록실', live: true, indexed: true },
   { path: '/studio.html', group: 'studio', role: '스튜디오 소개', live: true, indexed: true },
+  { path: '/lunai.html', group: 'support', role: 'LUNAI 공식 소개 — 앱 설명 · 로그인 · 방침/약관/지원 링크(Google 로그인 브랜드 인증의 앱 홈페이지)', live: true, indexed: true },
   { path: '/support.html', group: 'support', role: '작품별 고객지원(현재 서비스 중인 LUNAI)', live: true, indexed: true },
   { path: '/contact.html', group: 'contact', role: '문의 — 게임 지원 · 비즈니스 · 언론 · 기타', live: true, indexed: true },
   { path: '/press.html', group: 'press', role: 'PRESS KIT — 언론 · 크리에이터 · 파트너', live: true, indexed: true },
