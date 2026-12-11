@@ -397,20 +397,27 @@ html[data-entrance="v2"] .alley__sign{animation:e2-sign 3.8s ease-in-out infinit
   background:#fff8dc;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);
   animation:e2-twinkle 2.4s ease-in-out var(--d) infinite}
 @keyframes e2-twinkle{0%,100%{opacity:.25;scale:.6}50%{opacity:1;scale:1}}
-.e2-reven{position:absolute;aspect-ratio:468/420;transform:translate(-50%,-100%);transition:left 1.15s linear,top 1.15s linear,opacity .4s ease}
+.e2-reven{position:absolute;aspect-ratio:468/420;transform:translate(-50%,-100%);transition:opacity .4s ease}
+/* 12-11: the walking REVEN, her own frame in parts (src/scenes/revenRig.ts). */
+.e2-rig,.e2-rig__lean{position:absolute;inset:0;transform-origin:50% 100%}
+.e2-rig[hidden]{display:none}
+.e2-rig__part{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
+.e2-rig__body{z-index:1}.e2-rig__ear{z-index:3}
+/* The paw lifted to tap comes in front of her chest; its top melts into the body so no seam shows. */
+.e2-rig__leg_nf.is-up{z-index:2;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 34%);mask-image:linear-gradient(to bottom,transparent 0,#000 34%)}
+.e2-reven__art[hidden]{display:none}
+.e2-reven__shadow{transform-origin:50% 50%}
+.e2-empty{position:absolute;max-width:none;pointer-events:none}
 .e2-reven__art{position:absolute;inset:0;width:100%;height:100%;max-width:none}
 .e2-reven__shadow{position:absolute;left:20%;right:20%;bottom:-4%;height:12%;border-radius:50%;background:radial-gradient(closest-side,rgba(110,58,74,.32),rgba(110,58,74,0))}
-.e2-reven.is-walking .e2-reven__art{animation:e2-trot .28s ease-in-out infinite}
-@keyframes e2-trot{50%{translate:0 -3%}}
-.e2-reven.is-tap .e2-reven__art{transform-origin:50% 100%;animation:e2-tap .42s ease-in-out 2}
-@keyframes e2-tap{45%{rotate:-7deg;translate:-5% -2%}}
 .alley--push .e2-reven{opacity:0}
 .e2-knock{position:absolute;right:88%;top:-6%;padding:2px 9px;border-radius:999px;background:#fffdf8;color:#a3305f;font:900 clamp(10px,1.1vw,15px)/1.4 ui-rounded,system-ui,sans-serif;white-space:nowrap;
   box-shadow:0 0 0 2px #f2b9cc,0 3px 8px rgba(75,58,63,.2);opacity:0;pointer-events:none}
 .e2-knock.is-on{animation:e2-knock .5s cubic-bezier(.34,1.56,.64,1) both}
 @keyframes e2-knock{0%{opacity:0;transform:scale(.5) translateY(6px)}40%{opacity:1;transform:scale(1.1)}80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1) translateY(-6px)}}
-html[data-entrance="v2"] .alley--bump .alley__shutter{animation:e2-knock .3s ease-in-out}
-@keyframes e2-knock{30%{translate:.4% 0}60%{translate:-.3% 0}}
+/* 덜컹: the shutter answers REVEN's tap — a jolt up and a rattle side to side. */
+html[data-entrance="v2"] .alley--bump .alley__shutter{animation:e2-jolt .34s cubic-bezier(.3,.7,.4,1)}
+@keyframes e2-jolt{0%{translate:0 0}18%{translate:.35% -1.4%}38%{translate:-.3% .3%}58%{translate:.2% -.5%}78%{translate:-.1% 0}100%{translate:0 0}}
 /* The door's words: the English line big, the Korean under it. */
 html[data-entrance="v2"] .alley__tagline{color:#6b3a5a;text-shadow:0 1px 0 rgba(255,255,255,.7),0 0 18px rgba(255,240,236,.9);font-weight:700;font-size:.92rem;gap:6px}
 html[data-entrance="v2"] .alley__tagline-en{font-family:"SF Pro Rounded",ui-rounded,"Apple SD Gothic Neo",sans-serif;font-size:clamp(1.4rem,2.5vw,2.1rem);font-weight:800;letter-spacing:.01em;text-transform:none;opacity:1}

@@ -123,6 +123,9 @@ export interface EntranceV2 {
   readonly window?: { readonly x: number; readonly y: number }
   /** Stars that twinkle, only where the plate is sky. */
   readonly twinkles: readonly { readonly x: number; readonly y: number; readonly s: number }[]
+  /** The doghouse doorway with nobody in it: a cover over the smudge left where REVEN was painted
+   *  out of the picture (scripts/doghouse_patch.py printed the box). */
+  readonly empty?: { readonly src: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number }
 }
 
 const DIR = '/assets/images/alley'
@@ -203,6 +206,7 @@ export const ENTRANCE_LANDSCAPE: AlleyPlate = {
   doorway: { x: 49.94, y: 48.9, w: 36.72, h: 41.79 },
   v2: {
     reven: { x: 77.4, y: 71.4, h: 11, stop: { x: 61.5, y: 73 } },
+    empty: { src: `${E}/doghouse_empty_desktop.webp`, x: 75.1196, y: 65.0976, w: 5.6818, h: 6.1998 },
     lamps: [{ x: 27.09, y: 28.93 }, { x: 72.79, y: 28.93 }],
     window: { x: 18.54, y: 41.33 },
     twinkles: [{ x: 3, y: 6, s: 1 }, { x: 11, y: 14, s: .7 }, { x: 17, y: 4, s: .8 }, { x: 28, y: 3, s: .6 }, { x: 69, y: 4, s: .7 }, { x: 81, y: 9, s: 1 }, { x: 90, y: 4, s: .8 }, { x: 96, y: 15, s: .6 }],
@@ -220,6 +224,7 @@ export const ENTRANCE_PORTRAIT: AlleyPlate = {
   doorway: { x: 43.99, y: 46.67, w: 56.85, h: 18.96 },
   v2: {
     reven: { x: 86.4, y: 56.9, h: 5, stop: { x: 60, y: 57.6 } },
+    empty: { src: `${E}/doghouse_empty_mobile.webp`, x: 82.8704, y: 54.0625, w: 8.7037, h: 2.6562 },
     lamps: [{ x: 8.61, y: 37.6 }, { x: 79.35, y: 37.6 }],
     twinkles: [{ x: 8, y: 5, s: 1 }, { x: 22, y: 11, s: .7 }, { x: 37, y: 3, s: .8 }, { x: 55, y: 9, s: .6 }, { x: 70, y: 4, s: 1 }, { x: 88, y: 12, s: .7 }, { x: 14, y: 18, s: .6 }, { x: 62, y: 17, s: .8 }],
   },
