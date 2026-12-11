@@ -506,6 +506,133 @@ try {
     // a returning visitor from that address still reads the counts, no error
     await anon(`select * from public.visit_hit('bot-visitor-0001')`, [], ip)
   })
+
+  // ── 12-11: the admin CMS — pictures in Storage, trash, dashboard ──
+  const sha = (n) => n.toString(16).padStart(64, '0')
+  // An object row the way the Storage API writes it: as the caller, through the policies.
+  const putObject = (who, bucket, name) => who(`insert into storage.objects (bucket_id, name) values ($1, $2)`, [bucket, name])
+  const begin = async (n, mime = 'image/webp') => (await admin(`select * from public.admin_media_begin($1, $2, 1000, 800, 600, 'IMG_0001.HEIC')`, [sha(n), mime])).rows[0]
+
+  await check('media: only the admin registers pictures; the server names the file; the same bytes are stored once', async () => {
+    await fails(anon(`select * from public.admin_media_begin($1, 'image/webp', 10, 1, 1)`, [sha(1)]), '42501')
+    await fails(user(`select * from public.admin_media_begin($1, 'image/webp', 10, 1, 1)`, [sha(1)]), '42501')
+    await fails(admin(`select * from public.admin_media_begin($1, 'image/gif', 10, 1, 1)`, [sha(1)]), '22023')
+    await fails(admin(`select * from public.admin_media_begin($1, 'image/webp', 20000000, 1, 1)`, [sha(1)]), '22023')
+    await fails(admin(`select * from public.admin_media_begin('../../etc', 'image/webp', 10, 1, 1)`), '22023')
+    const a = await begin(1)
+    assert(/^\d{4}\/\d{2}\/[0-9a-f-]{36}\.webp$/.test(a.path) && a.existing === false && a.state === 'pending', JSON.stringify(a))
+    const again = await begin(1)
+    assert(again.id === a.id && again.existing === true, 'same bytes made a second picture')
+    for (const t of ['media', 'post_media']) {
+      await fails(anon(`select * from public.${t}`), '42501')
+      await fails(user(`select * from public.${t}`), '42501')
+    }
+  })
+
+  await check('storage: uploads only by the admin, only to a registered name; the public bucket only takes published pictures', async () => {
+    const m = await begin(2, 'image/jpeg')
+    await fails(putObject(anon, 'eg-uploads', m.path), '42501')
+    await fails(putObject(user, 'eg-uploads', m.path), '42501')
+    await fails(putObject(admin, 'eg-uploads', '2026/12/evil.webp'), '42501')
+    await putObject(admin, 'eg-uploads', m.path)
+    // visitors cannot list or read either bucket through the API
+    assert((await anon(`select * from storage.objects`)).rows.length === 0, 'anon sees objects')
+    assert((await user(`select * from storage.objects`)).rows.length === 0, 'a signed-in non-admin sees objects')
+    assert((await admin(`select * from storage.objects where name = $1`, [m.path])).rows.length === 1, 'admin cannot see it')
+    // not ready, not shown anywhere: the public bucket refuses it
+    await fails(putObject(admin, 'eg-photos', m.path), '42501')
+    await admin(`select public.admin_media_ready($1)`, [m.id])
+    await fails(putObject(admin, 'eg-photos', m.path), '42501')
+    await fails(user(`delete from storage.objects where name = $1 returning id`, [m.path]).then((r) => { if (!r.rows.length) { const e = new Error('nothing'); e.code = '42501'; throw e } }), '42501')
+  })
+
+  await check('photo posts: a draft shows nothing; published, its picture is listed only once copied to the public bucket', async () => {
+    const m = await begin(3)
+    await admin(`select public.admin_media_ready($1)`, [m.id])
+    const media = JSON.stringify([{ id: m.id, role: 'gallery', position: 0, caption: '차고 문', alt: '분홍 셔터' }])
+    await fails(admin(`select public.admin_post_save(null, 'photo', '셔터', '', p_media => $1::jsonb)`, [JSON.stringify([{ id: sha(9).slice(0, 36) }])]), '22P02')
+    const pending = await begin(4)
+    await fails(admin(`select public.admin_post_save(null, 'photo', '셔터', '', p_media => $1::jsonb)`, [JSON.stringify([{ id: pending.id }])]), '22023')
+    const id = Number((await admin(`select public.admin_post_save(null, 'photo', '셔터', '설명', p_tag => 'garage', p_media => $1::jsonb) as id`, [media])).rows[0].id)
+    const mine = async () => (await anon(`select * from public.posts_list('photo')`)).rows.find((r) => Number(r.id) === id)
+    assert(!(await mine()), 'a draft photo is public')
+    let sync = (await admin(`select * from public.admin_media_sync()`)).rows.filter((r) => r.id === m.id)
+    assert(sync.length === 0, 'a draft wants its picture public')
+    await admin(`select public.admin_post_status($1, 'published')`, [id])
+    sync = (await admin(`select * from public.admin_media_sync()`)).rows.filter((r) => r.id === m.id)
+    assert(sync.length === 1 && sync[0].want_public === true && sync[0].is_public === false, JSON.stringify(sync))
+    let row = await mine()
+    assert(row && row.media.length === 0, 'listed a picture not copied yet')
+    await putObject(admin, 'eg-photos', m.path)
+    await admin(`select public.admin_media_mark($1, true)`, [m.id])
+    row = await mine()
+    assert(row.media.length === 1 && row.media[0].path === m.path && row.media[0].caption === '차고 문' && row.media[0].w === 800, JSON.stringify(row.media))
+    // hidden again: the sync asks for it to leave the public bucket
+    await admin(`select public.admin_post_status($1, 'hidden')`, [id])
+    sync = (await admin(`select * from public.admin_media_sync()`)).rows.filter((r) => r.id === m.id)
+    assert(sync.length === 1 && sync[0].want_public === false && sync[0].is_public === true, JSON.stringify(sync))
+    assert(!(await mine()), 'a hidden photo is public')
+  })
+
+  await check('diary: pictures in the text must belong to the post; a picture in use cannot be deleted', async () => {
+    const m = await begin(5)
+    await admin(`select public.admin_media_ready($1)`, [m.id])
+    const body = `첫 문단 **굵게**\n![작업대](media:${m.id})\n[더 보기](/works.html)`
+    await fails(admin(`select public.admin_post_save(null, 'diary', '일기', $1)`, [body]), '22023')
+    const id = Number((await admin(`select public.admin_post_save(null, 'diary', '일기', $1, p_category => '개발 진행', p_tag => 'lunai', p_media => $2::jsonb) as id`,
+      [body, JSON.stringify([{ id: m.id, role: 'body' }])])).rows[0].id)
+    await fails(admin(`select public.admin_post_save(null, 'diary', '일기', '', p_category => '아무거나')`), '23514')
+    await fails(admin(`select public.admin_media_forget($1)`, [m.id]), '23503')
+    const lib = (await admin(`select * from public.admin_media_list()`)).rows.find((r) => r.id === m.id)
+    assert(lib && lib.used_by.map(Number).includes(id), JSON.stringify(lib))
+    // the trash keeps the picture in use; purging frees it
+    await admin(`select public.admin_post_delete($1)`, [id])
+    await fails(admin(`select public.admin_media_forget($1)`, [m.id]), '23503')
+    await fails(admin(`select public.admin_post_delete($1)`, [id]), 'P0002')
+    await admin(`select public.admin_post_delete($1, true)`, [id])
+    assert((await admin(`select public.admin_media_forget($1, true) as p`, [m.id])).rows[0].p === m.path, 'dry run')
+    assert((await admin(`select public.admin_media_forget($1) as p`, [m.id])).rows[0].p === m.path, 'forget')
+    await fails(admin(`select public.admin_media_forget($1)`, [m.id]), 'P0002')
+  })
+
+  await check('trash: a deleted post leaves the site, can be found in the trash, restores as a draft', async () => {
+    const id = Number((await admin(`select public.admin_post_save(null, 'notice', '중요 공지', '내용', p_important => true, p_pinned => true) as id`)).rows[0].id)
+    await admin(`select public.admin_post_status($1, 'published')`, [id])
+    let n = (await anon(`select * from public.posts_list('notice')`)).rows.find((r) => Number(r.id) === id)
+    assert(n && n.important === true && n.pinned === true, 'important notice not listed')
+    await admin(`select public.admin_post_delete($1)`, [id])
+    assert(!(await anon(`select * from public.posts_list('notice')`)).rows.some((r) => Number(r.id) === id), 'a deleted notice is public')
+    assert((await admin(`select * from public.admin_posts('notice', null, null, true)`)).rows.some((r) => Number(r.id) === id), 'not in the trash')
+    assert(!(await admin(`select * from public.admin_posts('notice')`)).rows.some((r) => Number(r.id) === id), 'trash in the list')
+    await fails(user(`select public.admin_post_restore($1)`, [id]), '42501')
+    await admin(`select public.admin_post_restore($1)`, [id])
+    const back = (await admin(`select * from public.admin_posts('notice')`)).rows.find((r) => Number(r.id) === id)
+    assert(back && back.status === 'draft', 'restored, not as a draft')
+    assert((await admin(`select * from public.admin_posts(null, null, '중요')`)).rows.some((r) => Number(r.id) === id), 'search misses the title')
+    assert((await admin(`select * from public.admin_posts(null, null, 'zzz-none')`)).rows.length === 0, 'search finds anything')
+  })
+
+  await check('editing: a save over a newer version is refused instead of overwriting', async () => {
+    const id = Number((await admin(`select public.admin_post_save(null, 'update', '소식', '하나') as id`)).rows[0].id)
+    const r0 = (await admin(`select revision from public.admin_posts('update') where id = $1`, [id])).rows[0].revision
+    await admin(`select public.admin_post_save($1, 'update', '소식', '둘', p_expect_revision => $2)`, [id, r0])
+    await fails(admin(`select public.admin_post_save($1, 'update', '소식', '셋', p_expect_revision => $2)`, [id, r0]), '40001')
+    const r1 = (await admin(`select revision from public.admin_posts('update') where id = $1`, [id])).rows[0].revision
+    assert(r1 === r0 + 1, `revision ${r0} → ${r1}`)
+    await admin(`select public.admin_post_save($1, 'update', '소식', '셋', p_expect_revision => $2)`, [id, r1])
+  })
+
+  await check('dashboard: one call for the admin, refused to anyone else', async () => {
+    const d = (await admin(`select public.admin_dashboard() as d`)).rows[0].d
+    assert(d.visits && 'today' in d.visits && typeof d.guestbook_pending === 'number' && typeof d.reports_open === 'number', JSON.stringify(d).slice(0, 300))
+    assert(Array.isArray(d.recent) && Array.isArray(d.audit) && d.media.total >= 4, JSON.stringify(d.media))
+    await fails(anon(`select public.admin_dashboard()`), '42501')
+    await fails(user(`select public.admin_dashboard()`), '42501')
+    for (const f of ['admin_media_list()', 'admin_media_sync()', `admin_media_mark('00000000-0000-4000-8000-000000000000', true)`, `admin_media_forget('00000000-0000-4000-8000-000000000000')`, 'admin_posts()']) {
+      await fails(anon(`select * from public.${f}`), '42501')
+      await fails(user(`select * from public.${f}`), '42501')
+    }
+  })
 } finally {
   await client.end()
   await db.stop()

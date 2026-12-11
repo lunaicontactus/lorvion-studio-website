@@ -33,6 +33,23 @@ export const SHIMS = `
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;
+  -- Supabase Storage's two tables, as far as the migrations use them (12-11): the
+  -- buckets, and the objects with RLS on, granted to the API roles as on Supabase.
+  -- The local server (server.mjs) keeps the bytes on disk and asks these tables'
+  -- policies before every write, read of a private bucket, and delete.
+  create schema if not exists storage;
+  grant usage on schema storage to anon, authenticated;
+  create table if not exists storage.buckets (
+    id text primary key, name text not null unique, owner uuid, public boolean default false,
+    file_size_limit bigint, allowed_mime_types text[],
+    created_at timestamptz default now(), updated_at timestamptz default now());
+  create table if not exists storage.objects (
+    id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets (id), name text,
+    owner uuid, metadata jsonb, created_at timestamptz default now(), updated_at timestamptz default now(),
+    unique (bucket_id, name));
+  alter table storage.objects enable row level security;
+  grant select on storage.buckets to anon, authenticated;
+  grant all on storage.objects to anon, authenticated;
   create schema if not exists local_meta;
   revoke all on schema local_meta from public;
   create table if not exists local_meta.migrations (name text primary key, applied_at timestamptz not null default now());

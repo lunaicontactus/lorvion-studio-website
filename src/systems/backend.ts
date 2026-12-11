@@ -30,6 +30,13 @@ export const backend = {
   local: LOCAL,
 }
 
+/** Supabase Storage on the same project (12-11 admin uploads): the base and the public key. */
+export const storageApi = { base: `${URL_}/storage/v1`, key: KEY }
+/** A picture in the public bucket, by its stored path (yyyy/mm/<uuid>.<ext>). */
+export function photoUrl(path: string): string {
+  return `${URL_}/storage/v1/object/public/eg-photos/${path.split('/').map(encodeURIComponent).join('/')}`
+}
+
 export class BackendError extends Error {
   readonly code: string
   readonly status: number
@@ -112,6 +119,30 @@ export const auth = {
     if (!token && !error) return null
     if (typeof history !== 'undefined' && typeof location !== 'undefined') history.replaceState(null, '', location.pathname + location.search)
     return token ? { token } : { error: error ?? 'sign-in failed' }
+  },
+  /** 12-11: the same link's refresh token (read before sessionFromLink clears the address). */
+  refreshFromLink(hash: string = typeof location !== 'undefined' ? location.hash : ''): string | null {
+    if (!hash || hash.length < 2) return null
+    const p = new URLSearchParams(hash.slice(1))
+    return p.get('access_token') ? p.get('refresh_token') : null
+  },
+  /**
+   * 12-11: a new access token from the sign-in's refresh token, so an hour-long
+   * session ending in the middle of writing does not throw the writing away.
+   * null when there is none or it no longer works (then: sign in again).
+   */
+  async refresh(refreshToken: string): Promise<{ token: string; refresh: string } | null> {
+    try {
+      const res = await fetch(`${URL_}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: { apikey: KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      })
+      const b = (await res.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string }
+      return res.ok && b.access_token && b.refresh_token ? { token: b.access_token, refresh: b.refresh_token } : null
+    } catch {
+      return null
+    }
   },
   async signOut(token: string): Promise<void> {
     await fetch(`${URL_}/auth/v1/logout`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token}` } }).catch(() => undefined)

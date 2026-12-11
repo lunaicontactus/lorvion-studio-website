@@ -6,7 +6,8 @@
  * its address (diary.html#<id>) opens it; `?kind=notice` starts on notices.
  */
 import { diaryHtml } from '@/render/pages2'
-import { DIARY, type DiaryEntry } from '@/data/diary'
+import { DIARY, DIARY_KINDS, type DiaryEntry } from '@/data/diary'
+import { PROJECTS } from '@/data/projects'
 import { L, isEn } from '@/systems/i18n'
 
 const KIND_QUERY: Readonly<Record<string, string>> = { notice: '공지사항', update: '업데이트' }
@@ -125,18 +126,26 @@ export function mountDiary(): (() => void) | undefined {
     const [d, n, u] = await Promise.all([c.fetchDiaryPosts(50), c.fetchNotices(20), c.fetchUpdates(20)])
     const posts = [...d, ...n, ...u]
     if (gone || !posts.length) return
-    const tags = new Set(['lunai', 'liminal', 'wormup', 'lumiora', 'rubato'])
-    const extra: DiaryEntry[] = posts.map((p) => ({
-      id: `post-${p.id}`, date: p.post_date,
-      title: p.title, ...(p.title_en ? { titleEn: p.title_en } : {}),
-      tag: (p.tag && tags.has(p.tag) ? p.tag : 'EUNGARAGE') as DiaryEntry['tag'],
-      kind: p.kind === 'notice' ? '공지사항' : p.kind === 'update' ? '업데이트' : '개발 진행',
-      by: 'momo', status: '완료',
-      body: p.body.split('\n').filter(Boolean),
-      ...(p.body_en ? { bodyEn: p.body_en.split('\n').filter(Boolean) } : {}),
-      ...(p.image ? { image: { src: p.image, w: 1200, h: 800, alt: p.image_alt ?? p.title } } : {}),
-      ...(p.link ? { link: { label: L('자세히', 'More'), href: p.link } } : {}),
-    }))
+    const tags = new Set<string>(PROJECTS.map((x) => x.id))
+    const kinds = new Set<string>(DIARY_KINDS)
+    const { richHtml, plainText } = await import('@/render/richText')
+    const extra: DiaryEntry[] = posts.map((p) => {
+      const media = c.mediaMap(p)
+      // A diary post's gallery pictures (not placed in the text) follow its words.
+      const gallery = (p.media ?? []).filter((m) => m.role === 'gallery').map((m) => `![${m.caption ?? ''}](media:${m.id})`).join('\n')
+      return {
+        id: `post-${p.id}`, date: p.post_date,
+        title: p.title, ...(p.title_en ? { titleEn: p.title_en } : {}),
+        tag: (p.tag && tags.has(p.tag) ? p.tag : 'EUNGARAGE') as DiaryEntry['tag'],
+        kind: p.kind === 'notice' ? '공지사항' : p.kind === 'update' ? '업데이트' : (p.category && kinds.has(p.category) ? p.category : '개발 진행') as DiaryEntry['kind'],
+        by: 'momo', status: '완료',
+        body: [plainText(p.body)],
+        rich: richHtml(`${p.body}\n${gallery}`, media),
+        ...(p.body_en ? { bodyEn: [plainText(p.body_en)], richEn: richHtml(`${p.body_en}\n${gallery}`, media) } : {}),
+        ...(p.image ? { image: { src: p.image, w: 1200, h: 800, alt: p.image_alt ?? p.title } } : {}),
+        ...(p.link ? { link: { label: L('자세히', 'More'), href: p.link } } : {}),
+      }
+    })
     for (const e of extra) days.add(e.date)
     host.innerHTML = diaryHtml([...DIARY, ...extra])
     apply()

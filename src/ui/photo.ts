@@ -137,16 +137,28 @@ export function mountPhoto(): (() => void) | undefined {
   // Pictures the studio added on the admin page, when the server is on.
   let gone = false
   void import('@/systems/content').then(async (m) => {
-    const posts = await m.fetchPhotos()
-    const extra: Photo[] = posts.filter((p) => p.image).map((p) => ({
-      id: `post-${p.id}`,
-      album: (ALBUMS.some((a) => a.id === p.tag) ? p.tag : 'garage') as PhotoAlbum,
-      title: p.title, titleEn: p.title_en ?? p.title,
-      ...(p.body ? { note: p.body } : {}),
-      date: p.post_date.replace(/-/g, '.'),
-      thumb: p.image!, full: p.image!, w: 1200, h: 900,
-      ...(p.link ? { href: p.link } : {}),
-    }))
+    const posts = await m.fetchPhotos(100)
+    const { photoUrl } = await import('@/systems/backend')
+    const { plainText } = await import('@/render/richText')
+    // 12-11: a photo post's uploaded pictures (cover first), each a polaroid of its own;
+    // an older post that points at a picture by address keeps working.
+    const extra: Photo[] = posts.flatMap((p) => {
+      const base = {
+        album: (ALBUMS.some((a) => a.id === p.tag) ? p.tag : 'garage') as PhotoAlbum,
+        ...(p.body ? { note: plainText(p.body) } : {}),
+        date: p.post_date.replace(/-/g, '.'),
+        ...(p.link ? { href: p.link } : {}),
+      }
+      const pics = (p.media ?? []).filter((x) => x.role === 'gallery').sort((a, b) => a.position - b.position)
+      if (pics.length) {
+        return pics.map((x, i) => {
+          const n = pics.length > 1 ? ` (${i + 1}/${pics.length})` : ''
+          return { ...base, id: `post-${p.id}${i ? `-${i + 1}` : ''}`, title: (x.caption || p.title) + (x.caption ? '' : n), titleEn: (x.caption || p.title_en || p.title) + (x.caption ? '' : n),
+            thumb: photoUrl(x.path), full: photoUrl(x.path), w: x.w, h: x.h }
+        })
+      }
+      return p.image ? [{ ...base, id: `post-${p.id}`, title: p.title, titleEn: p.title_en ?? p.title, thumb: p.image, full: p.image, w: 1200, h: 900 }] : []
+    })
     if (gone || !extra.length) return
     photos = [...photos, ...extra]
     paintTabs()

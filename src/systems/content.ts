@@ -8,9 +8,11 @@
  * (src/data/*) and only replaces it with what the server actually returned.
  *
  * Only published rows ever come back (the *_list RPCs filter on the server).
- * Everything is plain text: render it through `esc`, never as HTML.
+ * Everything is plain text: render it through `esc`, or a body through richHtml
+ * (src/render/richText.ts), never as HTML.
  */
-import { backend, rpc } from '@/systems/backend'
+import { backend, photoUrl, rpc } from '@/systems/backend'
+import type { MediaRef } from '@/render/richText'
 import { lang } from '@/systems/i18n'
 
 export type PostKind = 'notice' | 'update' | 'diary' | 'photo'
@@ -33,6 +35,29 @@ export interface Post {
   /** YYYY-MM-DD, the date the post is about (Asia/Seoul). */
   readonly post_date: string
   readonly published_at: string | null
+  /** 12-11: a notice the home page shows first, marked. */
+  readonly important?: boolean
+  /** 12-11: the diary's category (src/data/diary.ts DiaryKind). */
+  readonly category?: string | null
+  /** 12-11: the post's pictures in the public bucket (gallery: position 0 = cover; body: inside the text). */
+  readonly media?: readonly PostMedia[]
+  readonly updated_at?: string
+}
+
+export interface PostMedia {
+  readonly id: string
+  readonly path: string
+  readonly w: number
+  readonly h: number
+  readonly role: 'gallery' | 'body'
+  readonly position: number
+  readonly caption: string | null
+  readonly alt: string | null
+}
+
+/** A post's public pictures by id, for richHtml (src/render/richText.ts). */
+export function mediaMap(p: Post): Map<string, MediaRef> {
+  return new Map((p.media ?? []).map((m) => [m.id, { url: photoUrl(m.path), w: m.w, h: m.h, alt: m.alt }]))
 }
 
 export type Mood = 'happy' | 'busy' | 'excited' | 'sleepy' | 'calm'

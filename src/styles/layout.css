@@ -36,3 +36,6 @@
 }
 .page-links:focus-within a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border-radius:999px;color:#3b2718;font:700 .82rem/1 var(--sans);text-decoration:none}
 .page-links:focus-within a:focus-visible{outline:3px solid #b5651d;outline-offset:2px}
+/* 12-11: the way in for the studio — small, pastel, a fingertip tall. What it opens checks admin rights on the server. */
+.footer-copy .footer-admin{gap:6px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1.5px solid #f3c9d6;background:#fff4f8;color:#9b5a72;font:700 .7rem/1 var(--mono);letter-spacing:.08em;text-decoration:none}
+.footer-copy .footer-admin:hover,.footer-copy .footer-admin:focus-visible{background:#ffe3ee;border-color:#f09eb4;color:#7d3553}
