@@ -35,6 +35,8 @@ export function mountNav(root: ParentNode = document): () => void {
       toggle.setAttribute('aria-label', open ? L('메뉴 닫기', 'Close menu') : L('메뉴 열기', 'Open menu'))
       document.body.classList.toggle('is-nav-open', open)
       if (open) links.querySelector<HTMLElement>(FOCUSABLE)?.focus()
+      // MORE (src/ui/navMore.ts) folds its links away again with the menu.
+      else links.dispatchEvent(new Event('nav:close'))
     }
     const isOpen = (): boolean => links.classList.contains('open')
 
@@ -66,6 +68,13 @@ export function mountNav(root: ParentNode = document): () => void {
     }
     links.addEventListener('click', onBackdrop)
     off.push(() => links.removeEventListener('click', onBackdrop))
+
+    // 12-11: widened past the fold (1240 px: src/styles/responsive.css) with the menu open, the
+    // panel is gone but the page stayed locked (body.is-nav-open). Close it with the fold.
+    const folded = window.matchMedia('(max-width:1240px)')
+    const onFold = (): void => { if (!folded.matches && isOpen()) setOpen(false) }
+    folded.addEventListener('change', onFold)
+    off.push(() => folded.removeEventListener('change', onFold))
 
     const onLink = (): void => setOpen(false)
     for (const a of links.querySelectorAll('a')) {

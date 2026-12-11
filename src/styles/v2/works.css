@@ -11,7 +11,8 @@
 :root[data-v2] .works-head__kicker{display:inline-flex;gap:6px;padding:5px 14px;border-radius:999px;background:var(--v2-pink);color:var(--v2-pink-ink);font:900 .72rem/1.4 var(--v2-round);letter-spacing:.12em}
 :root[data-v2] .works-head__title{color:var(--v2-plum);font-family:var(--v2-round);font-weight:900}
 :root[data-v2] .works-head__line{color:var(--v2-soft)}
-:root[data-v2] .records{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:26px 22px}
+/* min(300px,100%): at 320 px a 300 px card did not fit the column and the whole page laid out 348 px wide (12-11). */
+:root[data-v2] .records{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:26px 22px}
 :root[data-v2] .records__item{display:flex;flex-direction:column;grid-column:auto !important;max-width:none !important;margin:0 !important;transform:none !important}
 :root[data-v2] .record{--tilt:0deg;display:grid;grid-template-columns:120px 1fr;gap:16px;min-height:0;padding:18px;border-radius:24px;color:var(--v2-ink);
   background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 22%,#fff) 0 46px,#fff 46px);
@@ -83,6 +84,9 @@
 :root[data-v2] .records__more-list b{font-weight:800}
 :root[data-v2] .records__more-list span{font-size:.82rem;color:var(--v2-ink-soft,#7a6a86)}
 :root[data-v2] .records__more-list .record__status{font-style:normal}
+/* Never wider than the column: at 320 px a pill of name, line and status ran 301 px into a 226 px list (12-11). */
+:root[data-v2] .records__more-list li{max-width:100%;min-width:0}
+:root[data-v2] .records__more-list a{flex-wrap:wrap;max-width:100%;box-sizing:border-box}
 /* which pictures are promotional and which are the real thing */
 :root[data-v2] .work-gallery__note{margin:-4px 0 18px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.7);border:1.5px dashed var(--v2-line,#f3c9d6);font-size:.86rem;line-height:1.6;color:var(--v2-ink-soft,#7a6a86);word-break:keep-all}
 /* a phone screen is tall: show it from its top, in a tall tile */

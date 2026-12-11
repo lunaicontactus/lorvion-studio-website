@@ -37,12 +37,15 @@ export function foldNav(): () => void {
   }
   const onDoc = (e: Event): void => { if (!more.contains(e.target as Node)) set(false) }
   const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape' && !menu.hidden) { set(false); btn.focus() } }
+  const onClose = (): void => set(false)
   btn.addEventListener('click', onBtn)
+  links.addEventListener('nav:close', onClose)
   document.addEventListener('pointerdown', onDoc)
   more.addEventListener('keydown', onKey)
   document.documentElement.classList.add('has-nav-more')
   return () => {
     btn.removeEventListener('click', onBtn)
+    links.removeEventListener('nav:close', onClose)
     document.removeEventListener('pointerdown', onDoc)
     more.removeEventListener('keydown', onKey)
     for (const { el, next } of moved.reverse()) links.insertBefore(el, next && next.parentNode === links ? next : more)

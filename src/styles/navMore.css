@@ -13,8 +13,12 @@ html.has-nav-more .nav-links > a:after{display:none}
 html.has-nav-more .nav-links > a:hover,html.has-nav-more .nav-links > a[aria-current]{background:#ffd6e4;color:#9b2a55}
 html.has-nav-more .nav-more__btn{color:#4b3a3f}
 @media (max-width:1240px){
-  html.has-nav-more .nav-more__btn{display:none}
-  html.has-nav-more .nav-more__menu,html.has-nav-more .nav-more__menu[hidden]{position:static;display:flex;min-width:0;padding:0;background:none;box-shadow:none}
+  html.has-nav-more .nav-more{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+  html.has-nav-more .nav-more__btn{display:inline-flex;align-items:center;justify-content:center;border-style:dashed;border-color:#f3b6cb}
+  html.has-nav-more .nav-more__btn[aria-expanded="true"]{background:#ffd6e4;color:#9b2a55}
+  html.has-nav-more .nav-more__menu{position:static;display:flex;align-items:center;gap:4px;width:100%;min-width:0;padding:6px 0 2px;background:none;box-shadow:none}
+  html.has-nav-more .nav-more__menu[hidden]{display:none}
+  html.has-nav-more .nav-more__menu .nav-util--first{border-top:0;margin-top:0}
 }
 
 

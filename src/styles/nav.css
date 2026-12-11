@@ -4,7 +4,13 @@
   /* A phone on its side puts the notch at one end of the bar (PHASE I, I-14). */
   padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);box-sizing:border-box;
 }
-.site-nav.scrolled{background:rgba(4,5,10,.74);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+/* 12-11: the blur sits on a layer behind the bar, never on the bar. A backdrop-filter on the bar
+   makes it the frame of every position:fixed thing inside it, and the phone menu below is one: it
+   came out the bar's height (100–110 px, measured at 320–1240 px), its links spilling over the
+   page, which showed and took taps through it. */
+.site-nav::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.site-nav.scrolled{background:rgba(4,5,10,.74);border-bottom:1px solid var(--line)}
+.site-nav.scrolled::before{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .nav-inner{height:100%;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .brand{display:flex;align-items:center;flex-shrink:0}
 .nav-links{display:flex;gap:clamp(10px,1.2vw,22px);align-items:center;font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:#d7d9e2}
@@ -37,8 +43,8 @@
 .page-cozy .site-nav.scrolled{
   background:rgba(243,236,226,.94);
   border-bottom:1px solid var(--cozy-line);
-  backdrop-filter:blur(8px);
 }
+.page-cozy .site-nav.scrolled::before{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .page-cozy .nav-links a{color:var(--cozy-ink-soft)}
 .page-cozy .nav-links a:hover,
 .page-cozy .nav-links a:focus-visible{color:var(--cozy-ink)}
