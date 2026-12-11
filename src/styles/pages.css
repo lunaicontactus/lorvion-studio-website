@@ -191,3 +191,15 @@
 .lunai-head__ko{font-size:.6em;font-weight:600;opacity:.8}
 .lunai-page .doc-nav{margin:0 0 26px}
 @media (max-width:520px){ .lunai-head{flex-direction:column;align-items:flex-start;gap:14px} .lunai-head__icon{width:84px;height:84px;border-radius:20px} }
+/* 12-11: three-column legal tables (privacy §2 · §7) on a phone — the third
+   column was squeezed to one letter a line. Each row becomes a card, each
+   cell carries its column's name (data-label); the header row stays for
+   screen readers only. The words are the same. */
+@media (max-width:640px){
+  .info-page .doc table.doc-table--stack,.info-page .doc table.doc-table--stack tbody,.info-page .doc table.doc-table--stack tr,.info-page .doc table.doc-table--stack td{display:block;width:100%}
+  .info-page .doc table.doc-table--stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .info-page .doc table.doc-table--stack tr{border:1px solid rgba(59,39,24,.22);border-radius:6px;margin:0 0 10px;overflow:hidden}
+  .info-page .doc table.doc-table--stack td{border:0;border-top:1px solid rgba(59,39,24,.12)}
+  .info-page .doc table.doc-table--stack td:first-child{border-top:0;background:rgba(59,39,24,.06);font-weight:700;color:#2a1a0e}
+  .info-page .doc table.doc-table--stack td[data-label]:not(:first-child)::before{content:attr(data-label);display:block;margin-bottom:2px;font-size:.74rem;font-weight:700;letter-spacing:.04em;color:#8a5a2c}
+}
