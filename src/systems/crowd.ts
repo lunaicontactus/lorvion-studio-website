@@ -56,6 +56,14 @@ export interface CrowdMember {
   greet(other: CrowdMember): void
   /** Which way it is walking along the boards: -1, 1, or 0 when not walking. */
   readonly heading?: number
+  /**
+   * Somebody walking needs to get by and cannot go round: step aside, briefly, and come back
+   * (12-11). False when it cannot just now — sitting, in the visitor's hands, already stepping.
+   * Stepping aside keeps whatever it was doing, booked, or waiting for.
+   */
+  makeWay?(walker: CrowdMember): boolean
+  /** Stepping aside for somebody right now. */
+  readonly stepping?: boolean
 }
 
 /**
@@ -82,6 +90,16 @@ const CROSSING = 150
  * are just doing them where they stand.
  */
 const WALKERS = 2
+/**
+ * 12-11: how far apart in depth two of them must be for one to pass the other, as a share of
+ * personal space. At this the one in front is plainly in front (its feet are half a body lower on
+ * screen) and the push apart no longer applies: they pass, they do not walk through each other.
+ */
+const PASS_CLEAR = 0.6
+/** How deep a lane to go round somebody standing in the way: a little more than PASS_CLEAR. */
+const PASS_LANE = 0.75
+/** How many may be stepping aside at once. */
+const ASIDE = 2
 /** How often a would-be second walker goes rather than waiting a beat. */
 const SECOND_WALKER = 0.3
 /**
@@ -133,6 +151,8 @@ export class Crowd {
   private readonly saidAt = new Map<string, number>()
   private speaking = new Set<string>()
   private readonly fidgeting = new Set<string>()
+  /** Who is stepping aside for a walker right now (makeWay). */
+  private readonly aside = new Set<string>()
   /** The one standing figure stepping aside right now, if any. */
   private shuffler: string | null = null
   // Never, rather than zero. Zero means "one just happened at start-up", so
@@ -142,8 +162,11 @@ export class Crowd {
   private lastBubble = 0
   private sinceSocial = 0
   private clock = 0
-  /** Who is waiting for a gap to set off, since when, and when it last asked (maySetOff). */
-  private readonly waits = new Map<string, { since: number; asked: number }>()
+  /**
+   * Who is waiting for a gap to set off, since when, when it last asked (maySetOff), and whether
+   * what it waits for is its first trip of the visit.
+   */
+  private readonly waits = new Map<string, { since: number; asked: number; first: boolean }>()
   private readonly random: () => number
   private readonly bubbleBudget: number
 
@@ -179,6 +202,7 @@ export class Crowd {
   leave(id: string): void {
     this.members.delete(id)
     this.walking.delete(id)
+    this.aside.delete(id)
     this.speaking.delete(id)
     this.fidgeting.delete(id)
     if (this.shuffler === id) this.shuffler = null
@@ -240,9 +264,31 @@ export class Crowd {
   }
 
   // ── Activity budget ──────────────────────────────────────────────────────
-  /** May this one set off? Already walking counts as yes. */
+  /**
+   * May this one set off? Already walking counts as yes.
+   *
+   * This is the question for carrying on a walk that stopped for a moment and for the room's own
+   * summons, which do not queue. A first trip that is waiting for a gap still comes before them: in a
+   * 12-11 room log a walk resumed after a glance took the gap a first trip had waited eight seconds for.
+   */
   mayWalk(id: string): boolean {
-    return this.walking.has(id) || this.walking.size < WALKERS
+    if (this.walking.has(id)) return true
+    return this.walking.size < WALKERS && !this.firstTripWaiting(id)
+  }
+
+  /** Somebody other than `id` is in line for its first trip of the visit (and still asking). */
+  private firstTripWaiting(id: string): boolean {
+    if (this.waits.get(id)?.first) return false
+    for (const [other, w] of this.waits) {
+      if (other !== id && w.first && this.clock - w.asked <= WAIT_STALE_MS) return true
+    }
+    return false
+  }
+
+  /** In line ahead of `w`: a first trip before any later one, then whoever has waited longest. */
+  private static ahead(o: { since: number; first: boolean }, w: { since: number; first: boolean }): boolean {
+    if (o.first !== w.first) return o.first
+    return o.since < w.since
   }
 
   /**
@@ -255,12 +301,15 @@ export class Crowd {
   maySetOff(id: string, firstTrip = false): boolean {
     if (this.walking.has(id)) return true
     for (const [other, w] of this.waits) if (this.clock - w.asked > WAIT_STALE_MS) this.waits.delete(other)
-    const w = this.waits.get(id) ?? { since: this.clock, asked: this.clock }
+    const w = this.waits.get(id) ?? { since: this.clock, asked: this.clock, first: firstTrip }
     w.asked = this.clock
+    w.first = firstTrip
     this.waits.set(id, w)
-    if (!this.mayWalk(id)) return false
-    // Whoever has waited longest goes first; nobody waits for ever behind luckier ones.
-    for (const [other, o] of this.waits) if (other !== id && o.since < w.since) return false
+    if (this.walking.size >= WALKERS) return false
+    // First trips of the visit before anybody's next one; within each, whoever has waited longest.
+    // Nobody waits for ever behind luckier ones. 12-11 (CI, iPhone WebKit): with six in the room and
+    // two at a time, a first trip queued behind the others' second trips and NUNU stood 40 s.
+    for (const [other, o] of this.waits) if (other !== id && Crowd.ahead(o, w)) return false
     // A first trip of the visit does not wait a beat: everybody in the room has one to take, and
     // two at a time is room enough for all of them early on.
     if (this.walking.size === 0 || firstTrip || this.clock - w.since >= PATIENT_MS || this.random() < SECOND_WALKER) {
@@ -281,6 +330,65 @@ export class Crowd {
 
   get walkers(): number {
     return this.walking.size
+  }
+
+  isWalking(id: string): boolean {
+    return this.walking.has(id)
+  }
+
+  member(id: string): CrowdMember | null {
+    return this.members.get(id) ?? null
+  }
+
+  // ── Getting by ───────────────────────────────────────────────────────────
+  /** One body width at this room's scale (see PERSONAL). */
+  get personalSpace(): number {
+    return this.personal
+  }
+
+  /** How deep a lane goes round somebody in the way (PASS_LANE). */
+  get passDepth(): number {
+    return Math.round(this.personal * PASS_LANE)
+  }
+
+  /**
+   * Who is in this walker's way (12-11): somebody standing, sitting, or going the same way more
+   * slowly, ahead on its line to `to` and at about its depth — the one it would otherwise walk into
+   * the back of. Head-on walkers are `oncoming`'s. `atTarget` when the place it is going to is right
+   * beside them: going round would never get it there.
+   */
+  inTheWay(id: string, x: number, y: number, to: { x: number; y: number }): { member: CrowdMember; atTarget: boolean } | null {
+    const way = Math.sign(to.x - x)
+    if (!way) return null
+    const reach = Math.min(Math.abs(to.x - x) + this.personal * 0.6, this.personal * 2.2)
+    let best: CrowdMember | null = null
+    let bestD = Infinity
+    for (const [other, m] of this.members) {
+      if (other === id) continue
+      if (this.walking.has(other) && m.heading !== way) continue
+      const along = (m.at.x - x) * way
+      if (along <= 0 || along > reach) continue
+      if (Math.abs(m.at.y - y) >= this.personal * PASS_CLEAR) continue
+      if (along < bestD) {
+        bestD = along
+        best = m
+      }
+    }
+    if (!best) return null
+    const atTarget = Math.abs(to.x - best.at.x) < this.personal * 0.9 && Math.abs(to.y - best.at.y) < this.personal * PASS_CLEAR
+    return { member: best, atTarget }
+  }
+
+  mayStepAside(id: string): boolean {
+    return this.aside.has(id) || this.aside.size < ASIDE
+  }
+
+  startAside(id: string): void {
+    this.aside.add(id)
+  }
+
+  endAside(id: string): void {
+    this.aside.delete(id)
   }
 
   /**
@@ -384,6 +492,10 @@ export class Crowd {
     let closest = Infinity
     for (const [other, m] of this.members) {
       if (other === id) continue
+      // Passing (12-11): with one of the two on the move or stepping aside and the two plainly at
+      // different depths, one goes by in front of the other. Pushing them apart along the boards
+      // here is what had a walker shuffle backwards into the back of somebody standing still.
+      if ((this.walking.has(id) || this.walking.has(other) || m.stepping) && Math.abs(y - m.at.y) >= this.personal * PASS_CLEAR) continue
       // Directly in front of or behind somebody, the only way apart that the
       // eye can see is sideways; which side is decided by name, so the two of
       // them do not both pick the same one.
