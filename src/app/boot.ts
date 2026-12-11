@@ -256,5 +256,19 @@ function useEntrance2(): void {
     direct.textContent = L('게임 바로 보기 →', 'Straight to the games →')
     enter.after(direct)
   }
+  // 12-11: the admin's own way in from the first screen, small in the corner
+  // (the full-screen home has no footer). Rights stay on the server.
+  const alley = document.querySelector<HTMLElement>('[data-alley]')
+  if (alley && !alley.querySelector('[data-home-admin]')) {
+    const a = document.createElement('a')
+    a.className = 'home-admin'
+    a.dataset['homeAdmin'] = ''
+    a.href = '/admin.html'
+    a.rel = 'nofollow'
+    a.setAttribute('aria-label', L('관리자 로그인 (ADMIN)', 'Admin sign-in (ADMIN)'))
+    a.setAttribute('data-en-aria-label', 'Admin sign-in (ADMIN)')
+    a.innerHTML = '<svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12"><rect x="3" y="7" width="10" height="7.5" rx="2" fill="currentColor"/><path d="M5.2 7V5.3a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>ADMIN'
+    alley.append(a)
+  }
 }
 

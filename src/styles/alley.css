@@ -441,3 +441,13 @@ html[data-entrance="v2"] .alley__direct{position:absolute;left:50%;transform:tra
 html[data-entrance="v2"] .alley__direct:hover{text-decoration-color:#6b3a5a}
 html[data-entrance="v2"] .alley__direct:focus-visible{outline:3px solid #7a1f57;outline-offset:2px;border-radius:999px}
 .alley:not(.alley--dressed) .alley__direct,.alley[data-phase="entering"] .alley__direct,.alley[data-phase="inside"] .alley__direct{opacity:0;pointer-events:none}
+
+/* 12-11: ADMIN on the first screen — a small pastel pill in the bottom-right
+   corner, clear of the door's button and the safe areas; gone while walking in. */
+.home-admin{position:absolute;z-index:6;right:max(12px,calc(env(safe-area-inset-right) + 8px));bottom:max(12px,calc(env(safe-area-inset-bottom) + 8px));
+  display:inline-flex;align-items:center;gap:5px;min-height:44px;min-width:44px;padding:0 13px;box-sizing:border-box;border-radius:999px;
+  border:1.5px solid rgba(243,201,214,.95);background:rgba(255,244,248,.86);color:#9b5a72;font:700 .66rem/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.08em;text-decoration:none;
+  box-shadow:0 2px 10px rgba(155,90,114,.12);transition:opacity 300ms ease,background-color 150ms ease}
+.home-admin:hover,.home-admin:focus-visible{background:#ffe3ee;border-color:#f09eb4;color:#7d3553}
+.home-admin:focus-visible{outline:3px solid #7a1f57;outline-offset:2px}
+.alley[data-phase="entering"] .home-admin,.alley[data-phase="inside"] .home-admin{opacity:0;pointer-events:none}
