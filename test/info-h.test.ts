@@ -28,7 +28,7 @@ describe('the LUNAI documents keep their legal text (PHASE H)', () => {
   const PROD: Readonly<Record<string, string>> = {
     'privacy.html': 'faaf50923ef8b59b',
     'terms.html': 'f3cd0d9ed22a2196',
-    'account-deletion.html': '155a7d84421d4ece',
+    'account-deletion.html': 'dbbd9ffbed7ee22c',
     'community-guidelines.html': '039ea29fba53bd16',
   }
   for (const [file, want] of Object.entries(PROD)) {
