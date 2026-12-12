@@ -311,10 +311,20 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
     const base = quick ? QUICK : BEATS
     const at = Object.fromEntries(Object.entries(base).map(([k, ms]) => [k, ms + lead])) as Record<keyof typeof BEATS, number>
     if (v2) {
-      // 2.0: MOMO comes to the door and waves before the camera goes in (she
+      // 2.0 (12-11): REVEN's second tap is the knock, so the shutter jolts
+      // (bump) because of her and goes up a breath later — no long hesitation
+      // after a cat has asked to be let in.
+      if (!quick) {
+        at.flicker = at.bump + 120
+        at.hesitate = at.bump + 200
+        at.rise = at.bump + 360
+        at.light = at.rise + 330
+        at.peek = at.rise + 460
+      }
+      // MOMO comes to the door and waves before the camera goes in (she
       // was on screen for a quarter of a second), and the push lands on the
       // room seen through the doorway rather than on a plain wall.
-      at.push = at.peek + (quick ? 560 : 1050)
+      at.push = at.peek + (quick ? 560 : 700)
       // In before the wash is all the way up, so there is never a blank frame.
       at.inside = at.push + (quick ? 480 : 600)
     }
@@ -338,6 +348,7 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
     later(() => {
       scene.classList.remove('alley--hesitate')
       scene.classList.add('alley--rise')
+      v2?.rise()
       opts.onBeat?.('rise')
     }, at.rise)
     beat('alley--light', 'light')
