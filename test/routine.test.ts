@@ -248,13 +248,60 @@ describe('4 · no more than two on the move', () => {
   it('a first trip of the visit takes the second place at once; a third still never goes', () => {
     const crowd = new Crowd({ random: () => 0.99 }) // every lottery lost
     crowd.startWalk('a')
-    expect(crowd.maySetOff('b')).toBe(false)
+    expect(crowd.maySetOff('b'), 'a later trip waits a beat').toBe(false)
     crowd.step(500)
-    expect(crowd.maySetOff('c', true), 'c waits behind b, who asked first').toBe(false)
-    crowd.step(1000)
-    expect(crowd.maySetOff('b', true)).toBe(true)
+    // 12-11: ahead of b's later trip, too, though b asked first.
+    expect(crowd.maySetOff('c', true)).toBe(true)
+    crowd.startWalk('c')
+    for (let t = 0; t < 10; t++) {
+      crowd.step(1000)
+      expect(crowd.maySetOff('b')).toBe(false)
+      expect(crowd.maySetOff('d', true), 'never a third').toBe(false)
+    }
+  })
+
+  it('12-11: a first trip of the visit goes ahead of anybody’s next one, however long that has waited', () => {
+    // CI, iPhone WebKit: six in the room, two on the floor, and NUNU's first trip waited in line
+    // behind the others' second trips until the 40 s were up.
+    const crowd = new Crowd({ random: () => 0.99 })
+    crowd.startWalk('a')
     crowd.startWalk('b')
-    expect(crowd.maySetOff('c', true)).toBe(false)
+    expect(crowd.maySetOff('c')).toBe(false) // a second trip, asking first
+    crowd.step(3000)
+    expect(crowd.maySetOff('nunu', true)).toBe(false) // a first trip, asking later
+    crowd.step(1000)
+    crowd.endWalk('a')
+    expect(crowd.maySetOff('c'), 'the second trip waits').toBe(false)
+    expect(crowd.maySetOff('nunu', true), 'the first trip takes the gap').toBe(true)
+    crowd.startWalk('nunu')
+    crowd.step(1000)
+    crowd.endWalk('b')
+    expect(crowd.maySetOff('c'), 'and then the second trip').toBe(true)
+  })
+
+  it('12-11: carrying on a walk, or a summons, does not take the gap a first trip is waiting for', () => {
+    const crowd = new Crowd({ random: () => 0.99 })
+    crowd.startWalk('a')
+    crowd.startWalk('b')
+    expect(crowd.maySetOff('nunu', true)).toBe(false)
+    crowd.endWalk('b') // b stops for a glance, and would carry on
+    expect(crowd.mayWalk('b'), 'b waits for the first trip').toBe(false)
+    expect(crowd.mayWalk('nunu'), 'the one in line for its first trip may').toBe(true)
+    expect(crowd.maySetOff('nunu', true)).toBe(true)
+    crowd.startWalk('nunu')
+    crowd.endWalk('a')
+    expect(crowd.mayWalk('b')).toBe(true)
+  })
+
+  it('12-11: a first trip nobody asks about any more holds up nobody', () => {
+    const crowd = new Crowd({ random: () => 0.99 })
+    crowd.startWalk('a')
+    crowd.startWalk('b')
+    expect(crowd.maySetOff('gone', true)).toBe(false) // carried off, never asks again
+    crowd.endWalk('b')
+    expect(crowd.mayWalk('b')).toBe(false)
+    crowd.step(9000)
+    expect(crowd.mayWalk('b')).toBe(true)
   })
 
   it('one small movement at a time while anybody walks', () => {
