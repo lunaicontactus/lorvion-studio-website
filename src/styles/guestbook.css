@@ -22,7 +22,27 @@
 .gb-mailbox.has-mail .gb-mailbox__flag{transform:none}
 .gb-mailbox.has-mail .gb-mailbox__art{animation:gb-gulp .5s ease}
 @keyframes gb-gulp{40%{transform:scale(1.06,.94)}70%{transform:scale(.97,1.03)}}
-.gb-post__momo{width:96px;height:auto;margin-bottom:34px;pointer-events:none}
+.gb-post__momo{display:block;width:104px;margin-bottom:30px;pointer-events:none}
+/* MOMO in parts (src/ui/guestbookMomo.ts): the box keeps her frame's own shape, 468 by 420. */
+.gb-momo{position:relative;width:100%;aspect-ratio:468/420}
+.gb-momo__rig{position:absolute;inset:0;transform-origin:50% 100%;animation:gb-momo-breathe 3.4s ease-in-out infinite}
+.gb-momo__part{position:absolute;display:block;max-width:none;user-select:none;-webkit-user-drag:none}
+.gb-momo__happy{opacity:0}
+.gb-momo__star{animation:gb-momo-star 2.8s ease-in-out infinite}
+.gb-momo.is-acting .gb-momo__rig,.gb-momo.is-acting .gb-momo__star{animation:none}
+.gb-momo__shadow{position:absolute;left:22%;right:22%;bottom:-2%;height:9%;border-radius:50%;background:rgba(122,47,87,.2);filter:blur(1.5px);transform-origin:50% 50%}
+.gb-momo__heart{position:absolute;left:62%;top:4%;color:#ff5c8a;font-size:20px;line-height:1;opacity:0;text-shadow:0 2px 0 #fff;pointer-events:none}
+@keyframes gb-momo-breathe{50%{transform:scale(1.008,1.018)}}
+@keyframes gb-momo-star{50%{transform:rotate(-3deg)}}
+/* the letter folds into an envelope, which goes into the slot */
+.gb-letter.is-open.is-folding .gb-letter__paper,.gb-letter.is-folding .gb-letter__paper{animation:gb-fold .42s cubic-bezier(.5,0,.7,.4) both;transform-origin:50% 40%}
+@keyframes gb-fold{0%{transform:none}45%{transform:rotateX(55deg) scaleY(.55)}100%{transform:rotateX(80deg) scale(.3,.08);opacity:0}}
+.gb-envelope{position:absolute;z-index:5;width:92px;height:60px;transform-origin:50% 50%;pointer-events:none;filter:drop-shadow(0 4px 4px rgba(58,36,64,.22))}
+.gb-envelope svg{display:block}
+.gb-envelope__flap{transform-box:fill-box;transform-origin:50% 0}
+.gb-envelope__stamp{position:absolute;right:6px;top:6px;width:20px;height:22px;display:grid;place-items:center;font-size:12px;background:#ffe3f0;border:2px dotted #fff;border-radius:2px;box-shadow:0 0 0 1px #f3b5d0}
+.gb-mailbox.has-mail .gb-mailbox__slot{animation:gb-slot .6s ease}
+@keyframes gb-slot{30%{fill:#ffd3e7}}
 
 /* the letter paper: unfolds from the mailbox */
 .gb-letter{perspective:900px;margin:8px auto 0;max-width:560px}
@@ -130,10 +150,10 @@
 .gb-more{min-height:44px;padding:8px 22px;border-radius:999px;border:2px solid var(--g-pink);background:#fff;color:var(--g-ink);font-family:inherit;font-weight:800;font-size:.92rem;line-height:1;cursor:pointer}
 .gb-empty{padding:16px;border-radius:16px;background:var(--g-cream);color:var(--g-ink);text-align:center}
 @media (prefers-reduced-motion:reduce){
-  .gb-letter.is-open .gb-letter__paper,.gb-letter.is-sent .gb-letter__paper,.gb-letter.is-shake .gb-letter__paper,.gb-mailbox.has-mail .gb-mailbox__art{animation:none}
+  .gb-letter.is-open .gb-letter__paper,.gb-letter.is-sent .gb-letter__paper,.gb-letter.is-folding .gb-letter__paper,.gb-momo__rig,.gb-momo__star,.gb-letter.is-shake .gb-letter__paper,.gb-mailbox.has-mail .gb-mailbox__art{animation:none}
   .gb-letter.is-stamped .gb-stamp{animation:none;opacity:.92;transform:rotate(-12deg)}
   .gb-mailbox__flag,.gb-mailbox__art{transition:none}
 }
-:root[data-motion="reduced"] .gb-letter .gb-letter__paper,:root[data-motion="reduced"] .gb-mailbox.has-mail .gb-mailbox__art{animation:none}
+:root[data-motion="reduced"] .gb-letter .gb-letter__paper,:root[data-motion="reduced"] .gb-momo__rig,:root[data-motion="reduced"] .gb-momo__star,:root[data-motion="reduced"] .gb-mailbox.has-mail .gb-mailbox__art{animation:none}
 :root[data-motion="reduced"] .gb-letter.is-stamped .gb-stamp{animation:none;opacity:.92;transform:rotate(-12deg)}
 .guestbook [hidden]{display:none!important}

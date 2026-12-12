@@ -87,12 +87,12 @@ try {
   await a.waitForSelector('#gb-letter.is-stamped')
   await pause(380)
   await a.screenshot({ path: join(OUT, '04-stamp.png') })
-  await a.waitForFunction(() => document.querySelector('[data-gb-status]')?.textContent?.includes('관리자 확인 뒤에 보여요'))
+  await a.waitForFunction(() => document.querySelector('[data-gb-status]')?.textContent?.includes('관리자 확인 후 공개됩니다'))
   await a.waitForSelector('[data-gb-mine]:not([hidden]) .gb-badge--wait')
   await pause(1700)
   await a.screenshot({ path: join(OUT, '05-pending.png'), fullPage: true })
   assert((await a.locator('[data-gb-list] .gb-note').count()) === 0, 'a pending letter is on the public board')
-  ok('visitor writes: mailbox opens the letter, stamp, "관리자 확인 뒤에 보여요", own pending letter listed, board still empty')
+  ok('visitor writes: mailbox opens the letter, stamp, "관리자 확인 후 공개됩니다", own pending letter listed, board still empty')
 
   // ── 2. a refused letter says why ──
   await a.click('[data-gb-open]')
