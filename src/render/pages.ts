@@ -20,7 +20,7 @@ import { CHARACTERS } from '@/data/characters'
 import type { ProjectConfig } from '@/types/project'
 import { DIARY } from '@/data/diary'
 import { L, isEn } from '@/systems/i18n'
-import { isV2 } from '@/systems/edition'
+import { isV2, siteHref } from '@/systems/edition'
 
 export const esc = (t: string): string =>
   t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
@@ -255,7 +255,7 @@ export function workBodyHtml(raw: ProjectConfig): string {
     <nav class="work-next" aria-label="${L('다른 작품', 'Other works')}">
       <a href="${workHref(prev.id)}"><span aria-hidden="true">←</span> ${esc(prev.title)}</a>
       <a href="/works.html">WORKS</a>
-      <a class="work-next__home" href="/index.html#garage">🏠 ${L('차고로 돌아가기', 'Back to the garage')}</a>
+      <a class="work-next__home" href="/#garage">🏠 ${L('차고로 돌아가기', 'Back to the garage')}</a>
       <a href="${workHref(next.id)}">${esc(next.title)} <span aria-hidden="true">→</span></a>
     </nav>`
 }
@@ -287,7 +287,7 @@ export function studioHtml(): string {
     <section aria-labelledby="studio-how">
       <h2 id="studio-how">${L('차고에서 하는 일', 'What we do in the garage')}</h2>
       <p>${L('작은 곳에서 직접 만들고, 고치고, 실험합니다. 감정과 캐릭터, 그리고 그들이 사는 세계를 중심으로 만듭니다.', 'In a small place, we make, fix and try things out ourselves. What we make centres on emotions, characters and the worlds they live in.')}</p>
-      <p>${L('만들면서 남은 그림과 시험 화면은 날짜와 함께 <a href="/archive.html">기록실</a>에 남겨 둡니다.', 'The pictures and test screens left over from the making are kept, with their dates, in the <a href="/archive.html">archive</a>.')}</p>
+      <p>${L(`만들면서 남은 그림과 시험 화면은 날짜와 함께 <a href="${siteHref('/archive.html')}">기록실</a>에 남겨 둡니다.`, `The pictures and test screens left over from the making are kept, with their dates, in the <a href="${siteHref('/archive.html')}">archive</a>.`)}</p>
     </section>
     <section aria-labelledby="studio-crew">
       <h2 id="studio-crew">${L('차고 크루', 'The garage crew')}</h2>

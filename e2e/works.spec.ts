@@ -52,7 +52,7 @@ test.describe('desktop', () => {
     const grounds = await records.evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundImage))
     expect(new Set(grounds).size).toBe(5)
     // The way back to the garage is right there.
-    await expect(page.locator('[data-works-home]')).toHaveAttribute('href', '/index.html')
+    await expect(page.locator('[data-works-home]')).toHaveAttribute('href', '/')
     expect(await picturesArrived(page)).toEqual([])
     expect(errors).toEqual([])
   })

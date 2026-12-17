@@ -15,6 +15,7 @@
  * discovery pools — never from strings typed into a component.
  */
 import { mochiCrew } from '@/data/sprites'
+import { siteHref } from '@/systems/edition'
 import { PROJECTS, STATE_LABEL, coverOf, localize, workHref } from '@/data/projects'
 import { L, isEn } from '@/systems/i18n'
 import { artworkFor, fullSrc, orientationOf, wallSrc } from '@/data/artwork'
@@ -564,7 +565,7 @@ export class Panels {
           <span class="desk__pic"${pic(p) ? ` style="background-image:url('${pic(p)}')"` : ' data-empty'}></span>
           <span class="desk__name">${esc(p.title)}</span>
         </a>`).join('')}
-        <a class="desk__icon desk__icon--sys" href="/archive.html" data-desk-item="archive">
+        <a class="desk__icon desk__icon--sys" href="${siteHref('/archive.html')}" data-desk-item="archive">
           <span class="desk__glyph desk__glyph--folder" aria-hidden="true"></span><span class="desk__name">ARCHIVE</span>
         </a>
         <a class="desk__icon desk__icon--sys" href="/contact.html" data-desk-item="mail">

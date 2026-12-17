@@ -45,8 +45,8 @@ const kindLabel = (s: SkyStar, demo: boolean): string =>
 
 function template(arrival: Arrival): string {
   const back = arrival === 'archive'
-    ? `<a class="sky-pill sky-back" href="/index.html#archive"><span aria-hidden="true">←</span> ${L('비밀 창고로', 'Back to the archive')}</a>`
-    : `<a class="sky-pill sky-back" href="/index.html#garage"><span aria-hidden="true">←</span> ${L('차고로 돌아가기', 'Back to the garage')}</a>`
+    ? `<a class="sky-pill sky-back" href="/#archive"><span aria-hidden="true">←</span> ${L('비밀 창고로', 'Back to the archive')}</a>`
+    : `<a class="sky-pill sky-back" href="/#garage"><span aria-hidden="true">←</span> ${L('차고로 돌아가기', 'Back to the garage')}</a>`
   return `
   <section class="sky-frame" data-sky-frame data-sky-state="loading" tabindex="0" aria-label="${L('별빛 서버의 밤하늘', 'The starlight server’s night sky')}" aria-describedby="sky-help">
     <div class="sky-stage" data-sky-stage>
