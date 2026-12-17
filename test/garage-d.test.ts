@@ -86,8 +86,8 @@ describe('the PC desktop and the first visit', () => {
   const panels = readFileSync('src/ui/panels.ts', 'utf8')
 
   it('links only to pages that exist', () => {
-    // ARCHIVE is a page since PHASE G.
-    expect(panels).toMatch(/href="\/archive\.html" data-desk-item="archive"/)
+    // ARCHIVE is a page since PHASE G (the first edition); in 2.0 siteHref sends the link to the album (12-17).
+    expect(panels).toMatch(/href="\$\{siteHref\('\/archive\.html'\)\}" data-desk-item="archive"/)
     expect(existsSync('archive.html')).toBe(true)
     expect(panels).toMatch(/href="\/contact\.html" data-desk-item="mail"/)
     expect(existsSync('contact.html')).toBe(true)

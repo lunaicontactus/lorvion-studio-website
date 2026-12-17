@@ -162,3 +162,27 @@ describe('structured data', () => {
     }
   })
 })
+
+describe('internal links go to canonical addresses (12-17, Search Console)', () => {
+  it('no page links to /index.html: the home page is "/", its canonical', () => {
+    for (const p of PAGES) expect(read(p), p).not.toMatch(/href="\/index\.html/)
+    for (const f of ['src/render/pages.ts', 'src/ui/stars.ts']) expect(readFileSync(f, 'utf8'), f).not.toContain('href="/index.html')
+  })
+
+  it('in 2.0 a link to the old /archive.html (noindex, forwards) goes to the album itself; the first edition keeps its archive', async () => {
+    const { siteHref } = await import('@/systems/edition')
+    const env = (globalThis as { process: { env: Record<string, string | undefined> } }).process.env
+    const was = env['EG_V2']
+    try {
+      env['EG_V2'] = '1'
+      expect(siteHref('/archive.html')).toBe('/photo.html')
+      expect(siteHref('/archive.html#development')).toBe('/photo.html')
+      expect(siteHref('/works.html')).toBe('/works.html')
+      env['EG_V2'] = ''
+      expect(siteHref('/archive.html')).toBe('/archive.html')
+    } finally {
+      if (was === undefined) delete env['EG_V2']
+      else env['EG_V2'] = was
+    }
+  })
+})

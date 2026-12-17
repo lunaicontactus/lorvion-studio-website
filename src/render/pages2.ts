@@ -7,6 +7,7 @@
  * (vite.config.ts).
  */
 import { esc } from '@/render/pages'
+import { siteHref } from '@/systems/edition'
 import { CHARACTERS } from '@/data/characters'
 import { PROJECTS } from '@/data/projects'
 import { CREW_PROFILES } from '@/data/crewProfiles'
@@ -82,7 +83,7 @@ export function crewHtml(): string {
       <h3>${L('자주 하는 말', 'Things they say')}</h3>
       <ul class="crew-detail__lines">${(isEn ? p.linesEn : p.lines).map((l) => `<li>“${esc(l)}”</li>`).join('')}</ul>
       <h3>${L('관련 콘텐츠', 'Related')}</h3>
-      <p class="link-list">${p.related.map((r) => `<a href="${r.href}">${esc(L(r.label, r.labelEn))} <span aria-hidden="true">→</span></a>`).join(' ')}</p>
+      <p class="link-list">${p.related.map((r) => `<a href="${siteHref(r.href)}">${esc(L(r.label, r.labelEn))} <span aria-hidden="true">→</span></a>`).join(' ')}</p>
       <h3>${L('캐릭터 시트', 'Character sheet')}</h3>
       <p class="crew-detail__note">${c.id === 'reven'
         ? L('정면 · 옆 · 뒤와 앉기 · 걷기 · 식빵 · 기지개 · 두드리기 · 잠자기가 담긴 임레븐의 정본 시트입니다.', "Reven's own sheet: front, sides and back, and sitting, walking, the loaf, a stretch, the paw-tap and a nap.")
@@ -133,7 +134,7 @@ export function diaryHtml(source: readonly (typeof DIARY)[number][] = DIARY): st
           <div class="diary-note__page">
             ${(isEn && e.richEn) || e.rich || body.map((b) => `<p>${esc(b)}</p>`).join('')}
             ${e.image ? `<img src="${esc(e.image.src)}" alt="${esc(isEn && e.image.altEn ? e.image.altEn : e.image.alt)}" width="${e.image.w}" height="${e.image.h}" loading="lazy" decoding="async">` : ''}
-            ${e.link ? `<p class="link-list"><a href="${esc(e.link.href)}">${esc(isEn && e.link.labelEn ? e.link.labelEn : e.link.label)} <span aria-hidden="true">→</span></a></p>` : ''}
+            ${e.link ? `<p class="link-list"><a href="${esc(siteHref(e.link.href))}">${esc(isEn && e.link.labelEn ? e.link.labelEn : e.link.label)} <span aria-hidden="true">→</span></a></p>` : ''}
             <p class="diary-note__by">— ${esc(who(e.by))}</p>
             <nav class="dy-pager" aria-label="${L('다른 글', 'Other entries')}">
               ${older ? `<a href="#${older.id}" data-dy-go="${older.id}">← ${L('이전 글', 'Older')}</a>` : '<span></span>'}

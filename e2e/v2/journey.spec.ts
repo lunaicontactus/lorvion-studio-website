@@ -131,7 +131,7 @@ test('the pages: games and a game, diary, photo album, crew badges, radio, guest
   await page.locator('.record').first().click()
   await expect(page).toHaveURL(/\/works\/[a-z]+\.html$/)
   for (const h of ['ABOUT', 'GALLERY', 'TRAILER', 'RELEASE', 'LINKS']) await expect(page.locator('.work-sec__h', { hasText: h })).toHaveCount(1)
-  await expect(page.locator('.work-next__home')).toHaveAttribute('href', '/index.html#garage')
+  await expect(page.locator('.work-next__home')).toHaveAttribute('href', '/#garage')
 
   await page.goto('/diary.html')
   await expect(page.locator('.dy-cal__day.has-entry').first()).toBeVisible()
