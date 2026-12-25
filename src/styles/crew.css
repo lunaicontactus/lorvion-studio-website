@@ -3,8 +3,10 @@
    light (contrast ≥ 7:1 for body text). */
 .crew-page{--crew-ink:#3a2440;--crew-pink:#ff91c8;--crew-baby:#ffc6e0;--crew-warm:#fff9fc}
 .badges{list-style:none;margin:8px 0 40px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px}
-.badge{display:grid;gap:10px;justify-items:center}
-.badge__card{position:relative;width:100%;max-width:300px;perspective:1100px;display:grid}
+/* Every card in a row is as tall as the tallest one: the card takes the row,
+   the turn-over button sits under it. */
+.badge{display:grid;grid-template-rows:1fr auto;gap:10px;justify-items:center}
+.badge__card{position:relative;width:100%;height:100%;max-width:300px;perspective:1100px;display:grid}
 .badge__side{
   grid-area:1/1;box-sizing:border-box;width:100%;min-height:400px;
   padding:16px 16px 18px;border-radius:22px;
@@ -12,16 +14,22 @@
   border:2px solid var(--crew-pink);
   box-shadow:0 6px 18px rgba(52,36,71,.14),inset 0 0 0 5px #fff,inset 0 0 0 7px var(--crew-baby);
 }
-.badge__front{display:grid;justify-items:center;align-content:start;text-align:center;gap:2px}
+.badge__front{display:grid;grid-template-rows:auto auto auto auto auto auto 1fr;justify-items:center;align-content:start;text-align:center;gap:2px}
 .badge__studio{margin:0 0 6px;font:800 11px/1 var(--mono, ui-monospace, monospace);letter-spacing:.16em;color:#9a5a86}
-.badge__pic{width:168px;height:168px;object-fit:contain;border-radius:50%;background:radial-gradient(circle at 50% 60%,var(--body),#fff 72%);padding:10px;box-sizing:border-box}
+/* The figure stands on the card whole — ears, horns, wings, tail, feet and what
+   it carries — with no frame round it and nothing cut. All six are the same
+   height and stand on the same line; the width follows from each picture
+   (never stretched: contain), and a soft shadow marks the ground. */
+.badge__stage{position:relative;width:100%;height:172px;display:flex;align-items:flex-end;justify-content:center;margin:0 0 2px}
+.badge__stage::before{content:"";position:absolute;left:50%;bottom:0;width:60%;height:16px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(58,36,64,.2),rgba(58,36,64,0))}
+.badge__pic{position:relative;display:block;height:160px;width:auto;max-width:100%;object-fit:contain;object-position:50% 100%;margin-bottom:6px}
 .badge__name{margin:8px 0 0;font-size:1.35rem;line-height:1.2}
 .badge__name span{font-size:.8rem;letter-spacing:.12em;color:#7a5a82;margin-left:4px}
 .badge__staff{margin:2px 0 0;font-weight:800;color:#b03c7c}
 .badge__role{margin:0;font-size:.92rem}
 .badge__colour{margin:6px 0 0;font-size:.85rem;display:flex;align-items:center;gap:6px}
 .badge__swatch{width:14px;height:14px;border-radius:50%;background:var(--body);border:1.5px solid var(--crew-ink)}
-.badge__line{margin:10px 0 0;padding:8px 12px;border-radius:14px;background:#fff;border:1.5px dashed var(--crew-baby);font-weight:700}
+.badge__line{align-self:end;margin:10px 0 0;padding:8px 12px;border-radius:14px;background:#fff;border:1.5px dashed var(--crew-baby);font-weight:700}
 .badge__back dl{margin:0;display:grid;gap:4px}
 .badge__back dt{font-weight:800;font-size:.8rem;color:#b03c7c;margin-top:6px}
 .badge__back dd{margin:0;font-size:.92rem;line-height:1.5}
@@ -56,7 +64,7 @@
 .crew-detail p{color:var(--crew-ink)}
 .crew-detail p.eyebrow,.crew-page .crew-detail .eyebrow{color:#a03070}
 .crew-detail__head{display:grid;grid-template-columns:minmax(140px,240px) 1fr;gap:20px;align-items:center}
-.crew-detail__pic{width:100%;height:auto;max-width:240px}
+.crew-detail__pic{display:block;justify-self:center;height:220px;width:auto;max-width:100%;object-fit:contain}
 .crew-detail h2{margin:4px 0 8px}
 .crew-detail h2 span{font-size:.75em;letter-spacing:.1em;color:#7a5a82}
 .crew-detail h3{margin:22px 0 8px;font-size:1rem}
@@ -68,5 +76,6 @@
 .crew-detail__sheet img{display:block;width:100%;height:auto}
 @media (max-width:600px){
   .crew-detail__head{grid-template-columns:1fr;justify-items:center;text-align:center}
+  .crew-detail__pic{height:200px}
   .crew-detail__walk{justify-content:center}
 }

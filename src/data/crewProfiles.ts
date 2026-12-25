@@ -32,6 +32,23 @@ export interface CrewProfile {
   readonly sheet: { readonly src: string; readonly w: number; readonly h: number }
 }
 
+/**
+ * The portrait cut-outs (public/assets/images/crew-mochi/<id>/<id>_portrait.webp):
+ * the whole figure on a transparent ground — ears, horns, wings, tail, feet and
+ * the thing it carries — cut to within a few pixels of the drawing. The page
+ * needs each one's own size: every figure is shown at the same height, standing
+ * on the same line, and the width follows from the picture, never from a frame.
+ * test/crew-page.test.ts reads the files and holds these numbers to them.
+ */
+export const CREW_PORTRAITS: Readonly<Record<string, { readonly w: number; readonly h: number }>> = {
+  momo: { w: 634, h: 640 },
+  nunu: { w: 770, h: 640 },
+  ruki: { w: 648, h: 640 },
+  poko: { w: 655, h: 640 },
+  yomi: { w: 667, h: 640 },
+  reven: { w: 283, h: 324 },
+}
+
 const SHEET = (id: string, w = 1536, h = 1024): CrewProfile['sheet'] => ({ src: `/assets/images/crew-mochi/${id}/${id}_sheet.webp`, w, h })
 
 export const CREW_PROFILES: readonly CrewProfile[] = [
