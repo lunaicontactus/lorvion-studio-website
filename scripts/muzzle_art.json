@@ -1,0 +1,1695 @@
+{
+ "crew-mochi/momo/momo_portrait.webp": [
+  {
+   "who": "momo",
+   "box": [
+    263,
+    245,
+    389,
+    329
+   ],
+   "scale": 1.75
+  }
+ ],
+ "crew-mochi/nunu/nunu_portrait.webp": [
+  {
+   "who": "nunu",
+   "box": [
+    318,
+    248,
+    453,
+    332
+   ],
+   "scale": 1.88
+  }
+ ],
+ "crew-mochi/yomi/yomi_portrait.webp": [
+  {
+   "who": "yomi",
+   "box": [
+    259,
+    240,
+    390,
+    308
+   ],
+   "scale": 1.49
+  }
+ ],
+ "crew-mochi/momo/rig/momo_rig_body.webp": [
+  {
+   "who": "momo",
+   "box": [
+    155,
+    144,
+    227,
+    191
+   ],
+   "scale": 1.0
+  }
+ ],
+ "crew-icons/momo.webp": [
+  {
+   "who": "momo",
+   "box": [
+    220,
+    254,
+    308,
+    295
+   ],
+   "scale": 1.0
+  }
+ ],
+ "games/memory_back.webp": [
+  {
+   "who": "ruki",
+   "box": [
+    151,
+    161,
+    164,
+    174
+   ],
+   "scale": 0.25
+  }
+ ],
+ "crew-art/garage_wide.webp": [
+  {
+   "who": "yomi",
+   "box": [
+    879,
+    513,
+    935,
+    552
+   ],
+   "scale": 0.78
+  },
+  {
+   "who": "momo",
+   "box": [
+    1086,
+    650,
+    1140,
+    687
+   ],
+   "scale": 0.75
+  },
+  {
+   "who": "nunu",
+   "box": [
+    799,
+    667,
+    853,
+    700
+   ],
+   "scale": 0.75
+  },
+  {
+   "who": "ruki",
+   "box": [
+    1312,
+    606,
+    1360,
+    646
+   ],
+   "scale": 0.8,
+   "manual": true
+  }
+ ],
+ "crew-art/group_square.webp": [
+  {
+   "who": "nunu",
+   "box": [
+    353,
+    619,
+    413,
+    648
+   ],
+   "scale": 0.67
+  },
+  {
+   "who": "momo",
+   "box": [
+    594,
+    879,
+    659,
+    924
+   ],
+   "scale": 0.9
+  },
+  {
+   "who": "yomi",
+   "box": [
+    329,
+    887,
+    400,
+    919
+   ],
+   "scale": 0.8
+  },
+  {
+   "who": "ruki",
+   "box": [
+    848,
+    898,
+    906,
+    950
+   ],
+   "scale": 1.1,
+   "manual": true
+  }
+ ],
+ "crew-art/group_studio.webp": [
+  {
+   "who": "yomi",
+   "box": [
+    326,
+    716,
+    454,
+    810
+   ],
+   "scale": 1.45
+  },
+  {
+   "who": "momo",
+   "box": [
+    685,
+    733,
+    769,
+    786
+   ],
+   "scale": 1.18
+  },
+  {
+   "who": "nunu",
+   "box": [
+    690,
+    416,
+    748,
+    462
+   ],
+   "scale": 1.0,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    1036,
+    752,
+    1086,
+    800
+   ],
+   "scale": 1.0,
+   "manual": true
+  }
+ ],
+ "crew-art/hero_sign.webp": [
+  {
+   "who": "yomi",
+   "box": [
+    561,
+    656,
+    627,
+    690
+   ],
+   "scale": 0.75
+  },
+  {
+   "who": "momo",
+   "box": [
+    803,
+    672,
+    855,
+    696
+   ],
+   "scale": 0.6
+  },
+  {
+   "who": "nunu",
+   "box": [
+    798,
+    432,
+    854,
+    468
+   ],
+   "scale": 1.0,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    1030,
+    662,
+    1082,
+    702
+   ],
+   "scale": 1.0,
+   "manual": true
+  }
+ ],
+ "crew-art/loading.webp": [
+  {
+   "who": "nunu",
+   "box": [
+    950,
+    504,
+    993,
+    532
+   ],
+   "scale": 0.6
+  },
+  {
+   "who": "yomi",
+   "box": [
+    591,
+    662,
+    657,
+    714
+   ],
+   "scale": 0.75
+  },
+  {
+   "who": "momo",
+   "box": [
+    814,
+    672,
+    857,
+    697
+   ],
+   "scale": 0.6
+  },
+  {
+   "who": "ruki",
+   "box": [
+    1024,
+    662,
+    1068,
+    700
+   ],
+   "scale": 0.7,
+   "manual": true
+  }
+ ],
+ "crew-art/mobile.webp": [
+  {
+   "who": "momo",
+   "box": [
+    544,
+    1010,
+    589,
+    1041
+   ],
+   "scale": 0.62
+  },
+  {
+   "who": "yomi",
+   "box": [
+    392,
+    866,
+    440,
+    902
+   ],
+   "scale": 0.8,
+   "manual": true
+  },
+  {
+   "who": "nunu",
+   "box": [
+    346,
+    1021,
+    394,
+    1058
+   ],
+   "scale": 0.8,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    702,
+    933,
+    748,
+    968
+   ],
+   "scale": 0.8,
+   "manual": true
+  }
+ ],
+ "crew-art/night_rest.webp": [
+  {
+   "who": "nunu",
+   "box": [
+    617,
+    380,
+    677,
+    419
+   ],
+   "scale": 0.82
+  },
+  {
+   "who": "yomi",
+   "box": [
+    985,
+    404,
+    1030,
+    442
+   ],
+   "scale": 0.8,
+   "manual": true
+  },
+  {
+   "who": "momo",
+   "box": [
+    612,
+    668,
+    660,
+    706
+   ],
+   "scale": 0.8,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    1316,
+    530,
+    1364,
+    570
+   ],
+   "scale": 0.8,
+   "manual": true
+  }
+ ],
+ "crew-art/plush.webp": [
+  {
+   "who": "nunu",
+   "box": [
+    687,
+    375,
+    759,
+    422
+   ],
+   "scale": 1.0
+  },
+  {
+   "who": "yomi",
+   "box": [
+    439,
+    628,
+    511,
+    679
+   ],
+   "scale": 1.0
+  },
+  {
+   "who": "momo",
+   "box": [
+    702,
+    632,
+    760,
+    678
+   ],
+   "scale": 1.0,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    956,
+    632,
+    1014,
+    680
+   ],
+   "scale": 1.0,
+   "manual": true
+  }
+ ],
+ "crew-art/workspace.webp": [
+  {
+   "who": "nunu",
+   "box": [
+    248,
+    557,
+    305,
+    602
+   ],
+   "scale": 0.8
+  },
+  {
+   "who": "momo",
+   "box": [
+    734,
+    572,
+    800,
+    606
+   ],
+   "scale": 0.75
+  },
+  {
+   "who": "ruki",
+   "box": [
+    968,
+    578,
+    1022,
+    622
+   ],
+   "scale": 0.8,
+   "manual": true
+  },
+  {
+   "who": "yomi",
+   "box": [
+    1126,
+    368,
+    1166,
+    404
+   ],
+   "scale": 0.6,
+   "manual": true
+  }
+ ],
+ "key/eungarage_banner.webp": [
+  {
+   "who": "nunu",
+   "box": [
+    1147,
+    309,
+    1204,
+    346
+   ],
+   "scale": 0.8
+  },
+  {
+   "who": "yomi",
+   "box": [
+    880,
+    537,
+    962,
+    598
+   ],
+   "scale": 0.93
+  },
+  {
+   "who": "yomi",
+   "box": [
+    863,
+    537,
+    966,
+    598
+   ],
+   "scale": 1.16
+  },
+  {
+   "who": "momo",
+   "box": [
+    1152,
+    534,
+    1204,
+    574
+   ],
+   "scale": 0.8,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    1420,
+    550,
+    1474,
+    592
+   ],
+   "scale": 0.8,
+   "manual": true
+  }
+ ],
+ "key/eungarage_banner_art.webp": [
+  {
+   "who": "nunu",
+   "box": [
+    1149,
+    309,
+    1203,
+    346
+   ],
+   "scale": 0.75
+  },
+  {
+   "who": "yomi",
+   "box": [
+    863,
+    537,
+    966,
+    598
+   ],
+   "scale": 1.16
+  },
+  {
+   "who": "momo",
+   "box": [
+    1152,
+    534,
+    1204,
+    574
+   ],
+   "scale": 0.8,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    1420,
+    550,
+    1474,
+    592
+   ],
+   "scale": 0.8,
+   "manual": true
+  }
+ ],
+ "key/eungarage_banner_mobile.webp": [
+  {
+   "who": "nunu",
+   "box": [
+    541,
+    349,
+    604,
+    388
+   ],
+   "scale": 0.88
+  },
+  {
+   "who": "momo",
+   "box": [
+    505,
+    585,
+    636,
+    674
+   ],
+   "scale": 1.49
+  },
+  {
+   "who": "yomi",
+   "box": [
+    240,
+    605,
+    333,
+    673
+   ],
+   "scale": 1.05
+  },
+  {
+   "who": "ruki",
+   "box": [
+    852,
+    614,
+    912,
+    664
+   ],
+   "scale": 1.0,
+   "manual": true
+  }
+ ],
+ "key/eungarage_poster.webp": [
+  {
+   "who": "momo",
+   "box": [
+    675,
+    1579,
+    755,
+    1624
+   ],
+   "scale": 0.91
+  },
+  {
+   "who": "nunu",
+   "box": [
+    682,
+    1260,
+    742,
+    1306
+   ],
+   "scale": 1.0,
+   "manual": true
+  },
+  {
+   "who": "yomi",
+   "box": [
+    340,
+    1596,
+    402,
+    1642
+   ],
+   "scale": 1.0,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    1024,
+    1612,
+    1084,
+    1664
+   ],
+   "scale": 1.0,
+   "manual": true
+  }
+ ],
+ "key/eungarage_poster_art.webp": [
+  {
+   "who": "momo",
+   "box": [
+    674,
+    1577,
+    756,
+    1625
+   ],
+   "scale": 0.93
+  },
+  {
+   "who": "nunu",
+   "box": [
+    682,
+    1260,
+    742,
+    1306
+   ],
+   "scale": 1.0,
+   "manual": true
+  },
+  {
+   "who": "yomi",
+   "box": [
+    340,
+    1596,
+    402,
+    1642
+   ],
+   "scale": 1.0,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    1024,
+    1612,
+    1084,
+    1664
+   ],
+   "scale": 1.0,
+   "manual": true
+  }
+ ],
+ "minihompy/profile_crew_v3.webp": [
+  {
+   "who": "nunu",
+   "box": [
+    268,
+    225,
+    319,
+    262
+   ],
+   "scale": 0.7
+  },
+  {
+   "who": "momo",
+   "box": [
+    457,
+    427,
+    501,
+    447
+   ],
+   "scale": 0.49
+  },
+  {
+   "who": "yomi",
+   "box": [
+    253,
+    432,
+    305,
+    456
+   ],
+   "scale": 0.6
+  },
+  {
+   "who": "ruki",
+   "box": [
+    648,
+    442,
+    694,
+    478
+   ],
+   "scale": 0.6,
+   "manual": true
+  }
+ ],
+ "social/v2/eungarage.jpg": [
+  {
+   "who": "nunu",
+   "box": [
+    558,
+    244,
+    603,
+    272
+   ],
+   "scale": 0.62
+  },
+  {
+   "who": "yomi",
+   "box": [
+    343,
+    424,
+    415,
+    472
+   ],
+   "scale": 0.82
+  },
+  {
+   "who": "momo",
+   "box": [
+    560,
+    418,
+    606,
+    452
+   ],
+   "scale": 0.6,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    774,
+    430,
+    818,
+    464
+   ],
+   "scale": 0.6,
+   "manual": true
+  }
+ ],
+ "brand/v3/og-image-v3.jpg": [
+  {
+   "who": "momo",
+   "box": [
+    573,
+    460,
+    618,
+    488
+   ],
+   "scale": 0.62
+  },
+  {
+   "who": "ruki",
+   "box": [
+    738,
+    448,
+    782,
+    486
+   ],
+   "scale": 0.6,
+   "manual": true
+  },
+  {
+   "who": "yomi",
+   "box": [
+    406,
+    444,
+    448,
+    480
+   ],
+   "scale": 0.6,
+   "manual": true
+  },
+  {
+   "who": "nunu",
+   "box": [
+    574,
+    284,
+    612,
+    320
+   ],
+   "scale": 0.6,
+   "manual": true
+  }
+ ],
+ "brand/v3/share-square-1080.jpg": [
+  {
+   "who": "nunu",
+   "box": [
+    302,
+    532,
+    359,
+    574
+   ],
+   "scale": 0.8
+  },
+  {
+   "who": "momo",
+   "box": [
+    511,
+    757,
+    568,
+    796
+   ],
+   "scale": 0.8
+  },
+  {
+   "who": "yomi",
+   "box": [
+    283,
+    763,
+    344,
+    793
+   ],
+   "scale": 0.69
+  },
+  {
+   "who": "ruki",
+   "box": [
+    730,
+    772,
+    784,
+    816
+   ],
+   "scale": 0.8,
+   "manual": true
+  }
+ ],
+ "brand/v3/share-story-1080x1920.jpg": [
+  {
+   "who": "momo",
+   "box": [
+    624,
+    1159,
+    676,
+    1196
+   ],
+   "scale": 0.72
+  },
+  {
+   "who": "yomi",
+   "box": [
+    448,
+    1006,
+    494,
+    1044
+   ],
+   "scale": 0.6,
+   "manual": true
+  },
+  {
+   "who": "nunu",
+   "box": [
+    402,
+    1172,
+    450,
+    1210
+   ],
+   "scale": 0.6,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    816,
+    1074,
+    860,
+    1112
+   ],
+   "scale": 0.6,
+   "manual": true
+  }
+ ],
+ "crew-mochi/ruki/ruki_portrait.webp": [
+  {
+   "who": "ruki",
+   "box": [
+    250,
+    262,
+    346,
+    352
+   ],
+   "scale": 1.7,
+   "manual": true
+  }
+ ],
+ "crew-icons/nunu.webp": [
+  {
+   "who": "nunu",
+   "box": [
+    218,
+    246,
+    288,
+    284
+   ],
+   "scale": 1.0,
+   "manual": true
+  }
+ ],
+ "crew-icons/ruki.webp": [
+  {
+   "who": "ruki",
+   "box": [
+    190,
+    250,
+    258,
+    286
+   ],
+   "scale": 1.0,
+   "manual": true
+  }
+ ],
+ "crew-icons/yomi.webp": [
+  {
+   "who": "yomi",
+   "box": [
+    228,
+    250,
+    292,
+    286
+   ],
+   "scale": 1.0,
+   "manual": true
+  }
+ ],
+ "crew-mochi/momo/momo_sheet.webp": [
+  {
+   "who": "momo",
+   "box": [
+    780,
+    222,
+    819,
+    247
+   ],
+   "scale": 0.55
+  },
+  {
+   "who": "momo",
+   "box": [
+    180,
+    238,
+    241,
+    277
+   ],
+   "scale": 0.85
+  },
+  {
+   "who": "momo",
+   "box": [
+    1112,
+    501,
+    1177,
+    546
+   ],
+   "scale": 0.9
+  },
+  {
+   "who": "momo",
+   "box": [
+    584,
+    537,
+    609,
+    551
+   ],
+   "scale": 0.35
+  },
+  {
+   "who": "momo",
+   "box": [
+    836,
+    536,
+    863,
+    553
+   ],
+   "scale": 0.38
+  },
+  {
+   "who": "momo",
+   "box": [
+    78,
+    538,
+    103,
+    552
+   ],
+   "scale": 0.35
+  },
+  {
+   "who": "momo",
+   "box": [
+    205,
+    538,
+    229,
+    552
+   ],
+   "scale": 0.33
+  },
+  {
+   "who": "momo",
+   "box": [
+    331,
+    538,
+    356,
+    552
+   ],
+   "scale": 0.35
+  },
+  {
+   "who": "momo",
+   "box": [
+    459,
+    538,
+    480,
+    549
+   ],
+   "scale": 0.3
+  },
+  {
+   "who": "momo",
+   "box": [
+    711,
+    538,
+    736,
+    552
+   ],
+   "scale": 0.35
+  },
+  {
+   "who": "momo",
+   "box": [
+    600,
+    722,
+    615,
+    731
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "momo",
+   "box": [
+    196,
+    724,
+    211,
+    729
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "momo",
+   "box": [
+    440,
+    724,
+    451,
+    729
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "momo",
+   "box": [
+    1237,
+    724,
+    1257,
+    735
+   ],
+   "scale": 0.28
+  },
+  {
+   "who": "momo",
+   "box": [
+    975,
+    739,
+    991,
+    748
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "momo",
+   "box": [
+    836,
+    742,
+    857,
+    751
+   ],
+   "scale": 0.3
+  },
+  {
+   "who": "momo",
+   "box": [
+    1100,
+    898,
+    1120,
+    907
+   ],
+   "scale": 0.28
+  },
+  {
+   "who": "momo",
+   "box": [
+    1242,
+    900,
+    1258,
+    905
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "momo",
+   "box": [
+    969,
+    901,
+    985,
+    910
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "momo",
+   "box": [
+    472,
+    914,
+    484,
+    923
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "momo",
+   "box": [
+    339,
+    926,
+    350,
+    935
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "momo",
+   "box": [
+    207,
+    936,
+    222,
+    941
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "momo",
+   "box": [
+    929,
+    220,
+    953,
+    244
+   ],
+   "mode": "nub",
+   "manual": true
+  }
+ ],
+ "crew-mochi/nunu/nunu_sheet.webp": [
+  {
+   "who": "nunu",
+   "box": [
+    580,
+    151,
+    640,
+    184
+   ],
+   "scale": 0.82
+  },
+  {
+   "who": "nunu",
+   "box": [
+    206,
+    256,
+    284,
+    301
+   ],
+   "scale": 1.07
+  },
+  {
+   "who": "nunu",
+   "box": [
+    868,
+    493,
+    898,
+    510
+   ],
+   "scale": 0.42
+  },
+  {
+   "who": "nunu",
+   "box": [
+    1411,
+    494,
+    1440,
+    511
+   ],
+   "scale": 0.4
+  },
+  {
+   "who": "nunu",
+   "box": [
+    515,
+    495,
+    544,
+    512
+   ],
+   "scale": 0.4
+  },
+  {
+   "who": "nunu",
+   "box": [
+    691,
+    495,
+    720,
+    509
+   ],
+   "scale": 0.33
+  },
+  {
+   "who": "nunu",
+   "box": [
+    1233,
+    495,
+    1262,
+    512
+   ],
+   "scale": 0.4
+  },
+  {
+   "who": "nunu",
+   "box": [
+    1049,
+    498,
+    1076,
+    515
+   ],
+   "scale": 0.38
+  },
+  {
+   "who": "nunu",
+   "box": [
+    930,
+    640,
+    950,
+    651
+   ],
+   "scale": 0.28
+  },
+  {
+   "who": "nunu",
+   "box": [
+    1410,
+    675,
+    1435,
+    689
+   ],
+   "scale": 0.35
+  },
+  {
+   "who": "nunu",
+   "box": [
+    1255,
+    698,
+    1279,
+    710
+   ],
+   "scale": 0.27
+  },
+  {
+   "who": "nunu",
+   "box": [
+    1082,
+    889,
+    1109,
+    906
+   ],
+   "scale": 0.38
+  },
+  {
+   "who": "nunu",
+   "box": [
+    1418,
+    889,
+    1445,
+    906
+   ],
+   "scale": 0.38
+  },
+  {
+   "who": "nunu",
+   "box": [
+    1244,
+    893,
+    1269,
+    907
+   ],
+   "scale": 0.35
+  },
+  {
+   "who": "nunu",
+   "box": [
+    798,
+    148,
+    826,
+    176
+   ],
+   "mode": "nub",
+   "manual": true
+  }
+ ],
+ "crew-mochi/ruki/ruki_sheet.webp": [
+  {
+   "who": "ruki",
+   "box": [
+    651,
+    598,
+    663,
+    607
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "ruki",
+   "box": [
+    291,
+    743,
+    314,
+    755
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "ruki",
+   "box": [
+    573,
+    915,
+    593,
+    928
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "ruki",
+   "box": [
+    144,
+    186,
+    176,
+    219
+   ],
+   "scale": 0.5,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    775,
+    163,
+    799,
+    188
+   ],
+   "scale": 0.4,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    874,
+    438,
+    898,
+    463
+   ],
+   "scale": 0.4,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    990,
+    438,
+    1014,
+    463
+   ],
+   "scale": 0.4,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    1104,
+    438,
+    1128,
+    463
+   ],
+   "scale": 0.4,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    1336,
+    416,
+    1384,
+    466
+   ],
+   "scale": 0.5,
+   "manual": true
+  },
+  {
+   "who": "ruki",
+   "box": [
+    944,
+    159,
+    968,
+    183
+   ],
+   "mode": "nub",
+   "manual": true
+  }
+ ],
+ "crew-mochi/yomi/yomi_sheet.webp": [
+  {
+   "who": "yomi",
+   "box": [
+    682,
+    471,
+    693,
+    476
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "yomi",
+   "box": [
+    1043,
+    470,
+    1054,
+    479
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "yomi",
+   "box": [
+    63,
+    477,
+    114,
+    521
+   ],
+   "scale": 0.58
+  },
+  {
+   "who": "yomi",
+   "box": [
+    316,
+    477,
+    378,
+    523
+   ],
+   "scale": 0.71
+  },
+  {
+   "who": "yomi",
+   "box": [
+    182,
+    479,
+    244,
+    524
+   ],
+   "scale": 0.71
+  },
+  {
+   "who": "yomi",
+   "box": [
+    204,
+    631,
+    243,
+    663
+   ],
+   "scale": 0.44
+  },
+  {
+   "who": "yomi",
+   "box": [
+    50,
+    632,
+    106,
+    666
+   ],
+   "scale": 0.64
+  },
+  {
+   "who": "yomi",
+   "box": [
+    806,
+    656,
+    829,
+    674
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "yomi",
+   "box": [
+    527,
+    852,
+    539,
+    857
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "yomi",
+   "box": [
+    158,
+    185,
+    190,
+    218
+   ],
+   "scale": 0.5,
+   "manual": true
+  },
+  {
+   "who": "yomi",
+   "box": [
+    816,
+    191,
+    836,
+    212
+   ],
+   "scale": 0.35,
+   "manual": true
+  }
+ ],
+ "crew-mochi/crew_overview.webp": [
+  {
+   "who": "momo",
+   "box": [
+    122,
+    101,
+    156,
+    124
+   ],
+   "scale": 0.47
+  },
+  {
+   "who": "nunu",
+   "box": [
+    633,
+    103,
+    667,
+    122
+   ],
+   "scale": 0.47
+  },
+  {
+   "who": "nunu",
+   "box": [
+    573,
+    273,
+    589,
+    284
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "momo",
+   "box": [
+    456,
+    768,
+    463,
+    777
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "ruki",
+   "box": [
+    1118,
+    94,
+    1136,
+    112
+   ],
+   "scale": 0.3,
+   "manual": true
+  },
+  {
+   "who": "yomi",
+   "box": [
+    618,
+    604,
+    636,
+    622
+   ],
+   "scale": 0.3,
+   "manual": true
+  },
+  {
+   "who": "momo",
+   "box": [
+    443,
+    257,
+    473,
+    280
+   ],
+   "scale": 0.35
+  },
+  {
+   "who": "momo",
+   "box": [
+    204,
+    418,
+    228,
+    430
+   ],
+   "scale": 0.27
+  },
+  {
+   "who": "ruki",
+   "box": [
+    1057,
+    427,
+    1085,
+    445
+   ],
+   "scale": 0.31
+  },
+  {
+   "who": "momo",
+   "box": [
+    326,
+    434,
+    335,
+    439
+   ],
+   "scale": 0.25
+  },
+  {
+   "who": "yomi",
+   "box": [
+    616,
+    943,
+    625,
+    957
+   ],
+   "scale": 0.25
+  }
+ ]
+}

@@ -30,7 +30,7 @@ import { log } from '@/systems/log'
 import { navFor, objectPoints, pointNamed, type NavGraph, type SitPoint, type Waypoint } from '@/data/navigation'
 import { behaviourFor } from '@/data/behaviour'
 import { routinesFor, type RoutineStep } from '@/data/routines'
-import { chooseRoutine, detour, insideObstacle, resolveStep, tendencyFor, walkPatience, type Origin } from '@/systems/routine'
+import { asideDestination, chooseRoutine, detour, insideObstacle, resolveStep, tendencyFor, walkPatience, type Origin } from '@/systems/routine'
 import { clock } from '@/systems/clock'
 import { VISITOR_MOODS, chatterFor } from '@/data/chatter'
 import { bubbleMs, type DialogueDirector } from '@/systems/dialogue'
@@ -2051,10 +2051,9 @@ export function mountNpc(
       if (!crowd.mayStepAside(id)) return false
       // Away from the walker's depth, a lane's depth; the other way if the floor ends first, and not
       // into anybody else.
-      const want = crowd.passDepth
-      const away1 = walker.at.y <= y ? 1 : -1
-      const pick = [away1, -away1].map((s) => ({ x, y: Math.min(graph.floor.bottom - 6, Math.max(graph.floor.top + 6, y + s * want)) }))
-        .find((p) => Math.abs(p.y - walker.at.y) >= want * 0.8 && clearAt(p, 0.7))
+      // Unlike an ordinary walk, a courtesy step used to bypass the
+      // furniture limits: NUNU could step into the radio while yielding.
+      const pick = asideDestination(graph, { x, y }, walker.at.y, crowd.passDepth, (p) => clearAt(p, 0.7))
       if (!pick) return false
       aside = {
         for: walker.id,

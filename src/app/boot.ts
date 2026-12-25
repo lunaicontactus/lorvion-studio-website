@@ -14,6 +14,7 @@ import { registerVisit, save } from '@/systems/storage'
 import { installImageFallback } from '@/systems/assets'
 import { motion } from '@/systems/motion'
 import { setMochiCrew, setNewCrew } from '@/data/sprites'
+import { newYearActive } from '@/season/season'
 import { mountNav } from '@/ui/nav'
 import { mountReveal } from '@/ui/reveal'
 import { mountSoundToggle } from '@/ui/soundToggle'
@@ -99,6 +100,12 @@ export function boot(): Teardown {
     document.documentElement.dataset['minihompy'] = 'on'
     // The 2.0 bar (seven tabs + MORE) on every page of the preview.
     void import('@/ui/navMore').then((m) => m.foldNav())
+    // 12-26: the 2027 new-year dressing, only while it is on (src/season/season.ts) and
+    // never on the studio's own admin page.
+    if (newYearActive() && !document.querySelector('[data-admin]')) {
+      void import('@/season/newyear').then((m) => m.mountNewYear())
+        .catch((err: unknown) => log.error('"season" failed to load', err))
+    }
   }
   if (flags.entrance2) useEntrance2()
   // The one character drawn in the markup rather than by the room: whoever

@@ -337,6 +337,10 @@ def main() -> None:
     old = json.loads(path.read_text()) if path.exists() else {}
     old.update(metas)
     path.write_text(json.dumps(old, indent=2, ensure_ascii=False) + '\n')
+    # The source drawings still carry the white patch over the mouth; the site's
+    # frames do not (12-25). Take it off again after every regeneration.
+    import muzzle_fill
+    muzzle_fill.sprites(False)
 
 
 if __name__ == '__main__':

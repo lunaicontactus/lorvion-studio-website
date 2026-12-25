@@ -184,14 +184,24 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
 
     const plateTop = (r.height - h) / 2
     const plateLeft = (r.width - w) / 2
-    if (enterBtn) enterBtn.style.top = `${plateTop + (h * plate.enterY) / 100}px`
+    const enterY = plateTop + (h * plate.enterY) / 100
+    if (enterBtn) enterBtn.style.top = `${enterY}px`
     // 2.0: the quiet way straight to the games, just under the door's button (src/app/boot.ts adds it).
     const direct = scene.querySelector<HTMLElement>('[data-alley-direct]')
-    if (direct) direct.style.top = `${plateTop + (h * plate.enterY) / 100 + (enterBtn ? enterBtn.offsetHeight / 2 : 28) + 10}px`
-    // The line that says what this is sits just above the button — below it
-    // on a tall screen, where the pavement above is the parcels' and the
-    // shopping's and the open pavement is under the button.
-    if (taglineEl) taglineEl.style.top = `${plateTop + (h * plate.enterY) / 100 + (plate.taglineDy ?? (portrait ? 40 : -40))}px`
+    if (direct) direct.style.top = `${enterY + (enterBtn ? enterBtn.offsetHeight / 2 : 28) + 10}px`
+    // The painted plate supplies the preferred offset, not a guaranteed gap.
+    // On phones a wrapped label / a different font can make the button taller
+    // than that offset. Measure its actual layout and reserve the clear gap.
+    // The portrait tagline is anchored at its top, the landscape at its bottom.
+    if (taglineEl) {
+      const desired = plate.taglineDy ?? (portrait ? 40 : -40)
+      const halfButton = (enterBtn?.offsetHeight ?? 56) * 0.525 // covers the hover scale, too
+      const gap = halfButton + 10
+      const offset = desired >= 0
+        ? Math.max(desired, gap + (portrait ? 0 : taglineEl.offsetHeight))
+        : Math.min(desired, -gap - (portrait ? taglineEl.offsetHeight : 0))
+      taglineEl.style.top = `${enterY + offset}px`
+    }
     v2?.layout(plate)
     // The mailbox link lies over the painted mailbox, never smaller than a fingertip.
     if (mailboxEl) {
@@ -214,6 +224,10 @@ export function mountAlley(root: ParentNode = document, opts: AlleyOptions = {})
   if (typeof ResizeObserver !== 'undefined') {
     const ro = new ResizeObserver(() => layout())
     ro.observe(scene)
+    // Font substitution, browser text zoom and translations can change the
+    // controls' heights without changing the viewport.
+    if (enterBtn) ro.observe(enterBtn)
+    if (taglineEl) ro.observe(taglineEl)
     off.push(() => ro.disconnect())
   }
   // ── Dressing ─────────────────────────────────────────────────────────────

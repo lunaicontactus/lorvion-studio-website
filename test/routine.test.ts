@@ -3,7 +3,7 @@ import { navFor, type FloorObstacle, type NavGraph } from '@/data/navigation'
 import { worldFor } from '@/data/world'
 import { CHARACTERS } from '@/data/characters'
 import { allRoutines, routinesFor, type Routine } from '@/data/routines'
-import { chooseRoutine, detour, feasible, insideObstacle, resolveStep, tendencyFor, type PlanContext } from '@/systems/routine'
+import { asideDestination, canStandAt, chooseRoutine, detour, feasible, insideObstacle, resolveStep, tendencyFor, type PlanContext } from '@/systems/routine'
 import { seededRandom } from '@/scenes/npc'
 import { Crowd } from '@/systems/crowd'
 import { Stage } from '@/systems/stage'
@@ -142,6 +142,30 @@ describe('2 · the same seed plays the same room', () => {
 })
 
 describe('3 · zones and paths', () => {
+  it('yielding behind the radio never steps into it, even when there is no usable passing lane', () => {
+    const graph = navFor(false)
+    const at = { x: 1374, y: 1026 }
+    expect(canStandAt(graph, at.x, at.y)).toBe(true)
+    // A walker behind NUNU makes it want to step forward; that lane is inside
+    // the radio (CI run 51679077502). The rear lane is too close to the walker.
+    expect(asideDestination(graph, at, 960, 96, () => true)).toBeUndefined()
+    const rear = asideDestination(graph, at, 1060, 96, () => true)!
+    expect(rear).toEqual({ x: 1374, y: 966 })
+    expect(canStandAt(graph, rear.x, rear.y)).toBe(true)
+    expect(canStandAt(graph, 1374, 1036)).toBe(false)
+  })
+
+  it('courtesy steps respect the portrait radio, furniture fronts, and nearby crew', () => {
+    const portrait = navFor(true)
+    expect(asideDestination(portrait, { x: 440, y: 1614 }, 1586, 90, () => true)).toBeUndefined()
+    const landscape = navFor(false)
+    expect(asideDestination(landscape, { x: 862, y: 1002 }, 1069, 96, () => true)).toBeUndefined()
+    const at = { x: 1860, y: 1020 }
+    expect(asideDestination(landscape, at, 1008, 60, () => false)).toBeUndefined()
+    const free = asideDestination(landscape, at, 1008, 60, () => true)!
+    expect(free).toEqual({ x: 1860, y: 1069 })
+  })
+
   /** Walk feet from a to b the way the room does: toward the next corner, a little at a time. */
   function walk(graph: NavGraph, a: { x: number; y: number }, b: { x: number; y: number }): { x: number; y: number }[] {
     const path = [{ ...a }]

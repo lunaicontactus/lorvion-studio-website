@@ -1,0 +1,63 @@
+/* The 2027 new-year dressing (src/season/newyear.ts). Loaded only while it is
+   on. Every layer here is laid over the page: no layout moves, and none of
+   them takes the pointer. */
+
+/* A string of lights under the bar, on every page. */
+.ny-lights{position:absolute;left:0;right:0;top:calc(100% + 5px);height:30px;pointer-events:none;overflow:hidden;z-index:0}
+.ny-garland{display:block;width:100%;height:30px}
+.ny-bulb__glow{opacity:.28;animation:ny-twinkle 2.8s ease-in-out infinite;animation-delay:calc(var(--i,0) * -.4s)}
+@keyframes ny-twinkle{0%,100%{opacity:.12}50%{opacity:.5}}
+
+/* Outside the garage. */
+.ny-out{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden}
+.ny-snow{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ny-drift{position:absolute;bottom:-34px;width:min(46vw,420px);height:92px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(255,255,255,.96),rgba(255,255,255,.82) 62%,rgba(255,255,255,0))}
+.ny-drift--l{left:-9vw}.ny-drift--r{right:-9vw}
+.ny-sheep{position:absolute;left:clamp(8px,3.4vw,54px);bottom:clamp(6px,2.4vh,30px);width:clamp(70px,10.5vw,128px);
+  transform-origin:50% 100%;animation:ny-nod 4.6s ease-in-out infinite}
+.ny-sheep svg,.ny-hat svg,.ny-wish__doll svg,.ny-book__doll svg{display:block;width:100%;height:auto}
+@keyframes ny-nod{0%,100%{rotate:-2deg}50%{rotate:2.5deg}}
+.ny-sign{position:absolute;left:clamp(14px,7vw,118px);top:clamp(104px,15vh,132px);display:grid;justify-items:center;gap:1px;
+  padding:7px 16px 8px;border-radius:14px;background:#fff8ee;color:#a8324f;border:2px solid #f3a9bb;
+  box-shadow:0 4px 0 rgba(168,50,79,.18),0 10px 22px rgba(40,20,60,.22);transform-origin:50% -18px;animation:ny-swing 5.2s ease-in-out infinite}
+.ny-sign::before,.ny-sign::after{content:"";position:absolute;top:-20px;width:2px;height:20px;background:#7a5a6a}
+.ny-sign::before{left:22%}.ny-sign::after{right:22%}
+.ny-sign b{font:900 clamp(17px,2.2vw,24px)/1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:.08em}
+.ny-sign i{font:800 clamp(10px,1.05vw,11px)/1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:.16em;font-style:normal;color:#b8677c;white-space:nowrap}
+@keyframes ny-swing{0%,100%{rotate:-1.6deg}50%{rotate:1.6deg}}
+/* Short screens (a phone on its side): no room under the bar for the sign. */
+@media (max-height:520px){.ny-sign{display:none}.ny-sheep{width:clamp(56px,8vw,84px)}}
+
+/* A hat on each of the crew. The box is the picture's own box: same place,
+   same size, and the same small movements as .npc__art (src/styles/garage.css),
+   so the hat stays on the head while the body hops, turns or is picked up. */
+.ny-wear{position:absolute;left:0;top:0;display:block;width:auto;max-width:none;pointer-events:none;
+  transform-origin:50% 100%;transition:rotate 320ms ease,translate 320ms ease,scale 320ms ease}
+.ny-wear[hidden]{display:none}
+.ny-hat{position:absolute;width:27%;translate:-50% -72%;rotate:-7deg;filter:drop-shadow(0 1px 0 rgba(90,30,60,.18))}
+.ny-wear.is-turn{animation:npc-turn 260ms cubic-bezier(.4,0,.3,1)}
+.npc[data-state="WORK"] .ny-wear{animation:npc-busy 2600ms var(--phase,0s) ease-in-out infinite}
+.npc[data-state="SIT"] .ny-wear{rotate:3deg;scale:1 .97;animation:npc-breathe 4200ms var(--phase,0s) ease-in-out infinite}
+.ny-wear.is-tilt{animation:npc-tilt 1000ms ease-in-out}
+.ny-wear.is-sway{animation:npc-sway 1500ms ease-in-out}
+.ny-wear.is-hop{animation:npc-hop 560ms cubic-bezier(.3,.9,.4,1)}
+.ny-wear.is-pet{animation:npc-pet 1400ms cubic-bezier(.3,.8,.4,1)}
+.ny-wear.is-lifted{animation:npc-lift 2100ms ease-in-out forwards}
+.ny-wear.is-landing{animation:npc-land 520ms cubic-bezier(.3,.9,.4,1)}
+.ny-wear.is-carried{translate:0 calc(-50px / var(--scale,1));animation:npc-carry 1.4s ease-in-out infinite}
+
+/* A wish for the year: the card on the home page, the line over the guestbook. */
+.ny-wish{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:center;padding:12px 12px 12px 10px;border-radius:18px;
+  background:#fff1f3;border:2px dashed #f3a9bb;color:#4a2038;grid-column:1/-1}
+.ny-wish h3{margin:0 0 2px;font-size:.95rem;font-weight:900;color:#a8324f}
+.ny-wish p{margin:0 0 4px;font-size:.84rem;line-height:1.5;color:#4a2038}
+.ny-wish a{display:inline-flex;align-items:center;min-height:32px;font-size:.86rem;font-weight:900;color:#8a2444}
+.ny-book{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;margin:0 0 18px;padding:12px 16px;border-radius:20px;
+  background:#fff1f3;border:2px dashed #f3a9bb;color:#4a2038;font-size:.95rem;line-height:1.6}
+.ny-book b{display:block;color:#a8324f;font-weight:900}
+
+@media (prefers-reduced-motion:reduce){
+  .ny-bulb__glow,.ny-sheep,.ny-sign{animation:none}
+  .ny-wear{transition:none}
+}

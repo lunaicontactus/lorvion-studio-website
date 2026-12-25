@@ -10,7 +10,7 @@ import { esc } from '@/render/pages'
 import { siteHref } from '@/systems/edition'
 import { CHARACTERS } from '@/data/characters'
 import { PROJECTS } from '@/data/projects'
-import { CREW_PROFILES } from '@/data/crewProfiles'
+import { CREW_PORTRAITS, CREW_PROFILES } from '@/data/crewProfiles'
 import { DIARY, DIARY_KINDS } from '@/data/diary'
 import { ARCADE, playHref } from '@/data/arcade'
 import { PUBLIC_ARCHIVE } from '@/data/publicArchive'
@@ -39,13 +39,14 @@ export function crewHtml(): string {
     `/assets/images/crew-mochi/${id}/walk/front/${id}_walk_front_${String(i + 1).padStart(2, '0')}.webp`).join(' ')
   const badges = CHARACTERS.map((c) => {
     const p = CREW_PROFILES.find((q) => q.id === c.id)
-    if (!p) return ''
+    const pic = CREW_PORTRAITS[c.id]
+    if (!p || !pic) return ''
     return `
       <li class="badge" id="badge-${c.id}" style="--accent:${c.accent};--body:${p.colourHex}">
         <div class="badge__card" data-badge>
           <section class="badge__side badge__front" aria-label="${esc(L(`${c.nameKo} 사원증 앞면`, `${c.name} staff card, front`))}">
             <p class="badge__studio">EUNGARAGE · STAFF</p>
-            <img class="badge__pic" src="/assets/images/crew-mochi/${c.id}/${c.id}_portrait.webp" alt="${esc(L(c.nameKo, c.name))}" width="200" height="200" loading="lazy" decoding="async">
+            <div class="badge__stage"><img class="badge__pic" src="/assets/images/crew-mochi/${c.id}/${c.id}_portrait.webp" alt="${esc(L(c.nameKo, c.name))}" width="${pic.w}" height="${pic.h}" loading="lazy" decoding="async"></div>
             <h2 class="badge__name">${esc(c.nameKo)} <span lang="en">${esc(c.name)}</span></h2>
             <p class="badge__staff">${esc(c.staff ?? '')}</p>
             <p class="badge__role">${esc((isEn ? c.role : c.roleKo) ?? '')}</p>
@@ -68,11 +69,12 @@ export function crewHtml(): string {
   }).join('')
   const details = CHARACTERS.map((c) => {
     const p = CREW_PROFILES.find((q) => q.id === c.id)
-    if (!p) return ''
+    const pic = CREW_PORTRAITS[c.id]
+    if (!p || !pic) return ''
     return `
     <section class="crew-detail" id="${c.id}" aria-labelledby="crew-${c.id}-h" style="--accent:${c.accent}">
       <div class="crew-detail__head">
-        <img class="crew-detail__pic" src="/assets/images/crew-mochi/${c.id}/${c.id}_portrait.webp" alt="${esc(L(`${c.nameKo}, ${c.prop ?? ''}을 든 모습`, `${c.name} with the ${CREW_EN[c.id]?.prop.toLowerCase() ?? ''}`))}" width="320" height="320" loading="lazy" decoding="async">
+        <img class="crew-detail__pic" src="/assets/images/crew-mochi/${c.id}/${c.id}_portrait.webp" alt="${esc(L(`${c.nameKo}, ${c.prop ?? ''}을 든 모습`, `${c.name} with the ${CREW_EN[c.id]?.prop.toLowerCase() ?? ''}`))}" width="${pic.w}" height="${pic.h}" loading="lazy" decoding="async">
         <div>
           <p class="eyebrow">${esc(c.staff ?? '')} · ${esc((isEn ? c.role : c.roleKo) ?? '')}</p>
           <h2 id="crew-${c.id}-h">${esc(c.nameKo)} <span lang="en">${esc(c.name)}</span></h2>
