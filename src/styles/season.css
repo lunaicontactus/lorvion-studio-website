@@ -24,7 +24,7 @@
 .ny-sign::before,.ny-sign::after{content:"";position:absolute;top:-20px;width:2px;height:20px;background:#7a5a6a}
 .ny-sign::before{left:22%}.ny-sign::after{right:22%}
 .ny-sign b{font:900 clamp(17px,2.2vw,24px)/1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:.08em}
-.ny-sign i{font:800 clamp(8px,.95vw,10.5px)/1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:.2em;font-style:normal;color:#b8677c;white-space:nowrap}
+.ny-sign i{font:800 clamp(10px,1.05vw,11px)/1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:.16em;font-style:normal;color:#b8677c;white-space:nowrap}
 @keyframes ny-swing{0%,100%{rotate:-1.6deg}50%{rotate:1.6deg}}
 /* Short screens (a phone on its side): no room under the bar for the sign. */
 @media (max-height:520px){.ny-sign{display:none}.ny-sheep{width:clamp(56px,8vw,84px)}}
