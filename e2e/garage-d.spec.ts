@@ -71,6 +71,22 @@ for (const size of SIZES) {
       await expect(mail).toBeHidden()
     })
 
+    test('the tagline keeps a gap when the entrance button grows after layout', async ({ page }) => {
+      await fresh(page)
+      await page.goto('/', { waitUntil: 'load' })
+      const line = page.locator('[data-alley-tagline]')
+      const enter = page.locator('[data-alley-enter]')
+      await expect(line).toBeVisible()
+      // A font swap or browser text setting can produce a taller button than
+      // the design's fixed 40px offset; simulate that size change explicitly.
+      await enter.evaluate((el) => { (el as HTMLElement).style.minHeight = '106px' })
+      await expect.poll(async () => {
+        const l = (await line.boundingBox())!
+        const b = (await enter.boundingBox())!
+        return Math.max(b.y - (l.y + l.height), l.y - (b.y + b.height))
+      }).toBeGreaterThanOrEqual(8)
+    })
+
     test('the mailbox goes to the contact page', async ({ page }) => {
       await fresh(page)
       await page.goto('/', { waitUntil: 'load' })

@@ -154,6 +154,33 @@ export function insideObstacle(obstacles: readonly FloorObstacle[], x: number, y
   return obstacles.find((o) => x > o.x0 && x < o.x1 && y > o.behind) ?? null
 }
 
+/** The same painted-floor limits apply to a courtesy step as to an ordinary walk. */
+export function canStandAt(graph: NavGraph, x: number, y: number): boolean {
+  return y >= graph.floor.top && y <= graph.floor.bottom
+    && !insideObstacle(graph.obstacles, x, y)
+    && !(graph.fronts ?? []).some((f) => x >= f.x0 && x <= f.x1 && y < f.front)
+}
+
+/**
+ * Step sideways in depth, away from a passer-by; try the other lane if the
+ * first is unavailable. Do not start an aside whose end is inside furniture:
+ * because x stays fixed, the whole segment between two legal feet positions
+ * is legal too. If both lanes are blocked, let the walker choose another way.
+ */
+export function asideDestination(
+  graph: NavGraph,
+  at: { x: number; y: number },
+  walkerY: number,
+  depth: number,
+  clear: (p: { x: number; y: number }) => boolean,
+): { x: number; y: number } | undefined {
+  const away = walkerY <= at.y ? 1 : -1
+  return [away, -away]
+    .map((s) => ({ x: at.x, y: Math.min(graph.floor.bottom - 6, Math.max(graph.floor.top + 6, at.y + s * depth)) }))
+    .find((p) => Math.abs(p.y - walkerY) >= depth * 0.8
+      && canStandAt(graph, p.x, p.y) && clear(p))
+}
+
 /**
  * Where to head for now, on the way from `from` to `to`, so as to pass behind
  * any box in between rather than through it: first to the back of the box's
