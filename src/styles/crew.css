@@ -64,7 +64,8 @@
 .crew-detail p{color:var(--crew-ink)}
 .crew-detail p.eyebrow,.crew-page .crew-detail .eyebrow{color:#a03070}
 .crew-detail__head{display:grid;grid-template-columns:minmax(140px,240px) 1fr;gap:20px;align-items:center}
-.crew-detail__pic{display:block;justify-self:center;height:220px;width:auto;max-width:100%;object-fit:contain}
+/* Its own proportions inside both limits (auto × auto under a max height and a max width). */
+.crew-detail__pic{display:block;justify-self:center;width:auto;height:auto;max-height:220px;max-width:100%;object-fit:contain}
 .crew-detail h2{margin:4px 0 8px}
 .crew-detail h2 span{font-size:.75em;letter-spacing:.1em;color:#7a5a82}
 .crew-detail h3{margin:22px 0 8px;font-size:1rem}
@@ -76,6 +77,6 @@
 .crew-detail__sheet img{display:block;width:100%;height:auto}
 @media (max-width:600px){
   .crew-detail__head{grid-template-columns:1fr;justify-items:center;text-align:center}
-  .crew-detail__pic{height:200px}
+  .crew-detail__pic{max-height:200px}
   .crew-detail__walk{justify-content:center}
 }
