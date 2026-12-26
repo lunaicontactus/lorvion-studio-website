@@ -51,7 +51,7 @@ export function mountPhoto(): (() => void) | undefined {
       <li class="album__item">
         <button type="button" class="v2-polaroid album__card" data-photo-open="${i}" id="${esc(p.id)}">
           <span class="v2-tape album__tape" aria-hidden="true"></span>
-          <img src="${esc(p.thumb)}" alt="${esc(title(p))}" loading="lazy" decoding="async">
+          <img src="${esc(p.thumb)}"${p.thumb2x ? ` srcset="${esc(p.thumb)} 1x, ${esc(p.thumb2x)} 2x"` : ''} alt="${esc(title(p))}" loading="lazy" decoding="async">
           <span class="album__cap">${esc(title(p))}</span>
           ${p.date ? `<time class="album__date">${esc(p.date)}</time>` : ''}
         </button>

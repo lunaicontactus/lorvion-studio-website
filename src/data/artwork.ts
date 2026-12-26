@@ -101,6 +101,11 @@ export function wallSrc(a: Artwork): string {
   return `${ART}/${a.id}-wall.webp`
 }
 
+/** The same picture for a card on a dense screen (scripts/artwork_cards.py). */
+export function cardSrc(a: Artwork): string {
+  return `${ART}/${a.id}-card.webp`
+}
+
 /** The picture itself: fetched when somebody asks to see it. */
 export function fullSrc(a: Artwork): string {
   return `${ART}/${a.id}-full.webp`

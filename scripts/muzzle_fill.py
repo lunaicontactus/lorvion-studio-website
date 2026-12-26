@@ -422,8 +422,10 @@ def sprites(check: bool) -> int:
 DERIVED = {
     'artwork/eungarage-crew-full.webp': 'key/eungarage_banner_mobile.webp',
     'artwork/eungarage-crew-wall.webp': 'key/eungarage_banner_mobile.webp',
+    'artwork/eungarage-crew-card.webp': 'key/eungarage_banner_mobile.webp',
     'artwork/eungarage-poster-full.webp': 'key/eungarage_poster.webp',
     'artwork/eungarage-poster-wall.webp': 'key/eungarage_poster.webp',
+    'artwork/eungarage-poster-card.webp': 'key/eungarage_poster.webp',
 }
 
 

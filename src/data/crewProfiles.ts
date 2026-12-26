@@ -46,7 +46,7 @@ export const CREW_PORTRAITS: Readonly<Record<string, { readonly w: number; reado
   ruki: { w: 648, h: 640 },
   poko: { w: 655, h: 640 },
   yomi: { w: 667, h: 640 },
-  reven: { w: 283, h: 324 },
+  reven: { w: 566, h: 648 },
 }
 
 const SHEET = (id: string, w = 1536, h = 1024): CrewProfile['sheet'] => ({ src: `/assets/images/crew-mochi/${id}/${id}_sheet.webp`, w, h })
