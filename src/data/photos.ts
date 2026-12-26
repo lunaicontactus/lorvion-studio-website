@@ -23,6 +23,8 @@ export interface Photo {
   readonly noteEn?: string
   readonly date?: string
   readonly thumb: string
+  /** The same picture with more pixels, for a card on a dense (2x, 3x) screen. */
+  readonly thumb2x?: string
   readonly full: string
   readonly w: number
   readonly h: number
@@ -69,7 +71,7 @@ const GARAGE: readonly Photo[] = [
 
 const fromArchive = (album: PhotoAlbum, e: ArchivePicture): Photo => ({
   id: e.id, album, title: e.title, titleEn: e.titleEn ?? e.title, ...(e.note ? { note: e.note } : {}), ...(e.noteEn ? { noteEn: e.noteEn } : {}), ...(e.date ? { date: e.date } : {}),
-  thumb: e.thumb, full: e.full, w: e.w, h: e.h, ...(e.projectId ? { href: `/works/${e.projectId}.html` } : {}),
+  thumb: e.thumb, ...(e.thumb.endsWith('-wall.webp') ? { thumb2x: e.thumb.replace(/-wall\.webp$/, '-card.webp') } : {}), full: e.full, w: e.w, h: e.h, ...(e.projectId ? { href: `/works/${e.projectId}.html` } : {}),
 })
 const pictures = PUBLIC_ARCHIVE.filter((e): e is ArchivePicture => e.kind === 'picture')
 
@@ -95,12 +97,12 @@ const OFFICIAL: readonly Photo[] = [
   { id: 'official-banner', album: 'posters', title: 'EUNGARAGE 공식 배너 — 가운데 모모', titleEn: 'EUNGARAGE official banner — MOMO in the middle', date: '2026.11.28', thumb: `${K}/eungarage_banner_sm.webp`, full: `${K}/eungarage_banner.webp`, w: 2400, h: 800, href: '/crew.html' },
   ...MAIN_PROJECTS.filter((p) => p.keyArt?.includes('-poster-')).map((p) => ({
     id: `official-${p.id}`, album: 'posters' as const, title: `${p.title} 공식 포스터`, titleEn: `${p.title} official poster`, date: '2026.11.28',
-    thumb: `${A}/${p.id}-poster-wall.webp`, full: `${A}/${p.id}-poster-full.webp`, w: 1200, h: 1800, href: `/works/${p.id}.html`,
+    thumb: `${A}/${p.id}-poster-wall.webp`, thumb2x: `${A}/${p.id}-poster-card.webp`, full: `${A}/${p.id}-poster-full.webp`, w: 1200, h: 1800, href: `/works/${p.id}.html`,
   })),
 ]
 const ICONS: readonly Photo[] = CHARACTERS.map((c) => ({
   id: `crew-icon-${c.id}`, album: 'crew' as const, title: `${c.nameKo} 프로필`, titleEn: `${c.name} profile`, date: '2026.11.28',
-  thumb: `${I}/${c.id}_sm.webp`, full: `${I}/${c.id}.webp`, w: 512, h: 512, href: `/crew.html#${c.id}`,
+  thumb: `${I}/${c.id}_sm.webp`, thumb2x: `${I}/${c.id}.webp`, full: `${I}/${c.id}.webp`, w: 512, h: 512, href: `/crew.html#${c.id}`,
 }))
 
 export const PHOTOS: readonly Photo[] = [

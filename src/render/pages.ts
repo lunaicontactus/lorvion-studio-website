@@ -13,7 +13,7 @@
  * (src/ui/press.ts), works (src/ui/works.ts), records (src/ui/records.ts).
  */
 import { MAIN_PROJECTS, PROJECTS, STATE_LABEL, coverOf, localize, updatesOf, workHref, workPicture } from '@/data/projects'
-import { artworkFor, fullSrc, wallSrc } from '@/data/artwork'
+import { artworkFor, cardSrc, fullSrc, wallSrc } from '@/data/artwork'
 import { developmentOf, entryText, shelves, type ArchiveEntry } from '@/data/publicArchive'
 import { SITE_CONFIG, contactRows } from '@/data/site'
 import { CHARACTERS } from '@/data/characters'
@@ -341,9 +341,10 @@ function pressWorks(): string {
   return MAIN_PROJECTS.map((x) => localize(x)).map((p) => {
     const art = artworkFor(p.id)
     const cover = art ? wallSrc(art) : p.hero ? workPicture(p.id, p.hero.name, 'thumb') : null
+    const dense = art ? ` srcset="${wallSrc(art)} 1x, ${cardSrc(art)} 2x"` : ''
     return `
     <li class="press-work" data-press-work="${p.id}">
-      ${cover ? `<img class="press-work__art" src="${cover}" alt="" loading="lazy" decoding="async">` : ''}
+      ${cover ? `<img class="press-work__art" src="${cover}"${dense} alt="" loading="lazy" decoding="async">` : ''}
       <div class="press-work__body">
         <h3>${esc(p.title)}</h3>
         <p class="press-work__line">${esc(p.taglineKo)}</p>
