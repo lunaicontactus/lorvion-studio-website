@@ -79,8 +79,8 @@ const CA = '/assets/images/crew-art'
 /** 2.0 (11-28): the studio's own pictures — the user's crew art — in place of the first garage's room and shutter. */
 const STUDIO: readonly Photo[] = [
   { id: 'studio-hero', album: 'garage', title: '차고 앞에 모인 크루 — 가운데 모모', titleEn: 'The crew in front of the garage — MOMO in the middle', date: '2026.11.27', thumb: `${CA}/hero_sign_sm.webp`, full: `${CA}/hero_sign.webp`, w: 1672, h: 941, href: '/crew.html' },
-  { id: 'studio-workspace', album: 'garage', title: '밤의 작업실', titleEn: 'The workshop at night', date: '2026.11.27', thumb: `${CA}/workspace_sm.webp`, full: `${CA}/workspace.webp`, w: 1672, h: 941, href: '/studio.html' },
-  { id: 'studio-group', album: 'garage', title: '크루 단체 사진', titleEn: 'The crew, all six', date: '2026.11.27', thumb: `${CA}/group_studio_sm.webp`, full: `${CA}/group_studio.webp`, w: 1448, h: 1086, href: '/crew.html' },
+  { id: 'studio-workspace', album: 'garage', title: '밤의 작업실', titleEn: 'The workshop at night', date: '2026.11.27', thumb: `${CA}/workspace_sm.webp`, full: `${CA}/workspace_xl.webp`, w: 2000, h: 1126, href: '/studio.html' },
+  { id: 'studio-group', album: 'garage', title: '크루 단체 사진', titleEn: 'The crew, all six', date: '2026.11.27', thumb: `${CA}/group_studio_sm.webp`, full: `${CA}/group_studio_xl.webp`, w: 2000, h: 1500, href: '/crew.html' },
   { id: 'studio-night', album: 'garage', title: '작업 끝, 밤의 휴식', titleEn: 'After work, a night off', date: '2026.11.27', thumb: `${CA}/night_rest_sm.webp`, full: `${CA}/night_rest.webp`, w: 1672, h: 941 },
   { id: 'studio-garage', album: 'garage', title: '밤하늘 아래 분홍 차고', titleEn: 'The pink garage under the night sky', date: '2026.11.27', thumb: `${CA}/garage_wide_sm.webp`, full: `${CA}/garage_wide.webp`, w: 1672, h: 941 },
   { id: 'studio-square', album: 'garage', title: '차고 문 앞에서', titleEn: 'At the garage door', date: '2026.11.27', thumb: `${CA}/group_square_sm.webp`, full: `${CA}/group_square.webp`, w: 1254, h: 1254 },

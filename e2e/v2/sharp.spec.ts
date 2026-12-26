@@ -11,11 +11,7 @@ const FLOOR = 0.95
 /** Originals shown at their own full size — there is no larger file of these drawings. They may not get worse. */
 const OWN_SIZE: readonly [RegExp, number][] = [
   [/crew-mochi\/[a-z]+\/[a-z]+_sheet\.webp$/, 0.75],
-  [/crew-art\/(group_studio|workspace)\.webp$/, 0.7],
   [/entrance\/sign\.webp$/, 0.9],
-  // the loading picture fills the whole screen for a moment; the drawings are 1672x941 and 941x1672
-  [/crew-art\/loading\.webp$/, 0.5],
-  [/crew-art\/mobile\.webp$/, 0.6],
 ]
 const PAGES = ['/crew.html', '/photo.html', '/press.html', '/studio.html', '/works.html', '/guestbook.html'] as const
 
