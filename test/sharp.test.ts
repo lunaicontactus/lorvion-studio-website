@@ -80,3 +80,51 @@ describe('the six front pictures are one size class', () => {
     expect(src).toContain('np.clip(sharp, lo, hi)')   // the sharpening cannot leave what the original holds nearby
   })
 })
+
+/**
+ * The four studio pictures the user had drawn again, larger (12-26,
+ * scripts/hires_scenes.py): the loading picture (wide and tall), the crew
+ * page's group picture and the studio page's workshop. Each keeps its two
+ * old sizes and gains a large one, which the pages ask for by width.
+ */
+describe('the studio pictures on dense screens', () => {
+  const CA = 'public/assets/images/crew-art'
+  const SCENES: readonly [string, number, number, number][] = [
+    ['loading', 1672, 941, 3200], ['mobile', 941, 1672, 1620], ['group_studio', 1448, 1086, 2000], ['workspace', 1672, 941, 2000],
+  ]
+
+  it('each has three sizes of one drawing, in the original proportions', () => {
+    for (const [name, w, h, xl] of SCENES) {
+      expect(size(`${CA}/${name}.webp`), name).toEqual({ w, h })
+      expect(size(`${CA}/${name}_sm.webp`).w, name).toBe(820)
+      const big = size(`${CA}/${name}_xl.webp`)
+      expect(big.w, name).toBe(xl)
+      expect(Math.abs(big.w / big.h - w / h), name).toBeLessThan(0.002)
+    }
+  })
+
+  it('the pages name every size with its real width', () => {
+    const pages: readonly [string, string][] = [
+      ['vite.config.ts', 'loading'], ['vite.config.ts', 'mobile'], ['crew.html', 'group_studio'], ['studio.html', 'workspace'],
+    ]
+    for (const [file, name] of pages) {
+      const src = readFileSync(file, 'utf8')
+      const set = new RegExp(`srcset="([^"]*crew-art/${name}_sm\\.webp[^"]*)"`).exec(src)?.[1] ?? ''
+      const listed = [...set.matchAll(/crew-art\/([a-z_]+)\.webp (\d+)w/g)].map((m) => [m[1]!, Number(m[2])] as const)
+      expect(listed.map((l) => l[0]), `${file} ${name}`).toEqual([`${name}_sm`, name, `${name}_xl`])
+      for (const [f, w] of listed) expect(size(`${CA}/${f}.webp`).w, f).toBe(w)
+    }
+  })
+
+  it('the album opens the large one', () => {
+    for (const id of ['studio-workspace', 'studio-group']) {
+      const p = PHOTOS.find((x) => x.id === id)
+      if (!p) continue   // the 1.0 edition's album has no studio pictures
+      expect(p.full).toMatch(/_xl\.webp$/)
+      expect(size(pub(p.full))).toEqual({ w: p.w, h: p.h })
+    }
+    const src = readFileSync('src/data/photos.ts', 'utf8')
+    expect(src).toContain('workspace_xl.webp`, w: 2000, h: 1126')
+    expect(src).toContain('group_studio_xl.webp`, w: 2000, h: 1500')
+  })
+})
