@@ -28,7 +28,9 @@ describe('the LUNAI documents keep their legal text (PHASE H)', () => {
   const PROD: Readonly<Record<string, string>> = {
     // 12-11: revised policy (v2 base · Google sign-in section · English version), by the user's instruction for Google brand verification;
     // retention periods set to Korean law by the user's decision the same day (payments 5y · complaints 3y statutory, the rest LUNAI's own rule).
-    'privacy.html': 'a3790619f9027c43',
+    // 2027-01-01: records for friend-room unread counts and notifications, the monthly free song and purchase checks (sections 2, 5, 7), approved by
+    // the user that day. Posted 7 days before it takes effect on 2027-01-08, as section 12 promises.
+    'privacy.html': '38d11912ccf78743',
     'terms.html': 'f3cd0d9ed22a2196',
     'account-deletion.html': 'dbbd9ffbed7ee22c',
     'community-guidelines.html': '039ea29fba53bd16',
