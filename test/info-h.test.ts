@@ -31,7 +31,9 @@ describe('the LUNAI documents keep their legal text (PHASE H)', () => {
     // 2027-01-01: records for friend-room unread counts and notifications, the monthly free song and purchase checks (sections 2, 5, 7), approved by
     // the user that day. Posted 7 days before it takes effect on 2027-01-08, as section 12 promises.
     'privacy.html': '38d11912ccf78743',
-    'terms.html': 'f3cd0d9ed22a2196',
+    // 2027-01-02: minimum age, paid items, refunds, changes to the terms, disputes and business details (sections 2, 5, 6, 12, 13, 14), approved by the
+    // user on 2027-01-01. Posted 30 days before it takes effect on 2027-02-01. No street address or phone number, by the user's decision.
+    'terms.html': '6aebbe42badabec4',
     'account-deletion.html': 'dbbd9ffbed7ee22c',
     'community-guidelines.html': '039ea29fba53bd16',
   }
